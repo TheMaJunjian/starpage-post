@@ -74,7 +74,7 @@ export function checkComic(root, infer=false) {
   return {comic,duplicates,count:pages}
 }
 
-const help = `漫匣 · 发布前检查
+const help = `爱漫邮局 · 发布前检查
 node check-comic.mjs <作品目录> [选项]
   --json                  输出 JSON 报告，供 AI 或脚本解析
   --strict                任何提醒也会导致检查不通过

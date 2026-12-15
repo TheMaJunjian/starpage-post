@@ -3,9 +3,9 @@ import {
   type Book, type Edition, type Position, type RepoSource, type Source, type Volume,
 } from './model.ts'
 
-export const PROJECT = 'TheMaJunjian/manga-shelf'
+export const PROJECT = 'TheMaJunjian/aimanpost'
 export const PROJECT_URL = 'https://github.com/' + PROJECT
-export const PUBLIC_URL = 'https://themajunjian.github.io/manga-shelf/'
+export const PUBLIC_URL = 'https://themajunjian.github.io/aimanpost/'
 export const example = PROJECT_URL + '/tree/main/public/samples/wind'
 export const encodePath = (path: string) => path.split('/').map(encodeURIComponent).join('/')
 const join = (...parts: string[]) => parts.filter(Boolean).join('/')

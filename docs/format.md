@@ -1,6 +1,6 @@
-# 漫匣作品格式 v1
+# 爱漫邮局作品格式 v1
 
-[创作指南和链接生成器](https://themajunjian.github.io/manga-shelf/?view=guide) · [AI 提示词](../public/kit/AI_PROMPT.txt) · [JSON Schema](../public/kit/comic.schema.json) · [真实示例](../public/samples/wind/comic.json) · [发布前检查](https://themajunjian.github.io/manga-shelf/?view=check) · [命令行与报告](check.md)
+[创作指南和链接生成器](https://themajunjian.github.io/aimanpost/?view=guide) · [AI 提示词](../public/kit/AI_PROMPT.txt) · [JSON Schema](../public/kit/comic.schema.json) · [真实示例](../public/samples/wind/comic.json) · [发布前检查](https://themajunjian.github.io/aimanpost/?view=check) · [命令行与报告](check.md)
 
 ## 单部漫画
 
@@ -10,7 +10,7 @@
 {
   "version": 1,
   "title": "风的来信",
-  "author": "漫匣编辑部",
+  "author": "爱漫邮局编辑部",
   "description": "海岛邮差小满，收到了一封来自十年后的信。",
   "cover": "cover.webp",
   "tags": ["奇幻", "治愈"],
@@ -46,18 +46,18 @@
 - 支持 JPG、JPEG、PNG、WebP、GIF 和 AVIF，扩展名不区分大小写。文件路径区分大小写。漫画总计不超过 20000 页，清单不超过 4 MiB。
 - 路径使用正斜线，不加 `./` 前缀，中文、空格和 `#` 原样填写。不能使用外部网址、绝对路径、空目录段、`..` 或反斜线。
 - 请把图片作为可以直接访问的普通文件提交。Git LFS 指针文本不是图片。建议在公开前压缩超大原稿，并在手机上查看对白清晰度。
-- 编辑器可通过 `"$schema": "https://themajunjian.github.io/manga-shelf/kit/comic.schema.json"` 开启字段提示。文件存在性、总页数等还需单独校验。
+- 编辑器可通过 `"$schema": "https://themajunjian.github.io/aimanpost/kit/comic.schema.json"` 开启字段提示。文件存在性、总页数等还需单独校验。
 
 ## 支持作者
 
-[生成赞助字段](https://themajunjian.github.io/manga-shelf/?view=guide#support) 后，把它放在 `comic.json` 顶层，与 `title` 同级。也可在本地阅读时，通过「阅读设置 → 导出发布包 → 支持作者」填写。默认不从本地清单复制收款地址。
+[生成赞助字段](https://themajunjian.github.io/aimanpost/?view=guide#support) 后，把它放在 `comic.json` 顶层，与 `title` 同级。也可在本地阅读时，通过「阅读设置 → 导出发布包 → 支持作者」填写。默认不从本地清单复制收款地址。
 
 | 字段 | 主页格式 |
 | --- | --- |
 | `support.afdian` | `https://afdian.com/a/主页名` |
 | `support.kofi` | `https://ko-fi.com/主页名` |
 
-选一个或两个，替换“主页名”为平台分配的真实标识。漫匣只接受 1 到 64 位英文字母、数字、下划线或连字符，末尾可带一个斜线。请使用上表的 HTTPS 地址，不带查询参数、片段或额外路径。不启用时省略整个 `support`。只填写自己拥有或获授权的公开主页。
+选一个或两个，替换“主页名”为平台分配的真实标识。爱漫邮局只接受 1 到 64 位英文字母、数字、下划线或连字符，末尾可带一个斜线。请使用上表的 HTTPS 地址，不带查询参数、片段或额外路径。不启用时省略整个 `support`。只填写自己拥有或获授权的公开主页。
 
 主页由作品清单声明。地址无效或含未知字段时，阅读器隐藏整组入口，仍可正常阅读。检查器会报告 `invalid_support`。地址格式正确也不能证明账户属于作者。请读者到外部平台核对收款人、金额和是否为定期赞助，发现冒用时请勿付款。[作者收款与广告说明](support.md)
 
@@ -85,7 +85,7 @@
 - `src` 必须指向实际存在的图片，路径从 `comic.json` 所在目录开始。建议把译图放在 `translations/语言代码/` 下，与原版保持相同目录和页码。不用把译图加入正文页列表。
 - 没有翻译的页面可以省略 `translations`。译图缺失或加载失败时显示原图，保留可用的译文。未提供任何翻译的作品也能正常阅读。
 
-可直接使用[翻译提示词](../public/kit/TRANSLATE_PROMPT.txt)整理对白。发布前在本机逐页核对语序、角色名、漏行和译图路径。试读[中英对照](https://themajunjian.github.io/manga-shelf/?sample=wind&ch=1&page=1&lang=en)和[英文译图](https://themajunjian.github.io/manga-shelf/?sample=wind&ch=1&page=1&lang=en&images=1)。
+可直接使用[翻译提示词](../public/kit/TRANSLATE_PROMPT.txt)整理对白。发布前在本机逐页核对语序、角色名、漏行和译图路径。试读[中英对照](https://themajunjian.github.io/aimanpost/?sample=wind&ch=1&page=1&lang=en)和[英文译图](https://themajunjian.github.io/aimanpost/?sample=wind&ch=1&page=1&lang=en&images=1)。
 
 ## 多部漫画
 
@@ -95,7 +95,7 @@
 
 ## 只有图片时
 
-找不到清单时，漫匣会尝试以下规则。自动识别只适合目录清楚的作品，作者清单优先。
+找不到清单时，爱漫邮局会尝试以下规则。自动识别只适合目录清楚的作品，作者清单优先。
 
 1. 检查常用图片扩展名，跳过隐藏目录、工具、缩略图、草稿和 `translations/`、`locales/`、`译图/` 等目录，过滤封面和海报等常用文件名。根目录 `cover.*` 或 `封面.*` 可用于书架。
 2. 有 `comic/`、`comics/`、`chapters/`、`pages/`、`正篇/`、`正文/` 或 `漫画/` 时，优先使用这些目录与番外。否则按图片所在文件夹分话。`2.webp` 排在 `10.webp` 前面，缺号不会产生空白页。
@@ -114,7 +114,7 @@
 | `images` | 配合 `lang` 使用。`1` 优先显示译图，`0` 保留原图。省略时默认显示原图，只有译图的语言则自动显示译图 |
 | `sample` | 内置样例代号，如 `wind`，与 `repo` 二选一 |
 
-分享时可在阅读器里选当前页或从头阅读。链接使用 URL 编码，推荐交给[链接生成器](https://themajunjian.github.io/manga-shelf/?view=guide)处理。给连载作品使用分支地址即可跟随更新。需要一版固定画面时，指定完整提交号。
+分享时可在阅读器里选当前页或从头阅读。链接使用 URL 编码，推荐交给[链接生成器](https://themajunjian.github.io/aimanpost/?view=guide)处理。给连载作品使用分支地址即可跟随更新。需要一版固定画面时，指定完整提交号。
 
 阅读器在当前浏览器保存线上作品上次读到的图片路径。新页插到前面时，会尽量按路径找回原页。如果上次已经读完，再追加内容后从书架打开，会跳到第一张新页。带明确话数和页码的链接优先采用链接位置。
 
@@ -125,7 +125,7 @@
 3. 各语言的译文和译图分开选择，选择仅作用于勾选的页。原封面、章节名、简介与标签、原文和图片说明都需要主动勾选。默认封面是选中内容的第一页。原封面如果引用了排除的页或译图，也会改用这一页。
 4. 原格式按原样复制文件，图片内可能含有生成提示词、坐标或设备信息。可选「导出为静态 PNG」，浏览器只将解码画面写入新文件。动画只保留静态画面，色彩和体积可能变化。转换失败会中止导出，不会改用原文件。
 5. 点「核对发布内容」逐张查看源图，展开 `comic.json` 检查公开文字。下载的 ZIP 仅有新清单和被引用的图片。页面按 `ch01/001.webp` 等方式重新编号，独立封面命名为 `cover` 加扩展名，同一路径只保存一份。原文件不变，ZIP 不会自动上传。超大作品可以分卷导出。
-6. 解压到新空目录，使用[发布目录检查](https://themajunjian.github.io/manga-shelf/?view=check&release=1)复查并试读。将解压后的清单和图片上传到独立的公开作品仓库，在漫匣粘贴公开地址，复制阅读链接。不要上传 ZIP、检查报告或私有库历史。
+6. 解压到新空目录，使用[发布目录检查](https://themajunjian.github.io/aimanpost/?view=check&release=1)复查并试读。将解压后的清单和图片上传到独立的公开作品仓库，在爱漫邮局粘贴公开地址，复制阅读链接。不要上传 ZIP、检查报告或私有库历史。
 
 每次导出的内容是独立作品，章节和图片均从头编号。连载更新时，可重新导出所有确认公开的章节，或者在新的作品子目录发布新卷。只导出最新一话时，切勿用它直接覆盖已有多话作品。先核对同名文件和新旧清单的差异。
 

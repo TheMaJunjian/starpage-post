@@ -56,7 +56,7 @@ test('mobile release selects just one page and its approved text, strips embedde
   await button(page,'打开本地文件夹').click()
   await input(page).setInputFiles(working)
   await expect(page.locator('.sheet.ok')).toBeVisible()
-  await expect(page).toHaveTitle('本地试读 · 漫匣')
+  await expect(page).toHaveTitle('本地试读 · 爱漫邮局')
   await button(page,'阅读设置').click()
   await button(page,'导出发布包').click()
   await expect(page.getByLabel('作者（可选）')).toHaveValue('')

@@ -17,7 +17,7 @@
   .masthead nav { margin-left: 37px; gap: 24px; }
   .masthead nav button { gap: 5px; font-size: 14px; }
   .masthead nav .current::after { bottom: 11px; }
-  .brand span { font-size: 33px; }
+  .brand span { font-size: 30px; }
   .brand img { width: 38px; }
   .header-actions { gap: 11px; }
   .open-repo { padding: 0 14px; min-height: 39px; }
@@ -62,7 +62,8 @@
   .mast-inner { height: auto; display: grid; grid-template-columns: 1fr auto; padding-top: max(14px,env(safe-area-inset-top)); }
   .brand { justify-self: start; gap: 7px; }
   .brand img { width: 35px; }
-  .brand span { font-size: 31px; }
+  .brand span { font-size: 28px; }
+  .brand small { font-size: 9px; letter-spacing: .29em; }
   .open-repo { border-radius: 10px; font-size: 13px; gap: 7px; padding: 0 13px; min-height: 37px; }
   .open-repo svg { width: 18px; }
   .header-actions { gap: 8px; }
@@ -178,6 +179,12 @@
   .cover-link { border-radius: 11px; }
 }
 @media (max-width: 370px) {
+  .brand { gap: 4px; }
+  .brand img { width: 29px; }
+  .brand span { font-size: 24px; }
+  .brand small { letter-spacing: .19em; }
+  .header-actions { gap: 4px; }
+  .open-repo { gap: 5px; padding: 0 9px; }
   .shell { width: calc(100% - 26px); }
   .hero-0 .hero-art { object-position: 58% 40%; }
   .hero-copy .recommend { top: 9px; left: 9px; font-size: 10px; }

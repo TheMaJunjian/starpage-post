@@ -1,4 +1,4 @@
-name: Publish Manga Shelf
+name: Publish AimanPost
 
 on:
   push:

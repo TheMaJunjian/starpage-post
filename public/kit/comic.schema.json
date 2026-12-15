@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://themajunjian.github.io/manga-shelf/kit/comic.schema.json",
-  "title": "漫匣漫画清单 v1",
+  "$id": "https://themajunjian.github.io/aimanpost/kit/comic.schema.json",
+  "title": "爱漫邮局 AimanPost · 漫画清单 v1",
   "type": "object",
   "required": [
     "title",

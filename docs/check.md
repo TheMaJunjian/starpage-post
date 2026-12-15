@@ -1,6 +1,6 @@
-# 漫匣 · 发布前检查
+# 爱漫邮局 · 发布前检查
 
-[打开网页检查工具](https://themajunjian.github.io/manga-shelf/?view=check) · [下载独立脚本](https://themajunjian.github.io/manga-shelf/kit/check-comic.mjs) · [SHA-256](https://themajunjian.github.io/manga-shelf/kit/check-comic.mjs.sha256) · [完整发布提示词](../public/kit/AI_PROMPT.txt) · [清单格式](format.md)
+[打开网页检查工具](https://themajunjian.github.io/aimanpost/?view=check) · [下载独立脚本](https://themajunjian.github.io/aimanpost/kit/check-comic.mjs) · [SHA-256](https://themajunjian.github.io/aimanpost/kit/check-comic.mjs.sha256) · [完整发布提示词](../public/kit/AI_PROMPT.txt) · [清单格式](format.md)
 
 ## 作者在网页里检查
 
@@ -22,7 +22,7 @@
 
 ## 确认发布目录只有成稿
 
-从私有作品中挑选公开页时，先另建空目录 `public-copy`，只放新的 `comic.json` 及它引用的封面、原图和译图。若用「导出发布包」生成了 ZIP，请先解压。打开[发布目录检查](https://themajunjian.github.io/manga-shelf/?view=check&release=1)，选择直接含有清单的那一层目录。每次检查一部作品，不会自动进入子目录。
+从私有作品中挑选公开页时，先另建空目录 `public-copy`，只放新的 `comic.json` 及它引用的封面、原图和译图。若用「导出发布包」生成了 ZIP，请先解压。打开[发布目录检查](https://themajunjian.github.io/aimanpost/?view=check&release=1)，选择直接含有清单的那一层目录。每次检查一部作品，不会自动进入子目录。
 
 把脚本放在 `public-copy` 旁边，在两者所在的目录运行以下命令。
 
@@ -37,7 +37,7 @@ node check-comic.mjs ./public-copy --release --json
 
 ## AI 和命令行
 
-使用 Node.js 24。下载 [check-comic.mjs](https://themajunjian.github.io/manga-shelf/kit/check-comic.mjs) 并审阅，或者直接使用[样例压缩包](https://themajunjian.github.io/manga-shelf/kit/manga-template.zip)内的 `tools/check-comic.mjs`。脚本只用 Node.js 内置模块，不联网、不安装依赖、不改文件。它检查本地目录、文件头和明显的文件损坏，不负责像素解码。想逐张解码请用网页的本地检查。
+使用 Node.js 24。下载 [check-comic.mjs](https://themajunjian.github.io/aimanpost/kit/check-comic.mjs) 并审阅，或者直接使用[样例压缩包](https://themajunjian.github.io/aimanpost/kit/manga-template.zip)内的 `tools/check-comic.mjs`。脚本只用 Node.js 内置模块，不联网、不安装依赖、不改文件。它检查本地目录、文件头和明显的文件损坏，不负责像素解码。想逐张解码请用网页的本地检查。
 
 下面的命令在解压后的样例根目录运行。单独下载脚本时，把 `tools/check-comic.mjs` 换成实际脚本路径。点号表示当前作品目录，也可以传入其他目录。
 

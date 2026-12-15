@@ -1,35 +1,35 @@
 # 我的漫画
 
-这是 [漫匣](https://themajunjian.github.io/manga-shelf/) 的可运行样例《风的来信》。解压后直接选择「打开仓库 → 本地文件夹」，打开含有 `comic.json` 的这一层文件夹。
+这是 [爱漫邮局](https://themajunjian.github.io/aimanpost/) 的可运行样例《风的来信》。解压后直接选择「打开仓库 → 本地文件夹」，打开含有 `comic.json` 的这一层文件夹。
 
 ## 先检查样例
 
-在[发布前检查](https://themajunjian.github.io/manga-shelf/?view=check)选择解压后的作品目录。也可以在当前目录使用 Node.js 24 运行以下命令，无需安装依赖。
+在[发布前检查](https://themajunjian.github.io/aimanpost/?view=check)选择解压后的作品目录。也可以在当前目录使用 Node.js 24 运行以下命令，无需安装依赖。
 
 ```sh
 node tools/check-comic.mjs . --json --require-lang en,ja --require-images en
 ```
 
-样例应有 3 话、6 页、13 张图片，英语和日语各覆盖 6 页，英文译图 6 张。自己的作品可以按需改语言代码，允许部分翻译时使用 `node tools/check-comic.mjs . --json` 即可。更多选项见[检查说明](https://github.com/TheMaJunjian/manga-shelf/blob/main/docs/check.md)。
+样例应有 3 话、6 页、13 张图片，英语和日语各覆盖 6 页，英文译图 6 张。自己的作品可以按需改语言代码，允许部分翻译时使用 `node tools/check-comic.mjs . --json` 即可。更多选项见[检查说明](https://github.com/TheMaJunjian/aimanpost/blob/main/docs/check.md)。
 
 ## 换成你的作品
 
 1. 换掉封面和各话的图片。可以保留当前命名，也可以自己安排目录。
 2. 用文本编辑器打开 `comic.json`，更新书名、作者、简介和章节。`pages` 的顺序就是阅读顺序。路径相对于这个文件，注意大小写。
 3. 样例含英文译图、英文和日文译文。换作品时也要替换或删除样例里的 `translations/` 目录。每页可以只填图片路径，例如 `"ch01/001.webp"`。若保留对象写法，请更新原图 `src`、读屏说明 `alt`、原文 `text`、翻译 `translations` 和顶层原文语言 `language`。不需要的可选字段可以删掉。
-4. 在本地再试读一次，确保每一话都能打开。按 T 可以检查每页的译文和译图。需要 AI 协助时，可复制[整理提示词](https://themajunjian.github.io/manga-shelf/kit/AI_PROMPT.txt)或[翻译提示词](https://themajunjian.github.io/manga-shelf/kit/TRANSLATE_PROMPT.txt)。
-5. 重新检查后只上传清单、封面和实际引用的图片。`tools/` 下有完整发布提示词、补充翻译提示词、JSON Schema、命令行脚本及校验值，留在本机即可。用漫匣打开公开仓库，点阅读器里的分享按钮，即可取得阅读链接。
+4. 在本地再试读一次，确保每一话都能打开。按 T 可以检查每页的译文和译图。需要 AI 协助时，可复制[整理提示词](https://themajunjian.github.io/aimanpost/kit/AI_PROMPT.txt)或[翻译提示词](https://themajunjian.github.io/aimanpost/kit/TRANSLATE_PROMPT.txt)。
+5. 重新检查后只上传清单、封面和实际引用的图片。`tools/` 下有完整发布提示词、补充翻译提示词、JSON Schema、命令行脚本及校验值，留在本机即可。用爱漫邮局打开公开仓库，点阅读器里的分享按钮，即可取得阅读链接。
 
 ## 支持作者（可选）
 
-想让读者自愿打赏，可在[创作指南](https://themajunjian.github.io/manga-shelf/?view=guide#support)填写自己的爱发电或 Ko-fi 主页，把生成的 `support` 字段加入清单顶层。仅替换为创作者确认过的公开主页。请核对实际收款人和费用。样例没有绑定收款账户。
+想让读者自愿打赏，可在[创作指南](https://themajunjian.github.io/aimanpost/?view=guide#support)填写自己的爱发电或 Ko-fi 主页，把生成的 `support` 字段加入清单顶层。仅替换为创作者确认过的公开主页。请核对实际收款人和费用。样例没有绑定收款账户。
 
 ## 从私有创作库挑选成稿
 
 保留原库的私有权限。私有库中完整的作品、提示词和提交历史都留在原处。公开版本放在另一个独立仓库，所有人都能查看公开库的文件。
 
-在漫匣本地试读时，打开「阅读设置 → 导出发布包」。选择章节和页码，分别勾选已校对的译文和译图，核对封面、画面和清单。若原图片有不希望公开的元数据，可选静态 PNG 只复制画面，动画会变成单帧。
+在爱漫邮局本地试读时，打开「阅读设置 → 导出发布包」。选择章节和页码，分别勾选已校对的译文和译图，核对封面、画面和清单。若原图片有不希望公开的元数据，可选静态 PNG 只复制画面，动画会变成单帧。
 
-把 ZIP 解压到新的空文件夹 `public-copy`，使用[发布目录检查](https://themajunjian.github.io/manga-shelf/?view=check&release=1)复查。也可以在样例目录旁建立 `public-copy`，从本样例目录运行 `node tools/check-comic.mjs ../public-copy --release --json`。此模式会拒绝清单外的文件和多余字段，请勿直接拿含工具的样例目录作发布目录。
+把 ZIP 解压到新的空文件夹 `public-copy`，使用[发布目录检查](https://themajunjian.github.io/aimanpost/?view=check&release=1)复查。也可以在样例目录旁建立 `public-copy`，从本样例目录运行 `node tools/check-comic.mjs ../public-copy --release --json`。此模式会拒绝清单外的文件和多余字段，请勿直接拿含工具的样例目录作发布目录。
 
-更详细的示例见[格式说明](https://github.com/TheMaJunjian/manga-shelf/blob/main/docs/format.md)。
+更详细的示例见[格式说明](https://github.com/TheMaJunjian/aimanpost/blob/main/docs/format.md)。

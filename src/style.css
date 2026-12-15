@@ -1,5 +1,5 @@
 @font-face {
-  font-family: 'Manxia Brush';
+  font-family: 'AimanPost Brush';
   src: url('/fonts/titles.woff2') format('woff2');
   font-display: swap;
   font-weight: 400;
@@ -90,10 +90,14 @@ button.selected, button[aria-pressed="true"], .accent { color: var(--accent); }
 .link:not(:disabled):hover { text-decoration: underline; text-underline-offset: 4px; }
 .masthead { border-bottom: 1px solid var(--line); }
 .mast-inner { display: flex; align-items: center; height: 78px; }
-.brand { align-items: center; gap: 10px; }
+.brand { align-items: center; gap: 9px; flex-shrink: 0; }
 .brand span {
-  font-family: 'Manxia Brush', var(--sans); font-size: 36px; font-weight: 400; line-height: 1.1;
-  letter-spacing: -2px; -webkit-text-stroke: 1px; white-space: nowrap;
+  font-family: 'AimanPost Brush', var(--sans); font-size: 33px; font-weight: 400; line-height: 1.08;
+  letter-spacing: -1px; -webkit-text-stroke: .75px; white-space: nowrap;
+}
+.brand small {
+  display: block; margin-top: 1px; color: var(--muted); text-transform: uppercase;
+  font: 700 10px/1.1 var(--sans); letter-spacing: .35em; -webkit-text-stroke: 0;
 }
 .brand img { width: 42px; height: auto; }
 [data-theme="dark"] .brand img { filter: drop-shadow(0 0 1px white); }
@@ -153,7 +157,7 @@ button.selected, button[aria-pressed="true"], .accent { color: var(--accent); }
 }
 .recommend::after { content: ''; width: 38px; height: 1px; margin-left: 4px; opacity: .68; background: currentColor; }
 .hero-copy h1 {
-  font: 400 clamp(66px, 5.8vw, 84px)/1.19 'Manxia Brush', 'KaiTi', serif;
+  font: 400 clamp(66px, 5.8vw, 84px)/1.19 'AimanPost Brush', 'KaiTi', serif;
   letter-spacing: -.055em; margin: 8px 0 7px -5px; transform: rotate(-3deg);
   -webkit-text-stroke: .7px; white-space: nowrap;
 }

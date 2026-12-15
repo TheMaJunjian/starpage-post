@@ -23,7 +23,7 @@ export type ShelfData = {
   favorites: string[]
   marks: Marks
 }
-const prefix = 'manxia-v1:'
+const prefix = 'aimanpost-v1:'
 export function readSaved(key: string) {
   try { return JSON.parse(localStorage.getItem(prefix + key) || 'null') as unknown }
   catch { return null }

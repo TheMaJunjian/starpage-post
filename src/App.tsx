@@ -49,7 +49,7 @@ export function App() {
   useEffect(() => {
     const title = reading?.book.source.kind === 'local' ? '本地试读' :
       reading?.book.comic.title ?? (view === 'guide' ? '创作指南' : view === 'check' ? '发布前检查' : view === 'history' ? '阅读历史' : '')
-    document.title = title ? title + ' · 漫匣' : '漫匣 · GitHub 漫画阅读器'
+    document.title = title ? title + ' · 爱漫邮局' : '爱漫邮局 AimanPost · AI 漫画发布与阅读'
   }, [reading?.book, view])
   useEffect(() => {
     if (!saveShelf(data)) setToast('浏览器存储不可用，进度仅在本次阅读中保留。')
@@ -289,7 +289,7 @@ export function App() {
       </div>
       <div className="info-bottom">
         {details.source.kind === 'github' && <a href={sourcePage(details.source)} target="_blank" rel="noreferrer"><ExternalLink size={15}/>原仓库</a>}
-        {details.source.kind === 'sample' ? <span>漫匣原创示例 · AI 辅助绘制</span> :
+        {details.source.kind === 'sample' ? <span>爱漫邮局原创示例 · AI 辅助绘制</span> :
           <button onClick={() => setDialog({type:'remove', entry:describe(details)})}><Trash2 size={15}/>移出书架</button>}
       </div>
     </Modal>}

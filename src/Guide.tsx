@@ -106,7 +106,7 @@ export function Guide({add, read, check}: {add: () => void; read: (s: RepoSource
       <div className="step-num">01</div>
       <div>
         <h2>整理漫画图片</h2>
-        <p>已有图片？按话分文件夹，按页码命名。漫匣会按数字顺序读取。需要自定义书名、封面或分卷时，在作品目录加一个 <code>comic.json</code>。</p>
+        <p>已有图片？按话分文件夹，按页码命名。爱漫邮局会按数字顺序读取。需要自定义书名、封面或分卷时，在作品目录加一个 <code>comic.json</code>。</p>
         <section className="prompt-box">
           <div className="segments prompt-tabs">
             <button className={!translate ? 'active':''} aria-pressed={!translate} onClick={()=>setTranslate(false)}>整理仓库</button>
@@ -151,7 +151,7 @@ export function Guide({add, read, check}: {add: () => void; read: (s: RepoSource
         </section>
         <details className="guide-support" id="support" ref={supportBox}>
           <summary><Heart size={17}/>让读者支持作者（可选）<ChevronDown size={16}/></summary>
-          <p>先在爱发电或 Ko-fi 建立并确认自己的赞助主页。读者可在作品详情、章节目录和读完后点「支持作者」，自行前往该平台。漫匣不经手资金、不抽成，费用与结算以相应平台为准。</p>
+          <p>先在爱发电或 Ko-fi 建立并确认自己的赞助主页。读者可在作品详情、章节目录和读完后点「支持作者」，自行前往该平台。爱漫邮局不经手资金、不抽成，费用与结算以相应平台为准。</p>
           <SupportFields fields={profiles} change={setProfiles}/>
           {links && <>
             <p>以下字段已加入上方 AI 提示词。手动编辑时，把它加到 <code>comic.json</code> 顶层的 <code>title</code> 旁，字段间用英文逗号分隔。</p>
@@ -188,7 +188,7 @@ export function Guide({add, read, check}: {add: () => void; read: (s: RepoSource
         <div className="guide-release">
           <section>
             <h3><LockKeyhole size={17}/>私有创作库</h3>
-            <p>保留原稿、草稿、生成提示词和未校对的翻译。将作品下载或克隆到本机，通过「本地文件夹」试读，无需向漫匣提供令牌。</p>
+            <p>保留原稿、草稿、生成提示词和未校对的翻译。将作品下载或克隆到本机，通过「本地文件夹」试读，无需向爱漫邮局提供令牌。</p>
           </section>
           <section>
             <h3><Globe2 size={17}/>独立公开库</h3>

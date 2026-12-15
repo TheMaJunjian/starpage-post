@@ -17,9 +17,9 @@ export function Header({view, go, dark, setDark, add}: HeaderProps) {
   const section = view==='check'?'guide':view
   return <header className="masthead">
     <div className="shell mast-inner">
-      <button className="brand" onClick={() => go('shelf')} aria-label="漫匣首页">
+      <button className="brand" onClick={() => go('shelf')} aria-label="爱漫邮局 AimanPost 首页">
         <img height="44" width="44" src="./mark.svg" alt=""/>
-        <span>漫匣</span>
+        <span>爱漫邮局<small lang="en">AimanPost</small></span>
       </button>
       <nav aria-label="主导航">
         {sections.map(({id,label,Icon}) => <button key={id} className={section === id ? 'current' : ''}
@@ -40,7 +40,7 @@ export function Header({view, go, dark, setDark, add}: HeaderProps) {
 
 export function Footer({go}: {go: (v: View) => void}) {
   return <footer className="shell site-footer">
-    <span>漫匣 <span className="footer-dot">·</span> GitHub 漫画阅读器</span>
+    <span>爱漫邮局 <span className="footer-dot">·</span> AimanPost</span>
     <button onClick={() => go('guide')}>创作指南</button>
     <button onClick={() => go('check')} aria-label="打开发布前检查">发布前检查</button>
     <a href={PROJECT_URL} target="_blank" rel="noreferrer"><GitHub size={16}/>GitHub</a>

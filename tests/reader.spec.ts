@@ -9,6 +9,23 @@ const start = async (page: Page) => {
   await button(page, '开始阅读').click()
   await expect(page.locator('.sheet.ok')).toBeVisible()
 }
+test('AimanPost header, social preview and repository link match the published project',async({page})=>{
+  await page.goto('./')
+  await expect(page).toHaveTitle(/爱漫邮局 AimanPost/)
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content',
+    'https://themajunjian.github.io/aimanpost/samples/wind/banner.webp')
+  await expect(page.locator('.site-footer a')).toHaveAttribute('href','https://github.com/TheMaJunjian/aimanpost')
+  const home=button(page,'爱漫邮局 AimanPost 首页')
+  await expect(home).toBeVisible()
+  await page.evaluate(()=>document.fonts.ready)
+  for(const width of [320,375,641,781,1280]){
+    await page.setViewportSize({width,height:820})
+    const [logo,open]=await Promise.all([home.boundingBox(),button(page,'打开仓库').boundingBox()])
+    expect(logo!.x+logo!.width).toBeLessThanOrEqual(open!.x)
+    expect(open!.x+open!.width).toBeLessThanOrEqual(width)
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)
+  }
+})
 test('browse demos, navigate with keyboard, restore progress and clear history', async ({page}) => {
   await start(page)
   await expect(page).toHaveURL(/sample=wind&ch=1&page=1/)
@@ -164,7 +181,7 @@ test('creator guide, sample download, AI prompt and link builder',async ({page})
   await expect(page.getByRole('link',{name:'试读中英对照版'})).toHaveAttribute('href',/lang=en/)
   await button(page,'整理仓库').click()
   await page.getByText('用《风的来信》试一试').click()
-  await expect(page.getByLabel('读者链接')).toHaveValue(/repo=TheMaJunjian\/manga-shelf&ref=main&path=public\/samples\/wind$/)
+  await expect(page.getByLabel('读者链接')).toHaveValue(/repo=TheMaJunjian\/aimanpost&ref=main&path=public\/samples\/wind$/)
   const [download] = await Promise.all([page.waitForEvent('download'),page.getByText('下载样例包').click()])
   const archive = unzipSync(readFileSync(await download.path()))
   expect(JSON.parse(new TextDecoder().decode(archive['comic.json'])).chapters.length).toBe(3)
