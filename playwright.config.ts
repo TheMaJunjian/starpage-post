@@ -1,13 +1,14 @@
 import { defineConfig } from '@playwright/test'
 
 const baseURL = process.env.READ_URL || 'http://127.0.0.1:5181/'
+const remote = new URL(baseURL).protocol === 'https:'
 export default defineConfig({
   testDir: './tests',
   testMatch: '*.spec.ts',
-  timeout: 35_000,
-  expect: { timeout: 7_000 },
+  timeout: remote ? 90_000 : 35_000,
+  expect: { timeout: remote ? 25_000 : 7_000 },
   fullyParallel: true,
-  workers: 3,
+  workers: remote ? 2 : 3,
   retries: 0,
   reporter: 'list',
   use: {

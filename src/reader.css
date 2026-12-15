@@ -74,7 +74,11 @@
 .fit-width .sheet { width: calc(100% * var(--zoom)); margin: 0 auto; min-height: 100%; display: flex; align-items: center; }
 .fit-width img, .strip img { width: 100%; height: auto; }
 .sheet.loading img { opacity: 0; }
-.sheet-loading { inset: 0; position: absolute; display: grid; place-items: center; color: var(--dim); }
+.sheet-loading {
+  inset: 0; position: absolute; display: grid; gap: 13px; place-items: center; place-content: center;
+  color: var(--dim); font-size: 14px;
+}
+.sheet-loading button { background: var(--over); border-radius: 9px; padding: 8px 15px; }
 .sheet-error {
   margin: 0 auto; max-width: min(90%, 480px); display: flex; align-items: center; justify-content: center;
   flex-direction: column; gap: 10px; padding: 18px; font-size: 14px; color: var(--dim); text-align: center;

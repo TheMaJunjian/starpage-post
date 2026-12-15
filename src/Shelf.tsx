@@ -62,7 +62,9 @@ function Hero({ data, read, favorite }: Common) {
   return <section className={'hero hero-' + slide} aria-label="精选漫画" aria-roledescription="轮播"
     onTouchStart={e => { touch.current = {x: e.touches[0].clientX, y: e.touches[0].clientY} }}
     onTouchEnd={swipe}>
-    <img className="hero-art" src={book.image('banner.webp')} fetchPriority="high" alt="" key={book.key}/>
+    <img className="hero-art" src={book.image('banner.webp')} fetchPriority="high" alt="" key={book.key}
+      srcSet={book.image('banner-1440.webp') + ' 1440w, ' + book.image('banner.webp') + ' 2172w'}
+      sizes="(max-width: 515px) 640px, (max-width: 850px) 840px, (max-width: 1366px) 80vw, 1095px"/>
     <div className="hero-scrim"/>
     <div className="hero-copy" aria-live="polite">
       <span className="recommend">

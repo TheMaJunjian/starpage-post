@@ -145,7 +145,7 @@ export function parseVolumes(value: unknown): Volume[] {
 }
 export function inferComic(files: string[], title: string, volumes: Volume[] = []): Comic {
   const images = files.filter(path => IMG.test(path) && !path.split('/').some(s => ignore.test(s)) &&
-    !/(?:^|\/)(?:banner|poster|avatar|logo|favicon|icon|thumb|preview|海报|头像|预览)\.[^.]+$/i.test(path))
+    !/(?:^|\/)(?:banner(?:-\d+)?|poster|avatar|logo|favicon|icon|thumb|preview|海报|头像|预览)\.[^.]+$/i.test(path))
   const cover = images.find(path => isCover.test(path))
   const candidates = images.filter(path => !isCover.test(path.split('/').pop()!))
   const hasPrimary = candidates.some(path => primary.test(path))

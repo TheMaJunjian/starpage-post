@@ -15,7 +15,9 @@ test('all demo manifests, covers and page signatures', () => {
     const { comic, count, duplicates } = checkComic('public/samples/' + id)
     assert.equal(duplicates, 0)
     assert.ok(count > 1)
-    assert.equal(readFileSync('public/samples/' + id + '/banner.webp').subarray(8,12).toString(), 'WEBP')
+    for (const art of ['banner','banner-1440','thumb']) {
+      assert.equal(readFileSync('public/samples/' + id + '/' + art + '.webp').subarray(8,12).toString(), 'WEBP')
+    }
     assert.deepEqual(parseManifest(JSON.parse(serialize(comic))), comic)
   }
 })

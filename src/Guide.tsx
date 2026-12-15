@@ -56,7 +56,7 @@ export function Guide({add, read}: {add: () => void; read: (s: RepoSource) => vo
         </div>
       </div>
       <div className="guide-books" aria-hidden="true">
-        {['neon', 'tanuki', 'wind'].map(id => <img key={id} src={'./samples/' + id + '/cover.webp'} alt=""/>)}
+        {['neon', 'tanuki', 'wind'].map(id => <img key={id} src={'./samples/' + id + '/thumb.webp'} alt=""/>)}
       </div>
     </div>
     <article className="guide-step">

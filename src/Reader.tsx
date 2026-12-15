@@ -27,6 +27,7 @@ const Sheet = memo(function Sheet({book, chapter, page, strip}: {
 }) {
   const [state, setState] = useState<'loading' | 'ok' | 'error'>('loading')
   const [retry, setRetry] = useState(0)
+  const [slow, setSlow] = useState(false)
   const [visible, setVisible] = useState(!strip)
   const [ratio, setRatio] = useState('2 / 3')
   const frame = useRef<HTMLDivElement>(null)
@@ -41,21 +42,41 @@ const Sheet = memo(function Sheet({book, chapter, page, strip}: {
   }, [strip])
   const src = visible ? book.image(item.src) : ''
   const url = retry > 0 && !src.startsWith('blob:') ? src + '?retry=' + retry : src
+  useEffect(() => {
+    if (state !== 'loading' || !visible) return
+    const timer = setTimeout(() => setSlow(true), 12_000)
+    return () => clearTimeout(timer)
+  }, [state, visible, retry])
+  const reload = () => { setSlow(false); setState('loading'); setRetry(n => n+1) }
   return <div ref={frame} className={'sheet ' + state} data-page={page} style={strip ? {aspectRatio: ratio} : {}}>
     {visible && state !== 'error' && <img key={retry} src={url} alt={item.alt || `第 ${page + 1} 页`}
-      draggable={false} decoding="async" referrerPolicy="no-referrer"
+      draggable={false} decoding="async" referrerPolicy="no-referrer" fetchPriority={strip ? 'auto' : 'high'}
       onLoad={e => {
         const img = e.currentTarget
         if (strip) setRatio(img.naturalWidth + ' / ' + img.naturalHeight)
+        else {
+          const next = adjacent(book.comic,{chapter, page},1)
+          if (next) {
+            const ahead = new Image()
+            ahead.referrerPolicy = 'no-referrer'
+            ahead.fetchPriority = 'low'
+            ahead.src = book.image(book.comic.chapters[next.chapter].pages[next.page].src)
+          }
+        }
         setState('ok')
       }} onError={() => setState('error')}/>}
-    {visible && state === 'loading' && <div className="sheet-loading"><Spinner/></div>}
+    {visible && state === 'loading' && <div className="sheet-loading" role="status" aria-label="加载漫画页">
+      <Spinner/>{slow && <>
+        <span>图片仍在加载，可以继续等待或重试。</span>
+        <button onClick={e => {e.stopPropagation();reload()}}><RefreshCw size={16}/>重试</button>
+      </>}
+    </div>}
     {state === 'error' && <div className="sheet-error" role="alert" onClick={e => e.stopPropagation()}>
       <ImageOff size={34}/>
       <strong>第 {page + 1} 页加载失败</strong>
       <code>{item.src}</code>
       <span>请检查网络、图片路径和格式，或继续阅读下一页。</span>
-      <button onClick={() => {setState('loading'); setRetry(n => n+1)}}><RefreshCw size={16}/>重新加载</button>
+      <button onClick={reload}><RefreshCw size={16}/>重新加载</button>
     </div>}
   </div>
 })
@@ -123,13 +144,6 @@ export function Reader({book, pos, prefs, setPrefs, move, leave, saved, favorite
     document.addEventListener('fullscreenchange', changed)
     return () => document.removeEventListener('fullscreenchange', changed)
   }, [])
-  useEffect(() => {
-    if (!strip && next) {
-      const img = new Image()
-      img.referrerPolicy = 'no-referrer'
-      img.src = book.image(book.comic.chapters[next.chapter].pages[next.page].src)
-    }
-  }, [book, c, p, strip])
 
   function scrolled() {
     if (!strip) return

@@ -1,5 +1,6 @@
 {
   "tool": "OpenAI image_gen (built-in)",
+  "renditions": "For each sample, thumb.webp and banner-1440.webp are compressed sizes of the corresponding cover and banner.",
   "images": [
     {
       "file": "public/samples/wind/banner.webp",

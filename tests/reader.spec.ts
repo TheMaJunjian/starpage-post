@@ -239,11 +239,12 @@ test.describe('phone',()=>{
     await button(page,'目录').click()
     await page.getByRole('dialog').getByText(/寄往昨天/).click()
     await expect(page).toHaveURL(/ch=3&page=1/)
+    // WebKit accepts touch input but does not expose a constructible Touch class.
     await page.locator('.viewport').evaluate(view=>{
-      const start=new Touch({identifier:1,target:view,clientX:300,clientY:350})
-      const end=new Touch({identifier:1,target:view,clientX:50,clientY:350})
-      view.dispatchEvent(new TouchEvent('touchstart',{bubbles:true,touches:[start]}))
-      view.dispatchEvent(new TouchEvent('touchend',{bubbles:true,changedTouches:[end]}))
+      const start = {identifier:1, target:view, clientX:300, clientY:350}
+      const end = {...start, clientX:50}
+      view.dispatchEvent(Object.assign(new Event('touchstart',{bubbles:true}),{touches:[start]}))
+      view.dispatchEvent(Object.assign(new Event('touchend',{bubbles:true}),{touches:[],changedTouches:[end]}))
     })
     await expect(page).toHaveURL(/ch=3&page=2/)
     await button(page,'返回书架').click()
