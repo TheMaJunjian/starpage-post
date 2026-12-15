@@ -49,7 +49,7 @@ const filmTitle=escapeHtml(film.title+' · 漫画预告 · 爱漫邮局')
 const summary=escapeHtml('虚构电影 · AI 生成。'+film.description)
 const entry=readFileSync('index.html','utf8')
   .replace(/<title>.*?<\/title>/,()=>'<title>'+filmTitle+'</title>')
-  .replace(/(<meta (?:name="description"|property="og:description") content=")[^"]*/,(_,prefix)=>prefix+summary)
+  .replace(/(<meta (?:name="description"|property="og:description") content=")[^"]*/g,(_,prefix)=>prefix+summary)
   .replace(/(<meta property="og:title" content=")[^"]*/,(_,prefix)=>prefix+filmTitle)
   .replace(/<meta property="og:image"[^>]*>/,()=>[
     '<meta property="og:image" content="'+escapeHtml(PUBLIC_URL+'samples/fog/'+film.cover)+'" />',

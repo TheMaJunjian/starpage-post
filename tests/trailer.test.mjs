@@ -19,6 +19,15 @@ const comic=parseManifest(raw)
 const t=comic.trailer
 const reportFor=(object,settings={})=>inspectComic({scope:'manifest',text:JSON.stringify(object),...settings}).report
 
+test('the static film share entry gives readers and social previews the same spoiler-free introduction',()=>{
+  const html=readFileSync('fog.html','utf8')
+  const summary='虚构电影 · AI 生成。'+raw.description
+  for(const tag of ['name="description"','property="og:description"']){
+    assert.ok(html.includes(tag+' content="'+summary+'"'))
+  }
+  assert.ok(!html.includes('samples/wind') && !html.includes('下一站，白鹭湾'))
+})
+
 test('trailer metadata and the three translated pages round-trip without affecting ordinary comics',()=>{
   assert.equal(trailerLabel(t),'虚构电影 · AI 生成')
   assert.equal(comic.chapters[0].pages.length,3)

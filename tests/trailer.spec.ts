@@ -200,6 +200,9 @@ test('the film share entry includes film-specific social tags and opens the intr
   expect(res?.status()).toBe(200)
   const html=await res!.text()
   expect(html).toContain('property="og:title" content="雾里多了一站 · 漫画预告 · 爱漫邮局"')
+  for(const tag of ['name="description"', 'property="og:description"']) {
+    expect(html).toContain(tag+' content="虚构电影 · AI 生成。'+film.description+'"')
+  }
   expect(html).toContain('https://themajunjian.github.io/aimanpost/samples/fog/poster.webp')
   expect(html).not.toContain('samples/wind')
   await expect(page).toHaveURL(/\?sample=fog$/)
