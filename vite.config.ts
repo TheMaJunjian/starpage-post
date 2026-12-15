@@ -2,7 +2,7 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { zipSync } from 'fflate'
-import { parseManifest, serialize } from './src/model.ts'
+import { imagePaths, parseManifest, serialize } from './src/model.ts'
 
 const samples = Object.fromEntries(['wind', 'neon', 'tanuki', 'orbit', 'mountain'].map(id => [
   id, JSON.parse(readFileSync(`public/samples/${id}/comic.json`, 'utf8')),
@@ -10,7 +10,7 @@ const samples = Object.fromEntries(['wind', 'neon', 'tanuki', 'orbit', 'mountain
 
 // Ship the exact demo users can read. Store pictures without recompressing WebP.
 const template = parseManifest(samples.wind)
-const files = [template.cover, ...template.chapters.flatMap(ch => ch.pages.map(page => page.src))]
+const files = imagePaths(template)
 writeFileSync('public/kit/manga-template.zip', zipSync({
   'comic.json': Buffer.from(serialize(template)),
   'README.md': readFileSync('docs/template.md'),
@@ -22,6 +22,7 @@ export default defineConfig({
   define: {
     __SAMPLES__: JSON.stringify(samples),
     __PROMPT__: JSON.stringify(readFileSync('public/kit/AI_PROMPT.txt', 'utf8')),
+    __TRANSLATE_PROMPT__: JSON.stringify(readFileSync('public/kit/TRANSLATE_PROMPT.txt', 'utf8')),
   },
   base: './',
   build: { target: 'es2022' },

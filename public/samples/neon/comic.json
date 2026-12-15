@@ -16,13 +16,22 @@
       "pages": [
         {
           "src": "ch01/001.webp",
-          "alt": "电台里，她问还有谁醒着。高塔的信号回答了她。"
+          "alt": "电台里，她问还有谁醒着。高塔的信号回答了她。",
+          "text": "凌晨三点，全城失眠。\n还有谁醒着？\n我。",
+          "translations": {
+            "en": "Three in the morning. The whole city is wide awake.\nAnyone else still up?\nI am."
+          }
         },
         {
           "src": "ch01/002.webp",
-          "alt": "信号塔也想睡了。她放轻声音道了晚安，整座城市渐渐暗下来。"
+          "alt": "信号塔也想睡了。她放轻声音道了晚安，整座城市渐渐暗下来。",
+          "text": "我也想睡。\n那就晚安。",
+          "translations": {
+            "en": "I’d like to sleep, too.\nGood night, then."
+          }
         }
       ]
     }
-  ]
+  ],
+  "language": "zh-Hans"
 }

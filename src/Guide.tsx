@@ -5,6 +5,7 @@ import { CopyButton } from './ui.tsx'
 import { message, type RepoSource } from './model.ts'
 
 declare const __PROMPT__: string
+declare const __TRANSLATE_PROMPT__: string
 const manifest = JSON.stringify({
   version: 1,
   title: '风的来信',
@@ -44,6 +45,8 @@ function LinkBuilder({read}: {read: (s: RepoSource) => void}) {
 export function Guide({add, read}: {add: () => void; read: (s: RepoSource) => void}) {
   const prompt = useRef<HTMLTextAreaElement>(null)
   const expanded = useRef<HTMLDetailsElement>(null)
+  const [translate,setTranslate] = useState(false)
+  const selected = translate ? __TRANSLATE_PROMPT__ : __PROMPT__
   return <main className="shell guide">
     <div className="guide-intro">
       <div>
@@ -65,19 +68,24 @@ export function Guide({add, read}: {add: () => void; read: (s: RepoSource) => vo
         <h2>整理漫画图片</h2>
         <p>已有图片？按话分文件夹，按页码命名。漫匣会按数字顺序读取。需要自定义书名、封面或分卷时，在作品目录加一个 <code>comic.json</code>。</p>
         <section className="prompt-box">
-          <div>
-            <h3><Sparkles size={18}/>让 AI 帮你整理</h3>
-            <p>把提示词发给能读取作品文件的 AI 助手，让它生成并核对清单。</p>
+          <div className="segments prompt-tabs">
+            <button className={!translate ? 'active':''} aria-pressed={!translate} onClick={()=>setTranslate(false)}>整理仓库</button>
+            <button className={translate ? 'active':''} aria-pressed={translate} onClick={()=>setTranslate(true)}>翻译漫画</button>
           </div>
-          <CopyButton text={__PROMPT__} label="复制 AI 提示词" className="ink-button" onFail={() => {
+          <div>
+            <h3><Sparkles size={18}/>{translate ? '让 AI 帮你翻译' : '让 AI 帮你整理'}</h3>
+            <p>{translate ? '让能读图的 AI 逐页整理对白和译文，也能接入你已有的译图。' : '把提示词发给能读取作品文件的 AI 助手，让它生成并核对清单。'}</p>
+          </div>
+          <CopyButton text={selected} label={translate ? '复制翻译提示词' : '复制 AI 提示词'} className="ink-button" onFail={() => {
             if (expanded.current) expanded.current.open = true
             prompt.current?.focus(); prompt.current?.select()
           }}/>
           <details ref={expanded}>
             <summary>查看完整提示词<ChevronDown size={16}/></summary>
-            <textarea aria-label="AI 提示词" readOnly ref={prompt} value={__PROMPT__}/>
-            <a className="link" href="./kit/AI_PROMPT.txt" download><Download size={15}/>下载文本</a>
+            <textarea aria-label="AI 提示词" readOnly ref={prompt} value={selected}/>
+            <a className="link" href={translate ? './kit/TRANSLATE_PROMPT.txt' : './kit/AI_PROMPT.txt'} download><Download size={15}/>下载文本</a>
           </details>
+          {translate && <a className="link demo-translation" href="?sample=wind&ch=1&page=1&lang=en"><BookOpen size={16}/>试读中英对照版</a>}
         </section>
         <details className="manual">
           <summary>手动编写清单和目录<ChevronDown size={18}/></summary>

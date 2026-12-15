@@ -16,11 +16,27 @@
       "pages": [
         {
           "src": "ch01/001.webp",
-          "alt": "海岛邮差小满骑车穿过港口。黑猫扑向一架带红蓝边的纸飞机。"
+          "alt": "海岛邮差小满骑车穿过港口。黑猫扑向一架带红蓝边的纸飞机。",
+          "text": "小满在海岛上送信。\n咦？",
+          "translations": {
+            "en": {
+              "text": "Xiaoman delivers mail on an island.\nHuh?",
+              "src": "translations/en/ch01/001.webp"
+            },
+            "ja": "小満は島で手紙を配っている。\nあれ？"
+          }
         },
         {
           "src": "ch01/002.webp",
-          "alt": "信封上是自己熟悉的字迹。十年后的她，托她今晚点亮灯塔。"
+          "alt": "信封上是自己熟悉的字迹。十年后的她，托她今晚点亮灯塔。",
+          "text": "致十年前的我\n是我的字！\n今晚，请点亮灯塔。",
+          "translations": {
+            "en": {
+              "text": "To me, ten years ago\nThat’s my handwriting!\nTonight, please light the beacon.",
+              "src": "translations/en/ch01/002.webp"
+            },
+            "ja": "十年前の私へ\nこれ、私の字だ！\n今夜、灯台に明かりをともして。"
+          }
         }
       ]
     },
@@ -29,11 +45,27 @@
       "pages": [
         {
           "src": "ch02/001.webp",
-          "alt": "小满赶到时塔门上着锁，黑猫钻进窗户，从里面打开了门。"
+          "alt": "小满赶到时塔门上着锁，黑猫钻进窗户，从里面打开了门。",
+          "text": "锁上了……\n咔哒\n好样的！",
+          "translations": {
+            "en": {
+              "text": "Locked…\nClick\nGood job!",
+              "src": "translations/en/ch02/001.webp"
+            },
+            "ja": "鍵がかかってる……\nカチャッ\nでかした！"
+          }
         },
         {
           "src": "ch02/002.webp",
-          "alt": "小满摇动手柄，金色的灯光穿过雨幕，照亮海上的小船。"
+          "alt": "小满摇动手柄，金色的灯光穿过雨幕，照亮海上的小船。",
+          "text": "再转一圈！",
+          "translations": {
+            "en": {
+              "text": "One more turn!",
+              "src": "translations/en/ch02/002.webp"
+            },
+            "ja": "あと一回し！"
+          }
         }
       ]
     },
@@ -42,13 +74,30 @@
       "pages": [
         {
           "src": "ch03/001.webp",
-          "alt": "归港的父亲抱住小满。多亏灯塔，他才平安返航。"
+          "alt": "归港的父亲抱住小满。多亏灯塔，他才平安返航。",
+          "text": "爸爸！\n多亏那盏灯。",
+          "translations": {
+            "en": {
+              "text": "Dad!\nThat light led me home.",
+              "src": "translations/en/ch03/001.webp"
+            },
+            "ja": "お父さん！\nあの明かりのおかげで帰れたよ。"
+          }
         },
         {
           "src": "ch03/002.webp",
-          "alt": "十年后，小满在灯塔里写好一封信，折成纸飞机，托付给风。"
+          "alt": "十年后，小满在灯塔里写好一封信，折成纸飞机，托付给风。",
+          "text": "十年后。\n拜托你了，风。",
+          "translations": {
+            "en": {
+              "text": "Ten years later.\nI’m counting on you, wind.",
+              "src": "translations/en/ch03/002.webp"
+            },
+            "ja": "十年後。\n風さん、お願いね。"
+          }
         }
       ]
     }
-  ]
+  ],
+  "language": "zh-Hans"
 }

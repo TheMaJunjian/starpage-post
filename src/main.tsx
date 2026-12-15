@@ -4,5 +4,6 @@ import './style.css'
 import './panels.css'
 import './reader.css'
 import './responsive.css'
+import './translations.css'
 
 createRoot(document.getElementById('root')!).render(<App/>)

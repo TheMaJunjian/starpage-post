@@ -16,13 +16,22 @@
       "pages": [
         {
           "src": "ch01/001.webp",
-          "alt": "画师到达地图标注的地点，却没有找到山。一条白龙睁开了眼睛。"
+          "alt": "画师到达地图标注的地点，却没有找到山。一条白龙睁开了眼睛。",
+          "text": "图上有山，眼前却无。\n你在找我？",
+          "translations": {
+            "en": "A mountain on the map, yet none in sight.\nWere you looking for me?"
+          }
         },
         {
           "src": "ch01/002.webp",
-          "alt": "白龙在睡梦中化作山峦，画师落笔，取名眠龙山。"
+          "alt": "白龙在睡梦中化作山峦，画师落笔，取名眠龙山。",
+          "text": "我只在梦里成山。\n此山名为眠龙。",
+          "translations": {
+            "en": "Only in my dreams do I become a mountain.\nAnd so the peak was named Sleeping Dragon."
+          }
         }
       ]
     }
-  ]
+  ],
+  "language": "zh-Hans"
 }

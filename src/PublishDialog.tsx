@@ -3,6 +3,7 @@ import { Download, ShieldCheck } from 'lucide-react'
 import { message, type Book } from './model.ts'
 import { chapterLabel, downloadBlob } from './library.ts'
 import { createArchive, prepareVolume } from './publish.ts'
+import { availableLanguages } from './editions.ts'
 import { Modal, Spinner } from './ui.tsx'
 
 export function PublishDialog({book, close}: {book: Book; close: () => void}) {
@@ -10,6 +11,8 @@ export function PublishDialog({book, close}: {book: Book; close: () => void}) {
   const [selected, setSelected] = useState(() => comic.chapters.map(() => true))
   const [title, setTitle] = useState(comic.title)
   const [author, setAuthor] = useState(comic.author)
+  const [hasTranslations] = useState(() => availableLanguages(comic).length > 0)
+  const [includeTranslations, setIncludeTranslations] = useState(true)
   const [error, setError] = useState('')
   const [progress, setProgress] = useState('')
   const [finished, setFinished] = useState(false)
@@ -23,7 +26,7 @@ export function PublishDialog({book, close}: {book: Book; close: () => void}) {
     task.current = aborter
     setError('')
     try {
-      const bundle = prepareVolume(book, selected, title, author)
+      const bundle = prepareVolume(book, selected, title, author, includeTranslations)
       setProgress('正在准备图片…')
       const blob = await createArchive(bundle, aborter.signal, n => setProgress(`正在打包 ${n} / ${bundle.images.size}`))
       if (!aborter.signal.aborted) {
@@ -54,6 +57,10 @@ export function PublishDialog({book, close}: {book: Book; close: () => void}) {
           <span>{chapterLabel(ch.title,i)}</span><small>{ch.pages.length} 页</small>
         </label>)}
       </div>
+      {hasTranslations && <label className="include-translations">
+        <input type="checkbox" disabled={busy} checked={includeTranslations}
+          onChange={e => setIncludeTranslations(e.target.checked)}/>同时导出所选章节的译文和译图
+      </label>}
       <p className="hint">ZIP 只收录清单、封面和所选章节图片，按话和页码统一命名。图片原有的元数据会保留，发布前请核对。</p>
       <p className="hint"><ShieldCheck size={16}/> 在浏览器内生成，不上传或修改原文件。</p>
       {error && <p className="form-error" role="alert">{error}</p>}

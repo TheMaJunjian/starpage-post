@@ -16,13 +16,22 @@
       "pages": [
         {
           "src": "ch01/001.webp",
-          "alt": "小老鼠只有一片枫叶，狸猫大厨却说这是一片金叶子。"
+          "alt": "小老鼠只有一片枫叶，狸猫大厨却说这是一片金叶子。",
+          "text": "能换一碗面吗？\n这可是金叶子！",
+          "translations": {
+            "en": "Could I trade this for a bowl of noodles?\nWhy, that’s a leaf of pure gold!"
+          }
         },
         {
           "src": "ch01/002.webp",
-          "alt": "小老鼠吃上了热面。大厨把枫叶挂到梁上，那里早已有了一整个秋天。"
+          "alt": "小老鼠吃上了热面。大厨把枫叶挂到梁上，那里早已有了一整个秋天。",
+          "text": "老规矩，秋天请客。",
+          "translations": {
+            "en": "Same as always. Autumn picks up the tab."
+          }
         }
       ]
     }
-  ]
+  ],
+  "language": "zh-Hans"
 }

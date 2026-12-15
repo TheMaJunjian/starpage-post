@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { BookOpen, Bookmark, Check, ChevronRight, ExternalLink, Share2, Trash2 } from 'lucide-react'
-import { describe, message, positionFor, resumePosition, sourceKey, type Book, type Entry, type Position, type RepoSource, type Source } from './model.ts'
+import { BookOpen, Bookmark, Check, ChevronRight, ExternalLink, Languages, Share2, Trash2 } from 'lucide-react'
+import { describe, message, positionFor, resumePosition, sourceKey, type Book, type Edition, type Entry, type Position, type RepoSource, type Source } from './model.ts'
+import { availableLanguages, resolveEdition } from './editions.ts'
 import { chapterLabel, chaptersLabel, loadPreferences, loadShelf, sampleByKey, saveShelf, writeSaved } from './library.ts'
 import { loadRepo, PickDirectory, readerLink, sourceFromQuery, sourcePage } from './sources.ts'
 import { Footer, Header, Shelf, type View } from './Shelf.tsx'
@@ -10,7 +11,7 @@ import { Reader } from './Reader.tsx'
 import { Cover, IconButton, Modal, Share, Spinner } from './ui.tsx'
 
 type ImportState = {source?: RepoSource; choices?: string[]; error?: string; local?: boolean}
-type Reading = {book: Book; pos: Position}
+type Reading = {book: Book; pos: Position; edition: Edition}
 type Dialog = {type: 'import'; state?: ImportState} | {type: 'info'; book: Book} | {type: 'clear'} |
   {type: 'share'; url: string} | {type: 'remove'; entry: Entry} | {type: 'unavailable'; entry: Entry; error: string}
 
@@ -88,30 +89,37 @@ export function App() {
       setData(d => ({...d, entries: [describe(book), ...d.entries.filter(e => e.key !== book.key)]}))
     }
   }
-  const record = useCallback((book: Book, pos: Position) => {
+  const record = useCallback((book: Book, pos: Position, edition: Edition) => {
     const {chapter, page} = pos
     const ch = book.comic.chapters[chapter]
     const finished = chapter === book.comic.chapters.length - 1 && page === ch.pages.length - 1
-    setData(d => ({...d, marks: {...d.marks, [book.key]: { ...pos, updated: Date.now(), finished,
+    setData(d => ({...d, marks: {...d.marks, [book.key]: { ...pos, edition, updated: Date.now(), finished,
       src: ch.pages[page].src, chapterTitle: ch.title }}}))
   }, [])
-  function enter(book: Book, target?: Position, fromUrl = false) {
+  function enter(book: Book, target?: Position, fromUrl = false, language?: string) {
     const mark = latest.current.marks[book.key]
     const pos = target ? positionFor(book.comic, target) : resumePosition(book.comic, mark)
+    const query = new URLSearchParams(location.search)
+    const explicit = fromUrl && (target || query.has('lang'))
+    const edition = resolveEdition(book.comic, language ? {language} : explicit ? {
+      language: query.get('lang') || '', images: query.has('images') ? query.get('images') === '1' : undefined,
+    } : mark?.edition)
     remember(book); dismiss()
+    const url = readerLink(book.source, pos, location.href, edition)
     if (!fromUrl) {
       shelfTop.current = window.scrollY
-      history.pushState({fromShelf: true}, '', readerLink(book.source, pos, location.href))
-    } else history.replaceState(history.state, '', readerLink(book.source, pos, location.href))
-    setReading({book, pos})
-    record(book, pos)
+      history.pushState({fromShelf: true}, '', url)
+    } else history.replaceState(history.state, '', url)
+    setReading({book, pos, edition})
+    record(book, pos, edition)
   }
-  function move(pos: Position) {
+  function move(pos: Position, changed?: Edition) {
     if (!reading) return
     const {book} = reading
-    setReading({book, pos})
-    record(book, pos)
-    history.replaceState(history.state, '', readerLink(book.source, pos, location.href))
+    const edition = changed ?? reading.edition
+    setReading({book, pos, edition})
+    record(book, pos, edition)
+    history.replaceState(history.state, '', readerLink(book.source, pos, location.href, edition))
   }
   function leave() {
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => {})
@@ -196,6 +204,7 @@ export function App() {
   }, [])
 
   const details = dialog?.type === 'info' ? dialog.book : null
+  const languages = details ? availableLanguages(details.comic) : []
   const saved = details ? data.favorites.includes(details.key) : false
   const mark = details ? data.marks[details.key] : undefined
   const showHome = !reading
@@ -258,6 +267,11 @@ export function App() {
         </div>
       </div>
       {details.comic.description && <p className="description">{details.comic.description}</p>}
+      {languages.length > 0 && <div className="info-languages">
+        <span><Languages size={16}/>翻译</span>
+        {languages.map(l => <button key={l.code} lang={l.code} dir="auto"
+          onClick={() => enter(details, undefined, false, l.code)}>{l.name}</button>)}
+      </div>}
       <h4>章节目录</h4>
       <div className="chapter-list">
         {details.comic.chapters.map((ch,i) => <button key={i} onClick={() => enter(details,{chapter:i,page:0})}>

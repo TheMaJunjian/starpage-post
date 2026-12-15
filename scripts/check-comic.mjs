@@ -1,7 +1,7 @@
 import { openSync, closeSync, readSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { basename, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { inferComic, parseManifest, parseVolumes, serialize, MAX_MANIFEST } from '../src/model.ts'
+import { imagePaths, inferComic, parseManifest, parseVolumes, serialize, MAX_MANIFEST } from '../src/model.ts'
 
 export function inventory(root, prefix = '') {
   const files = []
@@ -40,7 +40,7 @@ export function checkComic(root, infer = false) {
     parseManifest(readJSON(root, 'comic.json'))
   const pages = comic.chapters.flatMap(ch => ch.pages.map(page => page.src))
   const errors = []
-  for (const path of new Set([comic.cover, ...pages])) {
+  for (const path of imagePaths(comic)) {
     if (!files.has(path)) errors.push(`找不到 ${path}，请检查路径和大小写。`)
     else if (!isImage(join(root, path))) errors.push(`${path} 的文件头与扩展名不符，请检查文件内容或 Git LFS 指针。`)
   }

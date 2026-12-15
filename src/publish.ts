@@ -1,6 +1,6 @@
 import { MAX_MANIFEST, parseManifest, serialize, type Book } from './model.ts'
 
-export function prepareVolume(book: Book, selected: boolean[], title: string, author: string) {
+export function prepareVolume(book: Book, selected: boolean[], title: string, author: string, includeTranslations = true) {
   const { comic, localFile } = book
   if (!localFile || book.source.kind !== 'local') throw new Error('仅能导出已选择的本地文件。')
   const images = new Map<string, File>()
@@ -16,12 +16,18 @@ export function prepareVolume(book: Book, selected: boolean[], title: string, au
     return name
   }
   const chapters = comic.chapters.filter((_,i) => selected[i]).map((ch, i) => ({
-    title: ch.title, pages: ch.pages.map((p, j) => ({
-      ...p, src: add(p.src, `ch${String(i+1).padStart(2, '0')}/${String(j+1).padStart(3, '0')}`),
-    })),
+    title: ch.title, pages: ch.pages.map(({ translations, ...p }, j) => {
+      const stem = `ch${String(i+1).padStart(2, '0')}/${String(j+1).padStart(3, '0')}`
+      const page = { ...p, src: add(p.src, stem) }
+      if (!translations || !includeTranslations) return page
+      return { ...page, translations: Object.fromEntries(Object.entries(translations).map(([code,variant]) => [
+        code, variant.src ? {...variant, src: add(variant.src, 'translations/' + code + '/' + stem)} : variant,
+      ])) }
+    }),
   }))
   // A page used as a cover must not bring an excluded chapter back into the archive.
-  const fromPages = comic.chapters.some(ch => ch.pages.some(p => p.src === comic.cover))
+  const fromPages = comic.chapters.some(ch => ch.pages.some(p => p.src === comic.cover ||
+    Object.values(p.translations ?? {}).some(t => t.src === comic.cover)))
   const cover = fromPages ? names.get(comic.cover) : add(comic.cover, 'cover')
   const data = serialize(parseManifest({ ...comic, title, author, chapters, cover }))
   if (new Blob([data]).size > MAX_MANIFEST) throw new Error('清单过大，请分卷导出。')

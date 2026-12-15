@@ -1,10 +1,12 @@
-import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type TouchEvent } from 'react'
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type TouchEvent } from 'react'
 import {
   Archive, ArrowLeft, ArrowRight, BookOpen, Bookmark, Check, ChevronDown, ChevronLeft, ChevronRight,
-  Columns2, Download, ExternalLink, GalleryVertical, ImageOff, List, Maximize, Minimize, Minus,
+  Columns2, Download, ExternalLink, GalleryVertical, ImageOff, Languages, List, Maximize, Minimize, Minus,
   Plus, RefreshCw, Settings2, Share2, X,
 } from 'lucide-react'
-import { adjacent, clamp, serialize, type Book, type Position } from './model.ts'
+import { adjacent, clamp, serialize, type Book, type Edition, type Position } from './model.ts'
+import { availableLanguages, displayPage } from './editions.ts'
+import { Caption, TranslationChoices } from './Translations.tsx'
 import { chapterLabel, download, type Preferences } from './library.ts'
 import { readerLink, sourcePage } from './sources.ts'
 import { IconButton, Modal, Share, Spinner } from './ui.tsx'
@@ -13,17 +15,19 @@ import { PublishDialog } from './PublishDialog.tsx'
 type ReaderProps = {
   book: Book
   pos: Position
+  edition: Edition
   prefs: Preferences
   setPrefs: (prefs: Preferences) => void
-  move: (pos: Position) => void
+  move: (pos: Position, edition?: Edition) => void
   leave: () => void
   saved: boolean
   favorite: () => void
 }
-type Panel = 'chapters' | 'settings' | 'share' | 'finish' | 'publish'
+type Panel = 'chapters' | 'settings' | 'share' | 'finish' | 'publish' | 'languages'
 
-const Sheet = memo(function Sheet({book, chapter, page, strip}: {
+const Sheet = memo(function Sheet({book, chapter, page, strip, edition, broken, failedArt}: {
   book: Book; chapter: number; page: number; strip: boolean
+  edition: Edition; broken: ReadonlySet<string>; failedArt: (path:string) => void
 }) {
   const [state, setState] = useState<'loading' | 'ok' | 'error'>('loading')
   const [retry, setRetry] = useState(0)
@@ -31,7 +35,7 @@ const Sheet = memo(function Sheet({book, chapter, page, strip}: {
   const [visible, setVisible] = useState(!strip)
   const [ratio, setRatio] = useState('2 / 3')
   const frame = useRef<HTMLDivElement>(null)
-  const item = book.comic.chapters[chapter].pages[page]
+  const item = displayPage(book.comic.chapters[chapter].pages[page], edition, broken)
   useEffect(() => {
     if (!strip || typeof IntersectionObserver === 'undefined') { setVisible(true); return }
     const observer = new IntersectionObserver(([entry]) => {
@@ -50,6 +54,7 @@ const Sheet = memo(function Sheet({book, chapter, page, strip}: {
   const reload = () => { setSlow(false); setState('loading'); setRetry(n => n+1) }
   return <div ref={frame} className={'sheet ' + state} data-page={page} style={strip ? {aspectRatio: ratio} : {}}>
     {visible && state !== 'error' && <img key={retry} src={url} alt={item.alt || `第 ${page + 1} 页`}
+      lang={item.translated ? edition.language : book.comic.language}
       draggable={false} decoding="async" referrerPolicy="no-referrer" fetchPriority={strip ? 'auto' : 'high'}
       onLoad={e => {
         const img = e.currentTarget
@@ -60,11 +65,12 @@ const Sheet = memo(function Sheet({book, chapter, page, strip}: {
             const ahead = new Image()
             ahead.referrerPolicy = 'no-referrer'
             ahead.fetchPriority = 'low'
-            ahead.src = book.image(book.comic.chapters[next.chapter].pages[next.page].src)
+            const following = book.comic.chapters[next.chapter].pages[next.page]
+            ahead.src = book.image(displayPage(following, edition, broken).src)
           }
         }
         setState('ok')
-      }} onError={() => setState('error')}/>}
+      }} onError={() => item.translated ? failedArt(item.src) : setState('error')}/>}
     {visible && state === 'loading' && <div className="sheet-loading" role="status" aria-label="加载漫画页">
       <Spinner/>{slow && <>
         <span>图片仍在加载，可以继续等待或重试。</span>
@@ -81,13 +87,21 @@ const Sheet = memo(function Sheet({book, chapter, page, strip}: {
   </div>
 })
 
-export function Reader({book, pos, prefs, setPrefs, move, leave, saved, favorite}: ReaderProps) {
+export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved, favorite}: ReaderProps) {
   const [panel, setPanel] = useState<Panel>()
   const [immersive, setImmersive] = useState(false)
   const [full, setFull] = useState(!!document.fullscreenElement)
   const [zoom, setZoom] = useState(100)
   const [rtl, setRtl] = useState(book.comic.direction === 'rtl')
   const [pageInput, setPageInput] = useState(String(pos.page + 1))
+  const languages = useMemo(() => availableLanguages(book.comic), [book])
+  const [broken, setBroken] = useState<ReadonlySet<string>>(() => new Set())
+  const failedArt = useCallback((path: string) => setBroken(paths => new Set(paths).add(path)), [])
+  const retryArt = (path: string) => setBroken(paths => {
+    const rest = new Set(paths)
+    rest.delete(path)
+    return rest
+  })
   const viewport = useRef<HTMLDivElement>(null)
   const content = useRef<HTMLDivElement>(null)
   const pointer = useRef<{x: number; y: number} | undefined>(undefined)
@@ -96,6 +110,9 @@ export function Reader({book, pos, prefs, setPrefs, move, leave, saved, favorite
   const readingScroll = useRef(-1)
   const {chapter: c, page: p} = pos
   const ch = book.comic.chapters[c]
+  const page = ch.pages[p]
+  const current = displayPage(page, edition, broken)
+  const sheetProps = {book, chapter:c, edition, broken, failedArt}
   const total = ch.pages.length
   const strip = (prefs.mode ?? book.comic.mode) === 'scroll'
   const width = prefs.fit === 'width'
@@ -104,6 +121,12 @@ export function Reader({book, pos, prefs, setPrefs, move, leave, saved, favorite
   const next = adjacent(book.comic, pos, 1)
   const direct = book.source.kind !== 'local'
   const close = () => setPanel(undefined)
+  function changeEdition(next: Edition) {
+    readingScroll.current = -1
+    setImmersive(false)
+    move(pos, next)
+    close()
+  }
   function jump(target: Position) {
     readingScroll.current = -1
     move(target)
@@ -129,7 +152,7 @@ export function Reader({book, pos, prefs, setPrefs, move, leave, saved, favorite
     if (!strip || readingScroll.current !== p) scrollToPage(p)
     readingScroll.current = -1
     setPageInput(String(p + 1))
-  }, [c, p, strip])
+  }, [c, p, strip, edition.language, edition.images])
   useLayoutEffect(() => {
     if (strip) scrollToPage(p)
     else {
@@ -182,6 +205,7 @@ export function Reader({book, pos, prefs, setPrefs, move, leave, saved, favorite
     if (panel || e.metaKey || e.altKey || e.ctrlKey || e.defaultPrevented) return
     const target = e.target as HTMLElement
     if (target.tagName === 'INPUT' || target.tagName === 'SELECT' || target.tagName === 'TEXTAREA') return
+    if (target.closest('.caption-body') && ['PageUp','PageDown','ArrowUp','ArrowDown','Home','End',' '].includes(e.key)) return
     if (target.closest('button,a') && (e.key === 'Enter' || e.key === ' ')) return
     const view = viewport.current!
     const canScroll = strip || zoom > 100 || width
@@ -205,6 +229,7 @@ export function Reader({book, pos, prefs, setPrefs, move, leave, saved, favorite
       case 'f': case 'F': void toggleFull(); break
       case 'm': case 'M': toggleMode(); break
       case 'c': case 'C': setPanel('chapters'); break
+      case 't': case 'T': setPanel('languages'); break
       case 'Escape':
         if (document.fullscreenElement) return
         if (immersive) setImmersive(false)
@@ -253,6 +278,10 @@ export function Reader({book, pos, prefs, setPrefs, move, leave, saved, favorite
         <IconButton label={modeLabel} className="mode-switch" onClick={toggleMode}>
           {strip ? <Columns2/> : <GalleryVertical/>}<span>{strip ? '翻页' : '条漫'}</span>
         </IconButton>
+        <IconButton label="漫画翻译" className="mode-switch translate-tool" aria-pressed={!!edition.language}
+          onClick={() => setPanel('languages')}>
+          <Languages/><span>翻译</span>
+        </IconButton>
         <IconButton label={saved ? '取消收藏' : '收藏漫画'} className="reader-save" aria-pressed={saved} onClick={favorite}>
           <Bookmark fill={saved ? 'currentColor' : 'none'}/>
         </IconButton>
@@ -264,14 +293,15 @@ export function Reader({book, pos, prefs, setPrefs, move, leave, saved, favorite
       </div>
     </header>
 
-    <div className="stage">
+    <div className={'stage' + (edition.language && !immersive ? ' has-caption' : '')}>
+      <div className="visual-pages">
       <div className={'viewport ' + (strip ? 'strip' : width ? 'fit-width' : 'fit-page')} ref={viewport}
         onClick={tapped} onScroll={scrolled}
         onTouchStart={e => { pointer.current = e.touches.length === 1 ? {x:e.touches[0].clientX, y:e.touches[0].clientY} : undefined }}
         onTouchEnd={swiped} onTouchCancel={() => { pointer.current = undefined }}>
         {strip ? <>
           <div className="strips" key={'ch'+c} ref={content}>
-            {ch.pages.map((_,i) => <Sheet key={i} book={book} chapter={c} page={i} strip/>)}
+            {ch.pages.map((entry,i) => <Sheet key={i+':'+displayPage(entry,edition,broken).src} {...sheetProps} page={i} strip/>)}
           </div>
           <div className="strip-end">
             {c > 0 && <button onClick={() => jump({chapter: c-1, page:0})}><ChevronLeft size={17}/>上一话</button>}
@@ -279,7 +309,7 @@ export function Reader({book, pos, prefs, setPrefs, move, leave, saved, favorite
               {c + 1 < book.comic.chapters.length ? '下一话' : '阅读完成'}<ChevronRight size={17}/>
             </button>
           </div>
-        </> : <Sheet key={c+':'+p} book={book} chapter={c} page={p} strip={false}/>}
+        </> : <Sheet key={c+':'+p+':'+current.src} {...sheetProps} page={p} strip={false}/>}
       </div>
       {!strip && zoom <= 100 && !immersive && <div className="stage-turns">
         <IconButton className="turn-left" label={rtl ? '向左翻到下一页' : '向左翻到上一页'}
@@ -288,6 +318,10 @@ export function Reader({book, pos, prefs, setPrefs, move, leave, saved, favorite
           disabled={rtl && !prev} onClick={() => turn(rtl ? -1 : 1)}><ChevronRight/></IconButton>
       </div>}
       {immersive && <IconButton className="wake" label="显示工具栏" onClick={() => setImmersive(false)}><X/></IconButton>}
+      </div>
+      {edition.language && !immersive && <Caption key={c} edition={edition} page={page} index={p}
+        original={book.comic.language} failed={current.failed} translated={current.translated}
+        select={() => setPanel('languages')} change={changeEdition} retry={retryArt}/>}
     </div>
 
     <footer className="reader-bar">
@@ -353,7 +387,7 @@ export function Reader({book, pos, prefs, setPrefs, move, leave, saved, favorite
         </div></div>
       </div>
       <p className="hint">点画面中间可收起或显示工具栏。翻页时可点两侧、左右滑动，或使用方向键。</p>
-      <p className="hint keys">C 目录　M 切换模式　F 全屏　Esc 返回</p>
+      <p className="hint keys">C 目录　T 翻译　M 模式　F 全屏　Esc 返回</p>
       <div className="settings-bottom">
         {book.source.kind === 'github' && <a href={sourcePage(book.source)} target="_blank" rel="noreferrer">
           <ExternalLink size={16}/>查看仓库</a>}
@@ -363,8 +397,10 @@ export function Reader({book, pos, prefs, setPrefs, move, leave, saved, favorite
       {book.inferred && <p className="hint">已按文件名自动分话。可将导出的 comic.json 放回作品目录，调整阅读顺序。</p>}
     </Modal>}
     {panel === 'publish' && <PublishDialog book={book} close={close}/>}
-    {panel === 'share' && <Share close={close} url={readerLink(book.source, pos, location.href)}
-      first={readerLink(book.source,{chapter:0,page:0},location.href)}/>}
+    {panel === 'languages' && <TranslationChoices languages={languages} original={book.comic.language}
+      edition={edition} change={changeEdition} close={close}/>}
+    {panel === 'share' && <Share close={close} url={readerLink(book.source, pos, location.href, edition)}
+      first={readerLink(book.source,{chapter:0,page:0},location.href, edition)}/>}
     {panel === 'finish' && <Modal title="已读至最后一页" close={close} variant="reader-panel">
       <p>《{book.comic.title}》共 {book.comic.chapters.length} 话。</p>
       <div className="modal-actions">

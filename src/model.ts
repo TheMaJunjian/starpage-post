@@ -4,10 +4,13 @@ export const MAX_CHAPTERS = 2000
 export const MAX_MANIFEST = 4 * 1024 * 1024
 export type Mode = 'paged' | 'scroll'
 export type Direction = 'ltr' | 'rtl'
-export type Page = { src: string; alt?: string }
+export type Translation = { text?: string; src?: string; alt?: string }
+export type Edition = { language: string; images: boolean }
+export type Page = { src: string; alt?: string; text?: string; translations?: Record<string, Translation> }
 export type Chapter = { title: string; pages: Page[] }
 export type Comic = {
   title: string
+  language?: string
   author: string
   description: string
   cover: string
@@ -40,7 +43,7 @@ export type Entry = {
   pages: number
 }
 export type Position = { chapter: number; page: number }
-export type Progress = Position & { updated: number; src: string; chapterTitle: string; finished: boolean }
+export type Progress = Position & { updated: number; src: string; chapterTitle: string; finished: boolean; edition?: Edition }
 export type Marks = Record<string, Progress>
 export const message = (error: unknown) => error instanceof Error ? error.message : '读取失败，请稍后再试。'
 export const isObject = (v: unknown): v is Record<string, unknown> =>
@@ -81,6 +84,40 @@ function picture(value: unknown, field: string) {
   if (!IMG.test(file)) throw new Error(`${field} 的图片格式不受支持。请用 JPG、PNG、WebP、GIF 或 AVIF。`)
   return file
 }
+function languageCode(value: unknown, field: string) {
+  if (typeof value === 'string' && /^[a-z]{2,3}(?:-[a-z0-9]{2,8}){0,3}$/i.test(value)) {
+    try { return Intl.getCanonicalLocales(value)[0] } catch { /* Report the offending field below. */ }
+  }
+  throw new Error(field + ' 的语言代码无效，请使用 en、ja、zh-Hans 等语言代码。')
+}
+function translationMap(value: unknown, field: string) {
+  if (value === undefined) return
+  if (!isObject(value)) throw new Error(field + ' 的 translations 应为以语言代码为键的对象。')
+  const result: Record<string, Translation> = {}
+  for (const [key, item] of Object.entries(value)) {
+    const lang = languageCode(key, field + ' translations')
+    if (result[lang]) throw new Error(field + ' 存在重复语言 ' + lang + '。')
+    const part = typeof item === 'string' ? {text:item} : item
+    const where = field + ' ' + lang
+    if (!isObject(part)) throw new Error(where + ' 的翻译应为文本或对象。')
+    const text = label(part.text, where + ' 译文', 8000)
+    const src = part.src === undefined ? undefined : picture(part.src, where + ' 译图')
+    const alt = label(part.alt, where + ' 译图说明', 1000)
+    if (!text && !src) throw new Error(where + ' 需要译文 text 或译图 src。')
+    result[lang] = { ...(text && {text}), ...(src && {src}), ...(alt && {alt}) }
+  }
+  return Object.keys(result).length ? result : undefined
+}
+export function imagePaths(comic: Comic) {
+  const paths = new Set([comic.cover])
+  for (const ch of comic.chapters) for (const page of ch.pages) {
+    paths.add(page.src)
+    for (const value of Object.values(page.translations || {})) {
+      if (value.src) paths.add(value.src)
+    }
+  }
+  return [...paths]
+}
 export function parseManifest(data: unknown): Comic {
   if (!isObject(data)) throw new Error('comic.json 最外层应是一个 JSON 对象。')
   if (data.version !== undefined && data.version !== 1) throw new Error('目前支持 comic.json 的 version 1。')
@@ -100,7 +137,10 @@ export function parseManifest(data: unknown): Comic {
     const pages = chapter.pages.map((p, j): Page => {
       const field = `${where}第 ${j + 1} 页`
       if (!isObject(p)) return { src: picture(p, field) }
-      return { src: picture(p.src, field), alt: label(p.alt, '图片说明 alt', 1000) }
+      const text = label(p.text, field + ' 原文', 8000)
+      const alt = label(p.alt, field + ' 图片说明 alt', 1000)
+      const translations = translationMap(p.translations, field)
+      return { src: picture(p.src, field), ...(alt && {alt}), ...(text && {text}), ...(translations && {translations}) }
     })
     return { title: label(chapter.title, where + '标题', 120, where), pages }
   })
@@ -114,6 +154,7 @@ export function parseManifest(data: unknown): Comic {
   if (!Array.isArray(tags) || tags.length > 10) throw new Error('tags 最多填写 10 个标签。')
   return {
     title,
+    ...(data.language !== undefined && { language: languageCode(data.language, 'language') }),
     author: label(data.author, 'author', 100),
     description: label(data.description, 'description', 2000),
     tags: tags.map(t => label(t, '标签', 30)).filter(Boolean),
@@ -125,13 +166,13 @@ export function parseManifest(data: unknown): Comic {
 export function serialize(comic: Comic) {
   return JSON.stringify({
     version: 1, ...comic,
-    chapters: comic.chapters.map(ch => ({ ...ch, pages: ch.pages.map(p => p.alt ? p : p.src) })),
+    chapters: comic.chapters.map(ch => ({ ...ch, pages: ch.pages.map(p => p.alt || p.text || p.translations ? p : p.src) })),
   }, null, 2) + '\n'
 }
 
 const sort = new Intl.Collator('zh-Hans', { numeric: true, sensitivity: 'base' })
 const number = (path: string) => Number(path.split('/').pop()?.match(/^(\d+)(?:\D|$)/)?.[1] ?? -1)
-const ignore = /^(?:\.|node_modules$|__macosx$|dist$|build$|vendor$|tools?$|studio$|thumbnails?$|thumbs?$|icons?$|avatars?$|drafts?$|草稿$|缩略图$|脚本$)/i
+const ignore = /^(?:\.|node_modules$|__macosx$|dist$|build$|vendor$|tools?$|studio$|thumbnails?$|thumbs?$|icons?$|avatars?$|drafts?$|translations?$|locales?$|译图$|草稿$|缩略图$|脚本$)/i
 const isCover = /^(?:cover|封面)\.[^.]+$/i
 const extra = /^(?:bonus|extras?|番外|附录)(?:\/|$)/i
 const primary = /^(?:comic|comics|chapters|pages|正篇|正文|漫画)(?:\/|$)/i

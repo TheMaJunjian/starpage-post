@@ -16,13 +16,22 @@
       "pages": [
         {
           "src": "ch01/001.webp",
-          "alt": "电量即将耗尽时，漂流的宇航员在云海间遇到了一头巨鲸。"
+          "alt": "电量即将耗尽时，漂流的宇航员在云海间遇到了一头巨鲸。",
+          "text": "漂流的第七天。\n听得到吗？",
+          "translations": {
+            "en": "Day seven adrift.\nCan you hear me?"
+          }
         },
         {
           "src": "ch01/002.webp",
-          "alt": "巨鲸托起宇航员，飞向蔚蓝的地球。原来大家都在回家。"
+          "alt": "巨鲸托起宇航员，飞向蔚蓝的地球。原来大家都在回家。",
+          "text": "你知道回家的路？\n原来，我们顺路。",
+          "translations": {
+            "en": "You know the way home?\nTurns out we’re headed the same way."
+          }
         }
       ]
     }
-  ]
+  ],
+  "language": "zh-Hans"
 }

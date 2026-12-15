@@ -1,6 +1,6 @@
 import {
   inferComic, isObject, MAX_MANIFEST, parseManifest, parseVolumes, relative, sourceKey,
-  type Book, type Position, type RepoSource, type Source, type Volume,
+  type Book, type Edition, type Position, type RepoSource, type Source, type Volume,
 } from './model.ts'
 
 export const PROJECT = 'TheMaJunjian/manga-shelf'
@@ -71,7 +71,7 @@ export function sourceFromQuery(q: URLSearchParams): Source | undefined {
   if (q.has('sample')) return { kind: 'sample', id: q.get('sample')! }
   if (q.has('local')) return { kind: 'local', id: q.get('local')!, title: '本地漫画' }
 }
-export function readerLink(source: Source, pos?: Position, base = PUBLIC_URL) {
+export function readerLink(source: Source, pos?: Position, base = PUBLIC_URL, edition?: Edition) {
   const url = new URL(base)
   url.search = url.hash = ''
   const q = url.searchParams
@@ -83,6 +83,10 @@ export function readerLink(source: Source, pos?: Position, base = PUBLIC_URL) {
   if (pos) {
     q.set('ch', String(pos.chapter + 1))
     q.set('page', String(pos.page + 1))
+  }
+  if (edition?.language) {
+    q.set('lang', edition.language)
+    q.set('images', edition.images ? '1' : '0')
   }
   return url.href.replaceAll('%2F', '/')
 }
@@ -208,7 +212,9 @@ export async function loadLocal(files: File[], dir = ''): Promise<Book> {
   return {
     key: sourceKey(source), source, comic, inferred: !manifest, localFile: find,
     image(file) {
-      if (!urls.has(file)) urls.set(file, URL.createObjectURL(find(file)!))
+      const data = find(file)
+      if (!data) return 'data:,'
+      if (!urls.has(file)) urls.set(file, URL.createObjectURL(data))
       return urls.get(file)!
     },
     release() {
