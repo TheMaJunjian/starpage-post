@@ -114,7 +114,7 @@
 .paper-options .white, .paper-options .white:hover:not(:disabled) { background: white; }
 .paper-options .sepia, .paper-options .sepia:hover:not(:disabled) { background: #e6dcc7; }
 .reader-panel .keys { margin-top: 3px; }
-.settings-bottom button { margin-left: auto; }
+.settings-bottom button:only-child { margin-left: auto; }
 
 @media (max-width: 850px) {
   .reader-top, .reader-bar { padding-inline: max(12px, env(safe-area-inset-left)) max(12px,env(safe-area-inset-right)); gap: 7px; }

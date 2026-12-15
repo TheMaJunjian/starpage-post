@@ -16,10 +16,8 @@ export function Modal({title, children, close, variant = ''}: {
   const id = useId()
   useEffect(() => {
     const d = ref.current!
-    const before = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
     d.showModal()
-    return () => { d.close(); document.body.style.overflow = before }
+    return () => d.close()
   }, [])
   return <dialog ref={ref} className={'modal ' + variant} aria-labelledby={id}
     onCancel={e => { e.preventDefault(); close() }}
@@ -71,8 +69,8 @@ export function Share({url, first, close}: {url: string; first: string; close: (
   const value = start ? first : url
   return <Modal title="分享漫画" close={close} variant="share-dialog">
     {url !== first && <div className="segments">
-      <button className={!start ? 'active' : ''} onClick={() => setStart(false)}>当前页</button>
-      <button className={start ? 'active' : ''} onClick={() => setStart(true)}>从头阅读</button>
+      <button className={!start ? 'active' : ''} aria-pressed={!start} onClick={() => setStart(false)}>当前页</button>
+      <button className={start ? 'active' : ''} aria-pressed={start} onClick={() => setStart(true)}>从头阅读</button>
     </div>}
     <label className="field">阅读链接
       <input ref={input} type="text" readOnly value={value} onFocus={e => e.target.select()} />

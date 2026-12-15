@@ -14,10 +14,10 @@
   --line: #e7e5df;
   --edge: #dfded9;
   --ink: #222322;
-  --muted: #6e706f;
+  --muted: #666967;
   --quiet: #848582;
-  --red: #e84934;
-  --accent: #d63c27;
+  --red: #d83b26;
+  --accent: #cf3825;
   --tint: #ffede8;
   --dark-btn: #232423;
   --light-label: white;
@@ -50,6 +50,7 @@
 body, h1, h2, h3, h4, p, pre { margin: 0; }
 html { min-height: 100%; background: var(--paper); color: var(--ink); }
 body { min-width: 300px; }
+body:has(.reader, dialog[open]) { overflow: hidden; }
 [hidden] { display: none !important; }
 button, input, textarea { font: inherit; color: inherit; }
 button, a, summary { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
@@ -75,7 +76,7 @@ button.selected, button[aria-pressed="true"], .accent { color: var(--accent); }
   justify-content: center; gap: 9px; white-space: nowrap; font-size: 14px;
 }
 .primary { background: var(--red); color: #fff; }
-.primary:not(:disabled):hover { background: #d93c29; color: white; box-shadow: 0 4px 12px #c54c302b; }
+.primary:not(:disabled):hover { background: #c43120; color: white; box-shadow: 0 4px 12px #c54c302b; }
 .secondary { border: 1px solid var(--edge); background: var(--card); }
 .secondary:hover { background: var(--soft); color: var(--ink); }
 .ink-button, .open-repo { background: var(--dark-btn); color: var(--light-label); }
@@ -162,7 +163,7 @@ button.selected, button[aria-pressed="true"], .accent { color: var(--accent); }
   content: ''; display: inline-block; background: currentColor;
   width: 3px; height: 3px; margin: 0 11px; border-radius: 50%; opacity:.65;
 }
-.hero-copy p { margin: 11px 0 24px; font-size: 15px; color: var(--note); line-height: 1.7; font-weight: 500; }
+.hero-copy p { margin: 11px 0 24px; font-size: 15px; color: var(--note); line-height: 1.7; font-weight: 500; text-wrap: balance; }
 .hero-actions { display: flex; align-items: center; gap: 12px; }
 .hero-actions .primary { min-height: 46px; padding: 0 26px; font-size: 16px; border-radius: 12px; }
 .hero-actions .save-feature {
@@ -177,7 +178,10 @@ button.selected, button[aria-pressed="true"], .accent { color: var(--accent); }
   box-shadow: 0 2px 6px #120e0020; backdrop-filter: blur(8px);
 }
 .hero-nav .icon-btn:hover { background: white; }
-.hero-dots { position: absolute; left: 50%; bottom: 12px; display: flex; transform: translateX(-50%); }
+.hero-dots {
+  position: absolute; left: 50%; bottom: 12px; display: flex; transform: translateX(-50%);
+  padding: 0 5px; background: #1d20243d; border-radius: 20px; backdrop-filter: blur(5px);
+}
 .hero-dots button { height: 24px; padding: 0 4px; }
 .hero-dots button::before {
   content:''; display:block; width: 7px; height: 7px; border-radius: 99px;
@@ -188,7 +192,7 @@ button.selected, button[aria-pressed="true"], .accent { color: var(--accent); }
 .shelf-toolbar, .section-title, .shelf-controls, .search, .view-toggle { display: flex; align-items: center; }
 .shelf-toolbar { justify-content: space-between; gap: 14px; margin-bottom: 20px; }
 .section-title { gap: 11px; }
-.section-title h2 { font-size: 25px; line-height: 1.45; letter-spacing: -.035em; font-weight: 750; }
+.section-title :is(h1,h2) { font-size: 25px; line-height: 1.45; letter-spacing: -.035em; font-weight: 750; }
 .book-count {
   font: 600 13px/1 var(--sans); background: var(--hover);
   padding: 5px 8px; border-radius: 8px; min-width: 25px; text-align: center; color: var(--muted);
@@ -239,11 +243,11 @@ button.selected, button[aria-pressed="true"], .accent { color: var(--accent); }
 }
 .book-info { padding: 11px 1px 0; min-width: 0; }
 .book-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.book h3 { font-size: 17px; font-weight: 700; min-width: 0; }
-.book h3 button, .book-info p span:first-child, .chapter-list span {
+.book :is(h2,h3) { font-size: 17px; font-weight: 700; min-width: 0; }
+.book :is(h2,h3) button, .book-info p span:first-child, .chapter-list span {
   display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; text-align: left;
 }
-.book h3 button:hover { color: var(--accent); }
+.book :is(h2,h3) button:hover { color: var(--accent); }
 .details-link { color: var(--muted); width: 30px; height: 28px; margin-right: -4px; }
 .book-info p {
   display: flex; gap: 0; color: var(--muted); margin-top: 3px;
@@ -262,6 +266,7 @@ button.selected, button[aria-pressed="true"], .accent { color: var(--accent); }
 .history-hint { font-size: 14px; color: var(--muted); padding-bottom: 24px; }
 .empty { padding: 64px 18px; display: flex; flex-direction: column; align-items: center; gap: 11px; text-align: center; }
 .empty > svg { color: var(--quiet); height: 40px; width: 40px; stroke-width: 1.4; }
+.empty h2 { font-size: 18px; }
 .empty p { font-size: 14px; color: var(--muted); margin-bottom: 10px; }
 .add-line { display: flex; justify-content: center; margin-top: 40px; }
 .add-line button {

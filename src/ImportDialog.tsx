@@ -8,9 +8,9 @@ export function ImportDialog({close, opened, guide, initial}: {
   close: () => void
   opened: (b: Book) => void
   guide: () => void
-  initial?: { source?: RepoSource; error?: string; choices?: string[] }
+  initial?: { source?: RepoSource; error?: string; choices?: string[]; local?: boolean }
 }) {
-  const [tab, setTab] = useState<'github' | 'local'>('github')
+  const [tab, setTab] = useState<'github' | 'local'>(initial?.local ? 'local' : 'github')
   const [address, setAddress] = useState(initial?.source?.repo ?? '')
   const [ref, setRef] = useState(initial?.source?.ref === 'HEAD' ? '' : initial?.source?.ref ?? '')
   const [path, setPath] = useState(initial?.source?.path ?? '')
@@ -62,10 +62,10 @@ export function ImportDialog({close, opened, guide, initial}: {
   }
   return <Modal title="打开漫画" close={close} variant="import-dialog">
     <div className="segments">
-      <button className={tab === 'github' ? 'active' : ''} onClick={() => switchTab('github')}>
+      <button className={tab === 'github' ? 'active' : ''} aria-pressed={tab === 'github'} onClick={() => switchTab('github')}>
         <GitHub size={18}/> GitHub 仓库
       </button>
-      <button className={tab === 'local' ? 'active' : ''} onClick={() => switchTab('local')}>
+      <button className={tab === 'local' ? 'active' : ''} aria-pressed={tab === 'local'} onClick={() => switchTab('local')}>
         <FolderOpen size={18}/> 本地文件夹
       </button>
     </div>

@@ -95,10 +95,13 @@ export function timeLabel(timestamp: number) {
   return new Date(timestamp).toLocaleDateString('zh-CN')
 }
 export function download(data: string, name = 'comic.json') {
-  const url = URL.createObjectURL(new Blob([data], { type: 'application/json;charset=utf-8' }))
+  downloadBlob(new Blob([data], { type: 'application/json;charset=utf-8' }), name)
+}
+export function downloadBlob(blob: Blob, name: string) {
+  const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
   a.download = name
   a.click()
-  setTimeout(() => URL.revokeObjectURL(url), 5000)
+  setTimeout(() => URL.revokeObjectURL(url), 30_000)
 }

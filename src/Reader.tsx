@@ -1,6 +1,6 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type TouchEvent } from 'react'
 import {
-  ArrowLeft, ArrowRight, BookOpen, Bookmark, Check, ChevronDown, ChevronLeft, ChevronRight,
+  Archive, ArrowLeft, ArrowRight, BookOpen, Bookmark, Check, ChevronDown, ChevronLeft, ChevronRight,
   Columns2, Download, ExternalLink, GalleryVertical, ImageOff, List, Maximize, Minimize, Minus,
   Plus, RefreshCw, Settings2, Share2, X,
 } from 'lucide-react'
@@ -8,6 +8,7 @@ import { adjacent, clamp, serialize, type Book, type Position } from './model.ts
 import { chapterLabel, download, type Preferences } from './library.ts'
 import { readerLink, sourcePage } from './sources.ts'
 import { IconButton, Modal, Share, Spinner } from './ui.tsx'
+import { PublishDialog } from './PublishDialog.tsx'
 
 type ReaderProps = {
   book: Book
@@ -19,7 +20,7 @@ type ReaderProps = {
   saved: boolean
   favorite: () => void
 }
-type Panel = 'chapters' | 'settings' | 'share' | 'finish'
+type Panel = 'chapters' | 'settings' | 'share' | 'finish' | 'publish'
 
 const Sheet = memo(function Sheet({book, chapter, page, strip}: {
   book: Book; chapter: number; page: number; strip: boolean
@@ -34,7 +35,7 @@ const Sheet = memo(function Sheet({book, chapter, page, strip}: {
     if (!strip || typeof IntersectionObserver === 'undefined') { setVisible(true); return }
     const observer = new IntersectionObserver(([entry]) => {
       setVisible(entry.isIntersecting)
-    }, { rootMargin: '160% 0px' })
+    }, { root: frame.current?.closest('.viewport'), rootMargin: '110% 0px' })
     observer.observe(frame.current!)
     return () => observer.disconnect()
   }, [strip])
@@ -116,14 +117,7 @@ export function Reader({book, pos, prefs, setPrefs, move, leave, saved, favorite
       if (zoom === 100) view.scrollTop = 0
     }
   }, [zoom, width])
-  useLayoutEffect(() => {
-    const previous = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    return () => {
-      document.body.style.overflow = previous
-      cancelAnimationFrame(scrollFrame.current)
-    }
-  }, [])
+  useLayoutEffect(() => () => cancelAnimationFrame(scrollFrame.current), [])
   useEffect(() => {
     const changed = () => setFull(!!document.fullscreenElement)
     document.addEventListener('fullscreenchange', changed)
@@ -283,7 +277,7 @@ export function Reader({book, pos, prefs, setPrefs, move, leave, saved, favorite
     </div>
 
     <footer className="reader-bar">
-      <button className="toc" onClick={() => setPanel('chapters')}><List size={20}/><span>目录</span></button>
+      <button className="toc" aria-label="目录" onClick={() => setPanel('chapters')}><List size={20}/><span>目录</span></button>
       <div className="page-controls">
         <IconButton label={rtl ? '下一页' : '上一页'} disabled={!rtl && !prev} onClick={() => turn(rtl ? 1 : -1)}><ChevronLeft/></IconButton>
         <input aria-label="阅读进度" type="range" dir={rtl ? 'rtl' : 'ltr'} min={1} max={total}
@@ -320,17 +314,17 @@ export function Reader({book, pos, prefs, setPrefs, move, leave, saved, favorite
     {panel === 'settings' && <Modal title="阅读设置" close={close} variant="reader-panel">
       <div className="settings">
         <div><span>阅读模式</span><div className="segments">
-          <button className={!strip ? 'active':''} onClick={() => strip && toggleMode()}>翻页</button>
-          <button className={strip ? 'active':''} onClick={() => !strip && toggleMode()}>条漫</button>
+          <button className={!strip ? 'active':''} aria-pressed={!strip} onClick={() => strip && toggleMode()}>翻页</button>
+          <button className={strip ? 'active':''} aria-pressed={strip} onClick={() => !strip && toggleMode()}>条漫</button>
         </div></div>
         {!strip && <>
           <div><span>翻页方向</span><div className="segments">
-            <button className={!rtl ? 'active':''} onClick={() => setRtl(false)}>从左到右</button>
-            <button className={rtl ? 'active':''} onClick={() => setRtl(true)}>从右到左</button>
+            <button className={!rtl ? 'active':''} aria-pressed={!rtl} onClick={() => setRtl(false)}>从左到右</button>
+            <button className={rtl ? 'active':''} aria-pressed={rtl} onClick={() => setRtl(true)}>从右到左</button>
           </div></div>
           <div><span>页面大小</span><div className="segments">
-            <button className={!width ? 'active':''} onClick={() => {setPrefs({...prefs,fit:'page'});setZoom(100)}}>适应整页</button>
-            <button className={width ? 'active':''} onClick={() => {setPrefs({...prefs,fit:'width'});setZoom(100)}}>适应宽度</button>
+            <button className={!width ? 'active':''} aria-pressed={!width} onClick={() => {setPrefs({...prefs,fit:'page'});setZoom(100)}}>适应整页</button>
+            <button className={width ? 'active':''} aria-pressed={width} onClick={() => {setPrefs({...prefs,fit:'width'});setZoom(100)}}>适应宽度</button>
           </div></div>
         </>}
         <div><span>缩放</span><div className="zoom-controls">
@@ -349,10 +343,12 @@ export function Reader({book, pos, prefs, setPrefs, move, leave, saved, favorite
       <div className="settings-bottom">
         {book.source.kind === 'github' && <a href={sourcePage(book.source)} target="_blank" rel="noreferrer">
           <ExternalLink size={16}/>查看仓库</a>}
+        {book.source.kind === 'local' && <button onClick={() => setPanel('publish')}><Archive size={16}/>导出发布包</button>}
         <button onClick={() => download(serialize(book.comic))}><Download size={16}/>导出清单</button>
       </div>
       {book.inferred && <p className="hint">已按文件名自动分话。可将导出的 comic.json 放回作品目录，调整阅读顺序。</p>}
     </Modal>}
+    {panel === 'publish' && <PublishDialog book={book} close={close}/>}
     {panel === 'share' && <Share close={close} url={readerLink(book.source, pos, location.href)}
       first={readerLink(book.source,{chapter:0,page:0},location.href)}/>}
     {panel === 'finish' && <Modal title="已读至最后一页" close={close} variant="reader-panel">

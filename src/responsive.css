@@ -9,7 +9,7 @@
   .hero-actions .primary { min-height: 43px; }
   .hero-actions .save-feature { height: 43px; width: 43px; }
   .collection { margin-top: 32px; }
-  .section-title h2 { font-size: 23px; }
+  .section-title :is(h1,h2) { font-size: 23px; }
 }
 @media (max-width: 930px) {
   .shell { width: 92%; }
@@ -31,7 +31,7 @@
   .hero-nav { right: 16px; bottom: 14px; }
   .hero-nav .icon-btn { width: 32px; height: 32px; }
   .book-list.grid { gap: 24px 16px; }
-  .book h3 { font-size: 15px; }
+  .book :is(h2,h3) { font-size: 15px; }
   .book-info p { font-size: 12px; }
   .book-info p span + span::before { margin: 0 6px; }
   .book-row { gap: 3px; }
@@ -49,7 +49,7 @@
   .hero-copy p { margin: 7px 0 15px; max-width: 18em; }
   .hero-dots { bottom: 6px; }
   .shelf-toolbar { margin-bottom: 16px; }
-  .section-title h2 { font-size: 22px; }
+  .section-title :is(h1,h2) { font-size: 22px; }
   .search { width: 175px; }
   .shelf-controls { gap: 14px; }
   .book-list.grid { grid-template-columns: repeat(4,minmax(0,1fr)); }
@@ -89,7 +89,7 @@
   .collection { margin-top: 26px; }
   .shelf-toolbar { gap: 10px; flex-wrap: wrap; }
   .section-title { gap: 7px; }
-  .section-title h2 { font-size: 21px; }
+  .section-title :is(h1,h2) { font-size: 21px; }
   .book-count { min-width: 22px; padding: 4px 7px; font-size: 12px; }
   .shelf-controls { flex: 1; min-width: 0; justify-content: flex-end; gap: 12px; }
   .search { width: auto; min-width: 0; flex: 1; max-width: 155px; padding: 0 9px; gap: 5px; height: 34px; }
@@ -173,17 +173,19 @@
   .shelf-controls { gap: 9px; }
   .view-toggle { margin-left: -3px; gap: 0; }
   .book-list.grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 21px 16px; }
-  .book h3 { font-size: 16px; }
+  .book :is(h2,h3) { font-size: 16px; }
   .book-info p { margin-top: 2px; }
   .cover-link { border-radius: 11px; }
 }
 @media (max-width: 370px) {
   .shell { width: calc(100% - 26px); }
+  .hero-0 .hero-art { object-position: 58% 40%; }
+  .hero-copy .recommend { top: 9px; left: 9px; font-size: 10px; }
   .masthead nav button { padding: 0 4px; gap: 4px; font-size: 13px; }
   .hero-copy p { font-size: 12px; }
   .hero-copy { padding-inline: 13px; }
   .hero-copy h1 { font-size: 43px; }
-  .section-title h2 { font-size: 19px; }
+  .section-title :is(h1,h2) { font-size: 19px; }
   .shelf-controls { gap: 5px; }
   .view-toggle .icon-btn { width: 29px; }
   .shelf-controls .divider { display:none; }

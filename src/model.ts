@@ -26,6 +26,7 @@ export type Book = {
   comic: Comic
   image: (path: string) => string
   inferred?: boolean
+  localFile?: (path: string) => File | undefined
   release?: () => void
 }
 export type Entry = {
@@ -68,7 +69,7 @@ function label(value: unknown, field: string, max: number, fallback = '') {
   return value.trim() || fallback
 }
 export function relative(value: unknown, field = '路径'): string {
-  if (typeof value !== 'string' || !value.trim() || value.length > 1024 ||
+  if (typeof value !== 'string' || !value.trim() || value.length > 1024 || /\p{Surrogate}/u.test(value) ||
     control.test(value) || /[:\\]/.test(value) ||
     value.split('/').some(part => !part || part === '.' || part === '..')) {
     throw new Error(`${field} 应填写作品目录内的相对路径，例如 ch01/001.webp。`)
@@ -205,4 +206,15 @@ export function adjacent(comic: Comic, pos: Position, step: 1 | -1): Position | 
     if (p > 0) return { chapter: c, page: p - 1 }
     if (c > 0) return { chapter: c - 1, page: comic.chapters[c - 1].pages.length - 1 }
   }
+}
+
+export function resumePosition(comic: Comic, mark?: Progress): Position {
+  const last = positionFor(comic, mark)
+  if (!mark?.finished) return last
+  // If the artist appended more pages after the reader reached the old ending,
+  // start at the first unread page. A finished, unchanged book restarts at page 1.
+  if (comic.chapters[last.chapter].pages[last.page].src === mark.src) {
+    return adjacent(comic, last, 1) ?? { chapter: 0, page: 0 }
+  }
+  return last
 }

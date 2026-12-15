@@ -96,9 +96,9 @@ export function Guide({add, read}: {add: () => void; read: (s: RepoSource) => vo
       <div className="step-num">02</div>
       <div>
         <h2>在本地试读，再发布成稿</h2>
-        <p>在「打开仓库」中选择「本地文件夹」，检查顺序和缺页。打开阅读设置还能导出清单。文件只在当前页面使用。</p>
+        <p>在「打开仓库」中选择「本地文件夹」，检查顺序和缺页。然后打开「阅读设置 → 导出发布包」，填写书名、选择要发布的章节。浏览器会在本地打包清单、封面和选中的漫画页。</p>
         <p>检查后，将准备公开的文件推送到 GitHub 公开仓库。私有仓库里的草稿和创作记录请另行保留。</p>
-        <button className="secondary" onClick={add}><FolderOpen size={17}/>打开仓库</button>
+        <button className="secondary" onClick={add}><FolderOpen size={17}/>打开本地文件夹</button>
       </div>
     </article>
     <article className="guide-step">

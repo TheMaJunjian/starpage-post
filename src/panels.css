@@ -139,3 +139,12 @@
 .guide-builder .link { margin-top: 13px; }
 .guide-builder .field + .field { margin-top: 18px; }
 .guide-builder .hint { font-size: 13px; }
+.publish-meta { display: grid; grid-template-columns: 1.2fr 1fr; gap: 12px; }
+.publish-select, .publish-list label { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+.publish-select { justify-content: space-between; margin: 20px 0 10px; }
+.publish-list { max-height: 28dvh; overflow: auto; padding: 5px 0; border-radius: 10px; background: var(--soft); }
+.publish-list label { padding: 10px 13px; cursor: pointer; }
+.publish-list label:hover { background: var(--hover); }
+.publish-list span { overflow-wrap: anywhere; }
+.publish-list input { accent-color: var(--red); width: 16px; height: 16px; flex: 0 0 auto; }
+.publish-list small { margin-left: auto; color: var(--muted); flex: none; }

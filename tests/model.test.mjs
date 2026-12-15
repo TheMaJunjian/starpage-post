@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
-import { adjacent, inferComic, parseManifest, parseVolumes, positionFor, serialize, sourceKey } from '../src/model.ts'
+import { adjacent, inferComic, parseManifest, parseVolumes, positionFor, resumePosition, serialize, sourceKey } from '../src/model.ts'
 import { loadLocal, loadRepo, parseRepo, PickDirectory, rawUrl, readerLink, repoSource, sourceFromQuery } from '../src/sources.ts'
 import { checkComic } from '../scripts/check-comic.mjs'
 
@@ -84,6 +84,12 @@ test('address and share links round trip, including spaces, Unicode and hash sig
     assert.deepEqual(sourceFromQuery(url.searchParams),src)
   }
   assert.equal(rawUrl(def,'卷 1/#20?.jpg'), 'https://raw.githubusercontent.com/user/books/HEAD/%E5%8D%B7%201/%2320%3F.jpg')
+})
+test('a serialized comic continues after the old ending when the creator adds pages', () => {
+  const mark = {chapter:0, page:1, src:'ch01/002.webp', finished:true}
+  assert.deepEqual(resumePosition(book,mark), {chapter:1, page:0})
+  assert.deepEqual(resumePosition({...book,chapters:[book.chapters[0]]},mark),stable)
+  assert.deepEqual(resumePosition(book,{...mark,finished:false}), {chapter:0,page:1})
 })
 test('unrelated hosts and ambiguous addresses are rejected before networking', () => {
   for (const address of ['user/..','https://github.com.evil.invalid/a/b', 'https://a:b@github.com/c/d',

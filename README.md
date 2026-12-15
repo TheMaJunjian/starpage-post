@@ -28,7 +28,9 @@
 
 **最快的方式**是把[整理提示词](public/kit/AI_PROMPT.txt)交给能读取作品目录的 AI 助手。它会检查已有成稿，整理章节，生成清单和阅读链接。[网页指南](https://themajunjian.github.io/manga-shelf/?view=guide)可以一键复制提示词。
 
-也可以[下载样例包](https://themajunjian.github.io/manga-shelf/kit/manga-template.zip)，解压并替换图片与清单，再用本地文件夹预览。只发布你愿意公开的成稿。只要作品仓库公开，无需为它另开 GitHub Pages，也不用复制阅读器。
+也可以[下载样例包](https://themajunjian.github.io/manga-shelf/kit/manga-template.zip)，解压并替换图片与清单，再用本地文件夹预览。只要作品仓库公开，无需为它另开 GitHub Pages，也不用复制阅读器。
+
+**如果原仓库还存着草稿或提示词**，可直接打开本地副本，在「阅读设置 → 导出发布包」中填写公开书名和署名，勾选要分享的章节。下载的 ZIP 只包含整理好的清单、封面和所选章节的图片。原图数据、已有简介和页面说明都会保留，请核对后再解压上传到独立的公开作品仓库。
 
 ```text
 my-comic/

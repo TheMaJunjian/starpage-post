@@ -206,7 +206,7 @@ export async function loadLocal(files: File[], dir = ''): Promise<Book> {
   const source = { kind: 'local' as const, title, id: crypto.randomUUID() }
   const urls = new Map<string, string>()
   return {
-    key: sourceKey(source), source, comic, inferred: !manifest,
+    key: sourceKey(source), source, comic, inferred: !manifest, localFile: find,
     image(file) {
       if (!urls.has(file)) urls.set(file, URL.createObjectURL(find(file)!))
       return urls.get(file)!

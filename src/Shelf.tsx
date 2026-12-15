@@ -111,6 +111,7 @@ function progressText(mark: Progress) {
 }
 export function Shelf(props: ShelfProps) {
   const {cache, data, isHistory, layout, read, favorite, details, add, clear, setLayout, go} = props
+  const Heading = isHistory ? 'h2' : 'h3'
   const [savedOnly, setSavedOnly] = useState(false)
   const [query, setQuery] = useState('')
   const search = query.toLocaleLowerCase().trim()
@@ -126,7 +127,7 @@ export function Shelf(props: ShelfProps) {
     <section className="collection" aria-labelledby="shelf-title">
       <div className="shelf-toolbar">
         <div className="section-title">
-          <h2 id="shelf-title">{isHistory ? '阅读历史' : '我的书架'}</h2>
+          {isHistory ? <h1 id="shelf-title">阅读历史</h1> : <h2 id="shelf-title">我的书架</h2>}
           <span className="book-count">{list.length}</span>
         </div>
         <div className="shelf-controls">
@@ -156,14 +157,15 @@ export function Shelf(props: ShelfProps) {
             const url = coverUrl(entry, cache)
             const origin = entry.source.kind === 'local' ? '本地' : entry.source.kind === 'github' ? entry.source.repo : entry.tags.join(' · ')
             return <article className="book" key={entry.key}>
-              <button className="cover-link" onClick={() => read(entry.source)} aria-label={'阅读「'+entry.title+'」'}>
+              <button className="cover-link" onClick={() => read(entry.source)}
+                aria-label={'阅读「'+entry.title+'」' + (mark ? ' ' + progressText(mark) : '')}>
                 <Cover url={url} title={entry.title} key={url} eager={i < 5}/>
                 {saved && <span className="ribbon"><Bookmark size={14} fill="currentColor"/></span>}
                 {mark && <span className="progress-tag">{progressText(mark)}</span>}
               </button>
               <div className="book-info">
                 <div className="book-row">
-                  <h3><button title={entry.title} onClick={() => read(entry.source)}>{entry.title}</button></h3>
+                  <Heading><button title={entry.title} onClick={() => read(entry.source)}>{entry.title}</button></Heading>
                   <IconButton className="details-link" label={entry.title + ' 详情'} onClick={() => details(entry)}><Ellipsis/></IconButton>
                 </div>
                 <p><span>{origin}</span><span>{chaptersLabel(entry.count)}</span></p>
@@ -178,7 +180,7 @@ export function Shelf(props: ShelfProps) {
         </div> :
         <div className="empty">
           {query ? <Search/> : savedOnly ? <Bookmark/> : <History/>}
-          <h3>{query ? '没有找到相关漫画' : savedOnly ? '还没有收藏的漫画' : '还没有阅读记录'}</h3>
+          <Heading>{query ? '没有找到相关漫画' : savedOnly ? '还没有收藏的漫画' : '还没有阅读记录'}</Heading>
           <p>{query ? '试试其他书名、作者或标签。' : savedOnly ? '点按作品上的书签，就能在这里找到它。' : '从书架选一本漫画，读过的作品会出现在这里。'}</p>
           <button className="secondary" onClick={() => {
             if (query) setQuery('')

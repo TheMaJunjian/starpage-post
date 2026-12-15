@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { BookOpen, Bookmark, Check, ChevronRight, ExternalLink, Share2, Trash2 } from 'lucide-react'
-import { describe, message, positionFor, sourceKey, type Book, type Entry, type Position, type RepoSource, type Source } from './model.ts'
+import { describe, message, positionFor, resumePosition, sourceKey, type Book, type Entry, type Position, type RepoSource, type Source } from './model.ts'
 import { chapterLabel, chaptersLabel, loadPreferences, loadShelf, sampleByKey, saveShelf, writeSaved } from './library.ts'
 import { loadRepo, PickDirectory, readerLink, sourceFromQuery, sourcePage } from './sources.ts'
 import { Footer, Header, Shelf, type View } from './Shelf.tsx'
@@ -9,10 +9,10 @@ import { Guide } from './Guide.tsx'
 import { Reader } from './Reader.tsx'
 import { Cover, IconButton, Modal, Share, Spinner } from './ui.tsx'
 
-type ImportState = {source?: RepoSource; choices?: string[]; error?: string}
+type ImportState = {source?: RepoSource; choices?: string[]; error?: string; local?: boolean}
 type Reading = {book: Book; pos: Position}
 type Dialog = {type: 'import'; state?: ImportState} | {type: 'info'; book: Book} | {type: 'clear'} |
-  {type: 'share'; url: string} | {type: 'remove'; book: Book}
+  {type: 'share'; url: string} | {type: 'remove'; entry: Entry} | {type: 'unavailable'; entry: Entry; error: string}
 
 const start = {chapter: 0, page: 0}
 const homeLink = (view: View) => window.location.pathname + (view === 'shelf' ? '' : '?view=' + view)
@@ -28,6 +28,10 @@ export function App() {
   const [reading, setReading] = useState<Reading>()
   const [dialog, setDialog] = useState<Dialog>()
   const [loading, setLoading] = useState(false)
+  const [homeReady, setHomeReady] = useState(() => {
+    const q = new URLSearchParams(location.search)
+    return !q.has('sample') && !q.has('local') && !q.has('repo')
+  })
   const [toast, setToast] = useState('')
   const cache = useRef(new Map(sampleByKey))
   const request = useRef<AbortController | null>(null)
@@ -55,9 +59,10 @@ export function App() {
 
   function dismiss() { setDialog(undefined) }
   function add() { setDialog({type: 'import'}) }
+  function addLocal() { setDialog({type: 'import', state:{local:true}}) }
   function cancel() { request.current?.abort(); setLoading(false) }
   function go(next: View) {
-    cancel(); dismiss(); setReading(undefined); setView(next)
+    cancel(); dismiss(); setHomeReady(true); setReading(undefined); setView(next)
     if (location.pathname + location.search !== homeLink(next)) history.pushState(null, '', homeLink(next))
     shelfTop.current = 0
     window.scrollTo(0, 0)
@@ -66,9 +71,9 @@ export function App() {
     setData(d => ({ ...d, favorites: d.favorites.includes(key) ?
       d.favorites.filter(k => k !== key) : [key, ...d.favorites] }))
   }
-  function remove(b: Book) {
+  function remove(b: Entry) {
+    cache.current.get(b.key)?.release?.()
     cache.current.delete(b.key)
-    b.release?.()
     setData(d => {
       const marks = { ...d.marks }
       delete marks[b.key]
@@ -92,7 +97,7 @@ export function App() {
   }, [])
   function enter(book: Book, target?: Position, fromUrl = false) {
     const mark = latest.current.marks[book.key]
-    const pos = positionFor(book.comic, target ?? (mark?.finished ? undefined : mark))
+    const pos = target ? positionFor(book.comic, target) : resumePosition(book.comic, mark)
     remember(book); dismiss()
     if (!fromUrl) {
       shelfTop.current = window.scrollY
@@ -113,6 +118,7 @@ export function App() {
     if (history.state?.fromShelf) history.back()
     else {
       history.replaceState(null, '', homeLink('shelf'))
+      setHomeReady(true)
       setView('shelf')
       setReading(undefined)
       window.scrollTo(0,0)
@@ -137,9 +143,16 @@ export function App() {
       } else enter(book, options.target, options.fromUrl)
     } catch (e) {
       if (job.signal.aborted) return
+      setHomeReady(true)
       if (options.fromUrl) history.replaceState(null, '', homeLink('shelf'))
+      const entry = latest.current.entries.find(item => item.key === sourceKey(source))
+      if (options.info && entry) {
+        setDialog({type:'unavailable', entry, error: message(e)})
+        return
+      }
       setDialog({type:'import', state: {
         source: source.kind === 'github' ? source : undefined,
+        local: source.kind === 'local',
         ...(e instanceof PickDirectory ? {choices: e.paths} : {error: message(e)}),
       }})
     } finally {
@@ -161,12 +174,14 @@ export function App() {
           void open(source, {target, fromUrl: true})
         } else {
           if (document.fullscreenElement) void document.exitFullscreen().catch(() => {})
+          setHomeReady(true)
           setReading(undefined)
           setView(viewName(q))
           requestAnimationFrame(() => window.scrollTo(0, shelfTop.current))
         }
       } catch (e) {
         history.replaceState(null, '', homeLink('shelf'))
+        setHomeReady(true)
         setReading(undefined); setView('shelf')
         setDialog({type:'import', state: {error: message(e)}})
       }
@@ -185,20 +200,20 @@ export function App() {
   const mark = details ? data.marks[details.key] : undefined
   const showHome = !reading
   return <>
-    <div hidden={!showHome}>
+    {homeReady && <div hidden={!showHome}>
       <Header view={view} go={go} dark={prefs.dark} setDark={() => setPrefs({...prefs, dark: !prefs.dark})} add={add}/>
-      {view === 'guide' ? <Guide add={add} read={open}/> :
+      {view === 'guide' ? <Guide add={addLocal} read={open}/> :
         <Shelf key={view} data={data} cache={cache.current} isHistory={view === 'history'} layout={prefs.layout}
           setLayout={layout => setPrefs({...prefs, layout})} go={go} read={open} add={add}
           clear={() => setDialog({type: 'clear'})} favorite={favorite}
           details={(entry: Entry) => void open(entry.source, {info: true})} />}
       <Footer go={go}/>
-    </div>
+    </div>}
     {reading && <Reader key={reading.book.key} {...reading} prefs={prefs} setPrefs={setPrefs} leave={leave}
       move={move} saved={data.favorites.includes(reading.book.key)} favorite={() => favorite(reading.book.key)}/>}
     {dialog?.type === 'import' && <ImportDialog initial={dialog.state} close={dismiss} opened={b => enter(b)} guide={() => go('guide')}/>}
     {loading && <Modal title="正在读取漫画" close={() => {
-      cancel()
+      cancel(); setHomeReady(true)
       if (location.search.includes('repo=')) history.replaceState(null, '', homeLink('shelf'))
     }} variant="pending"><p><Spinner/>连接 GitHub 仓库…</p></Modal>}
     {dialog?.type === 'clear' && <Modal title="清空阅读历史？" close={dismiss}>
@@ -209,11 +224,18 @@ export function App() {
       </div>
     </Modal>}
     {dialog?.type === 'share' && <Share close={dismiss} url={dialog.url} first={dialog.url}/>}
+    {dialog?.type === 'unavailable' && <Modal title="暂时无法打开作品" close={dismiss}>
+      <p>{dialog.error}</p>
+      <div className="modal-actions">
+        <button className="secondary" onClick={() => setDialog({type:'remove', entry:dialog.entry})}>移出书架</button>
+        <button className="primary" onClick={() => { dismiss(); void open(dialog.entry.source, {info:true}) }}>重试</button>
+      </div>
+    </Modal>}
     {dialog?.type === 'remove' && <Modal title="从书架移除？" close={dismiss}>
-      <p>将清除《{dialog.book.comic.title}》在本机的书架记录、收藏和进度。原文件不会改变。</p>
+      <p>将清除《{dialog.entry.title}》在本机的书架记录、收藏和进度。原文件不会改变。</p>
       <div className="modal-actions">
         <button className="secondary" onClick={dismiss}>取消</button>
-        <button className="primary" onClick={() => remove(dialog.book)}>移除作品</button>
+        <button className="primary" onClick={() => remove(dialog.entry)}>移除作品</button>
       </div>
     </Modal>}
     {details && <Modal title="作品详情" close={dismiss} variant="info-dialog">
@@ -246,7 +268,7 @@ export function App() {
       <div className="info-bottom">
         {details.source.kind === 'github' && <a href={sourcePage(details.source)} target="_blank" rel="noreferrer"><ExternalLink size={15}/>原仓库</a>}
         {details.source.kind === 'sample' ? <span>漫匣原创示例 · AI 辅助绘制</span> :
-          <button onClick={() => setDialog({type:'remove', book:details})}><Trash2 size={15}/>移出书架</button>}
+          <button onClick={() => setDialog({type:'remove', entry:describe(details)})}><Trash2 size={15}/>移出书架</button>}
       </div>
     </Modal>}
     {toast && <div role="status" className="toast">{toast}</div>}
