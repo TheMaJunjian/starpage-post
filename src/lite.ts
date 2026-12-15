@@ -2,6 +2,7 @@ import {imagePaths, isObject, type Comic, type Source} from './model.ts'
 import {rawUrl, repoSource, requestText} from './sources.ts'
 
 export const LITE_BRANCH = 'aimanpost-lite'
+declare const __SAMPLE_EDITIONS__: Record<string,unknown>
 export const webProfile = {width:1280, quality:84}
 export const liteProfile = {width:840, quality:74}
 export type LiteSource = {ref?:string; path?:string}
@@ -37,8 +38,11 @@ export async function parseLite(index:unknown, comic:Comic, file:(name:string)=>
 }
 export async function loadLite(source:Source, comic:Comic, config:LiteSource, signal:AbortSignal) {
   if (source.kind==='local') throw new Error('本地试读直接使用本机图片。')
-  const remote=source.kind==='github' && repoSource(source.repo,config.ref || LITE_BRANCH,config.path ?? source.path)
-  const file=(name:string)=>remote?rawUrl(remote,name):'./lite/'+(source.kind==='sample'?source.id:'')+'/'+name
+  if (source.kind==='sample') {
+    return parseLite(__SAMPLE_EDITIONS__[source.id],comic,name=>'./lite/'+source.id+'/'+name)
+  }
+  const remote=repoSource(source.repo,config.ref || LITE_BRANCH,config.path ?? source.path)
+  const file=(name:string)=>rawUrl(remote,name)
   const text=await requestText(file('lite.json'),signal,true)
   if (!text) throw new Error('这部作品暂时没有可用的省流版。')
   return parseLite(JSON.parse(text),comic,file)

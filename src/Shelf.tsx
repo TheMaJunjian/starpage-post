@@ -88,7 +88,7 @@ function Hero({ data, read, favorite, quality, setQuality, cache }: Common) {
     onTouchStart={e => { touch.current = {x: e.touches[0].clientX, y: e.touches[0].clientY} }}
     onTouchEnd={swipe}>
     <picture>
-      {book.coverSmall && <source media="(max-width: 640px)" srcSet={'./'+book.coverSmall}/>}
+      {book.coverSmall && <source media={quality==='lite'?'all':'(max-width: 640px)'} srcSet={'./'+book.coverSmall}/>}
       <img className="hero-art" src={url} fetchPriority="high" alt="" key={book.key} referrerPolicy="no-referrer"
         srcSet={srcSet} sizes={srcSet?'(max-width: 515px) 640px, (max-width: 850px) 840px, (max-width: 1366px) 80vw, 1095px':undefined}/>
     </picture>

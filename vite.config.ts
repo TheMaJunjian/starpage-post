@@ -1,10 +1,14 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 
 const samples = Object.fromEntries(['wind', 'neon', 'tanuki', 'orbit', 'mountain', 'fog'].map(id => [
   id, JSON.parse(readFileSync(`public/samples/${id}/comic.json`, 'utf8')),
 ]))
+// Avoid an extra network round trip before displaying the first lightweight page.
+const sampleEditions=Object.fromEntries(Object.keys(samples)
+  .filter(id=>existsSync(`public/lite/${id}/lite.json`))
+  .map(id=>[id,JSON.parse(readFileSync(`public/lite/${id}/lite.json`,'utf8'))]))
 
 export default defineConfig({
   plugins: [react()],
@@ -12,6 +16,7 @@ export default defineConfig({
   define: {
     __CATALOG__: JSON.stringify(JSON.parse(readFileSync('public/catalog.json','utf8')).works),
     __SAMPLES__: JSON.stringify(samples),
+    __SAMPLE_EDITIONS__: JSON.stringify(sampleEditions),
     __TRAILER_PROMPT__: JSON.stringify(readFileSync('public/kit/TRAILER_PROMPT.txt', 'utf8')),
     __PROMPT__: JSON.stringify(readFileSync('public/kit/AI_PROMPT.txt', 'utf8')),
     __LITE_PROMPT__: JSON.stringify(readFileSync('public/kit/LITE_PROMPT.txt', 'utf8')),

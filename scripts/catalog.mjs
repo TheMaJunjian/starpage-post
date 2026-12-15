@@ -4,6 +4,7 @@ import {metadata} from '../src/catalog.ts'
 import {parseManifest, languageCode, sourceKey, relative, IMG, MAX_CHAPTERS, MAX_PAGES} from '../src/model.ts'
 import {parseRepo, rawUrl, repoSource, requestText} from '../src/sources.ts'
 import {inspectComic} from '../src/checks.ts'
+import {assetName} from '../src/lite.ts'
 
 const load=path=>JSON.parse(readFileSync(path,'utf8'))
 function check(ok,reason) {if (!ok) throw new Error('书城目录 · '+reason)}
@@ -68,7 +69,15 @@ export function buildCatalog(index=load('catalog/works.json')) {
       check(/^[a-z0-9-]+$/.test(sample) && !item.repo,'样例目录无效')
       const comic=parseManifest(load('public/samples/'+sample+'/comic.json'))
       info=metadata({kind:'sample',id:sample},comic)
-      if (existsSync('public/lite/'+sample+'/lite.json')) info.lite={}
+      const directory='lite/'+sample+'/'
+      if (existsSync('public/'+directory+'lite.json')) {
+        info.lite={}
+        if (!existsSync('public/samples/'+sample+'/thumb.webp')) {
+          const [id]=load('public/'+directory+'lite.json').images[0]
+          check(/^[a-f0-9]{32}$/.test(id) && existsSync('public/'+directory+assetName(id)),'省流封面不存在')
+          info.coverSmall=directory+assetName(id)
+        }
+      }
       if (featured && !info.preview) check(existsSync('public/samples/'+sample+'/banner.webp'),'推荐样例缺少横图')
     } else info=githubEntry(item)
     check(!seen.has(info.key),'重复收录 '+info.title)

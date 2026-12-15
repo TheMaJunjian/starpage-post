@@ -30,6 +30,7 @@ test('the public home is distinct from a reader’s private collection and never
   await expect(books(page)).toHaveCount(7)
   await expect(books(page).first()).toContainText('最后一个问题')
   await expect(books(page).first().locator('.cover')).toHaveAttribute('src','./covers/astra-small.webp')
+  await expect(books(page).last().locator('.cover')).toHaveAttribute('src',/lite\/fog\/images\//)
   await button(page,'书架').click()
   await expect(books(page)).toHaveCount(0)
   await button(page,'去书城逛逛').click()
@@ -142,8 +143,10 @@ test('local recommendations prefer similar unread titles and private imports nev
 
 test('the hero switch saves bandwidth on the first page and never prefetches the second page in lite mode',async({page})=>{
   const urls:string[]=[]
+  const metadata:string[]=[]
   page.on('request',r=>{
     const url=r.url()
+    if (url.endsWith('/lite.json')) metadata.push(url)
     if (/\/(lite\/wind\/images|samples\/wind\/(ch|translations))/.test(url)) urls.push(url)
   })
   await page.goto('./')
@@ -157,6 +160,7 @@ test('the hero switch saves bandwidth on the first page and never prefetches the
   await expect(page.locator('.quality-note')).toContainText('不预载')
   await button(page,'关闭').click()
   expect(urls).toHaveLength(1)
+  expect(metadata).toEqual([])
   await button(page,'下一页').click()
   await expect(image(page)).toHaveAttribute('src',/\/lite\/wind\/images\//)
   expect(urls).toHaveLength(2)
