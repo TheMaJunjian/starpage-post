@@ -24,7 +24,11 @@
       "translations": [],
       "featured": true,
       "coverPreview": "covers/astra.webp",
-      "edition": "22 卷 · 430 话 + 番外"
+      "edition": "22 卷 · 430 话 + 番外",
+      "lite": {
+        "ref": "aimanpost-lite",
+        "path": ""
+      }
     },
     {
       "sample": "wind",
