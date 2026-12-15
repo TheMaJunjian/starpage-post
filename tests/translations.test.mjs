@@ -66,12 +66,14 @@ function localFiles(data) {
 }
 test('export can omit translated material, even if translated art doubled as the cover', async () => {
   const book = await loadLocal(localFiles({...source,cover:english}))
-  const included = prepareVolume(book,[true,false],'书','')
+  const included = prepareVolume(book,[true,false],'书','',{cover:true,languages:{
+    en:{text:true,images:true},ja:{text:true},'fr-CA':{images:true},
+  }})
   const yes = JSON.parse(included.data)
   assert.equal(yes.cover,'translations/en/ch01/001.png')
   assert.equal(yes.chapters[0].pages[0].translations.ja.text,'こんにちは！')
   assert.equal(included.images.size,4)
-  const excluded = prepareVolume(book,[true,false],'书','',false)
+  const excluded = prepareVolume(book,[true,false],'书','',{transcripts:true,cover:true})
   assert.deepEqual([...excluded.images.keys()],['ch01/001.png','ch01/002.png'])
   const no = JSON.parse(excluded.data)
   assert.equal(no.cover,'ch01/001.png')
@@ -79,8 +81,8 @@ test('export can omit translated material, even if translated art doubled as the
   assert.doesNotMatch(excluded.data,/translations|こんにちは|Goodbye|Hello/)
   const partial = await loadLocal(localFiles(source).filter(f=>f.name!==english))
   assert.equal(partial.image(english),'data:,')
-  assert.throws(()=>prepareVolume(partial,[true,false],'书',''),/无法读取/)
-  assert.doesNotThrow(()=>prepareVolume(partial,[true,false],'书','',false))
+  assert.throws(()=>prepareVolume(partial,[true,false],'书','',{languages:{en:{images:true}}}),/无法读取/)
+  assert.doesNotThrow(()=>prepareVolume(partial,[true,false],'书',''))
 })
 
 test('example story has dialogue and matching translated files on every page', () => {

@@ -119,10 +119,18 @@ test('local preview verifies and renders pictures without sending content or per
   await button(page,'导出发布包').click()
   await page.getByLabel('作品名', { exact:true }).fill('测试发布')
   await page.getByLabel('作者（可选）').fill('测试员')
-  await button(page,'清空选择').click()
-  await expect(button(page,'下载 ZIP')).toBeDisabled()
+  await expect(button(page,'核对发布内容')).toBeDisabled()
   await page.getByRole('checkbox',{name:/灯塔之夜/}).check()
-  await expect(page.getByRole('checkbox',{name:/同时导出/})).toBeChecked()
+  for (const name of ['使用原封面','English 译文','English 译图','日本語 译文']) {
+    const field=page.getByRole('checkbox',{name,exact:true})
+    await expect(field).not.toBeChecked()
+    await field.check()
+  }
+  await button(page,'核对发布内容').click()
+  await expect(page.getByRole('img',{name:'待发布图片 cover.webp'})).toBeVisible()
+  await button(page,'下一张图片').click()
+  await expect(page.getByRole('img',{name:'待发布图片 ch01/001.webp'})).toBeVisible()
+  await button(page,'上一张图片').click()
   const [release] = await Promise.all([page.waitForEvent('download'),button(page,'下载 ZIP').click()])
   const entries = unzipSync(readFileSync(await release.path()))
   expect(Object.keys(entries).sort()).toEqual(['ch01/001.webp','ch01/002.webp','comic.json','cover.webp',

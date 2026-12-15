@@ -119,11 +119,52 @@ test('the prompt examples parse with the reader and point to real files in the e
   const p=JSON.parse(translation.match(/^\{\r?\n[\s\S]*?^\}/m)[0])
   assert.equal(check(basic([p])).ok,true)
   for(const prompt of [text,translation]) {
+    assert.match(prompt,/--release/)
+    assert.match(prompt,/私有创作库/)
     assert.match(prompt,/--require-lang en,ja/)
     assert.match(prompt,/check-comic\.mjs/)
     assert.match(prompt,/lang=en&images=1/)
     assert.match(prompt,/view=check/)
   }
+})
+
+test('release inspection refuses unknown fields without copying their names or content into repair instructions',()=>{
+  const files=new Set(['comic.json','a.webp'])
+  for (const nesting of [0,1,2,3]) {
+    const data=basic([{src:'a.webp',translations:{en:{text:'Approved'}}}])
+    const chapter=data.chapters[0], page=chapter.pages[0]
+    const item=[data,chapter,page,page.translations.en][nesting]
+    item.privateNote='private-content'
+    assert.equal(check(data,{scope:'local',files}).ok,true)
+    const report=check(data,{scope:'local',files,release:true})
+    assert.equal(report.ok,false)
+    assert.deepEqual(codes(report),['extra_fields'])
+    assert.doesNotMatch(repairRequest(report),/privateNote|private-content/)
+    assert.match(repairRequest(report),/--release/)
+  }
+  assert.deepEqual(codes(check(basic(['a.webp']),{release:true})),['release_directory_required'])
+})
+
+test('standalone release check catches unlisted files and hidden directories while leaving originals untouched',t=>{
+  const root=directory(t)
+  const run=(...args)=>spawnSync(process.execPath,[resolve('public/kit/check-comic.mjs'),root,'--json','--release',...args],{encoding:'utf8'})
+  writeFileSync(join(root,'comic.json'),JSON.stringify(basic(['a.webp'])))
+  writeFileSync(join(root,'a.webp'),readFileSync(wind+'/cover.webp'))
+  assert.equal(run().status,0)
+  assert.equal(run('--infer').status,2)
+  mkdirSync(join(root,'.git'))
+  writeFileSync(join(root,'.git','HEAD'),'private-history')
+  writeFileSync(join(root,'draft-notes.txt'),'private notes')
+  writeFileSync(join(root,'.private'),'unpublished')
+  assert.equal(inspectDirectory(root).report.ok,true)
+  const failed=run()
+  assert.equal(failed.status,1)
+  const report=JSON.parse(failed.stdout)
+  assert.equal(report.release,true)
+  assert.deepEqual(codes(report),['extra_files'])
+  assert.match(report.issues[0].message,/3 项/)
+  assert.doesNotMatch(failed.stdout,/\.git|draft-notes|private|unpublished/)
+  assert.equal(readFileSync(join(root,'draft-notes.txt'),'utf8'),'private notes')
 })
 
 test('portable CLI works outside the source repository with JSON exit codes 0, 1 and 2',t=>{

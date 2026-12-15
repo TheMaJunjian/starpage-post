@@ -1,0 +1,67 @@
+.modal.publish-dialog { width: min(590px,94vw); }
+.release-start { margin: -8px 0 18px; outline: none; }
+.release-start p { display: flex; align-items: center; gap: 7px; font-size: 13px; }
+.release-start svg { flex: none; color: var(--accent); }
+.publish-dialog h3, .publish-select { margin: 16px 0 6px; font-size: 14px; font-weight: 660; }
+.publish-meta { display: grid; grid-template-columns: 1.2fr 1fr; gap: 12px; }
+.publish-select, .publish-dialog label:not(.field) { display: flex; align-items: center; gap: 8px; }
+.publish-select { justify-content: space-between; }
+.publish-select button { min-height: 30px; font-size: 13px; }
+.publish-list { max-height: 25dvh; overflow: auto; padding: 4px; border-radius: 10px; background: var(--soft); }
+.publish-dialog label:not(.field) { cursor: pointer; min-height: 34px; font-size: 13px; }
+.publish-dialog input[type=checkbox] { accent-color: var(--red); width: 16px; height: 16px; flex: 0 0 auto; }
+.publish-list label { padding: 7px 10px; border-radius: 7px; }
+.publish-list label:hover { background: var(--hover); }
+.publish-list span { overflow-wrap: anywhere; }
+.publish-dialog small { font-weight: 400; color: var(--muted); font-size: 12px; }
+.publish-list small { margin-left: auto; flex: none; }
+.release-range { margin: 0 10px 6px 34px; display: grid; gap: 8px; grid-template-columns: auto 1fr; align-items: center; color: var(--muted); font-size: 13px; }
+.release-range input, .release-path select {
+  width: 100%; min-width: 0; border-radius: 8px; border: 1px solid var(--edge); padding: 7px 10px;
+  background: var(--card); font-size: 13px; color: var(--ink);
+}
+.release-range p { color: var(--accent); font-size: 12px; grid-column: 1/-1; }
+.release-extras { display: flex; align-items: center; flex-wrap: wrap; gap: 0 18px; }
+.release-languages { display: grid; grid-template-columns: minmax(0,1fr) auto auto; gap: 0 18px; align-items: center; font-size: 14px; }
+.release-languages h3 { grid-column: 1/-1; }
+.release-languages > div { display: contents; }
+.release-languages > div > span { grid-column: 1; overflow-wrap: anywhere; }
+.release-languages .release-text { grid-column: 2; }
+.release-languages .release-images { grid-column: 3; }
+.publish-dialog .hint { margin-top: 4px; font-size: 12px; }
+.release-format { margin-top: 14px; padding-top: 8px; border-top: 1px solid var(--line); }
+.release-format label { font-weight: 600; }
+.release-format p { font-size: 12px; }
+.publish-dialog .modal-actions { flex-wrap: wrap; margin-top: 19px; }
+.release-review h3 { font-size: 18px; overflow-wrap: anywhere; }
+.release-review .hint { margin-top: 12px; }
+.release-review details { font-size: 13px; margin-top: 13px; }
+.release-review summary { cursor: pointer; }
+.release-review textarea {
+  font: 12px/1.6 ui-monospace, monospace; background: var(--soft); color: var(--ink);
+  border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; resize: vertical;
+  width: 100%; margin-top: 8px; height: 155px;
+}
+.release-preview {
+  display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; justify-items: center;
+  gap: 6px; border-radius: 10px; background: var(--soft); padding: 9px; margin-top: 14px;
+}
+.release-preview img { height: clamp(150px,31dvh,300px); width: 100%; object-fit: contain; }
+.release-path { display: grid; grid-template-columns: auto minmax(0,1fr); align-items: center; gap: 14px; margin-top: 10px; }
+@media (max-width: 480px) {
+  .publish-meta { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .release-extras, .release-languages { column-gap: 12px; }
+  .release-languages { grid-template-columns: minmax(0,1fr) minmax(0,1.15fr) minmax(0,1.15fr); column-gap: 8px; }
+  .publish-dialog .release-languages label:not(.field) { gap: 5px; }
+  .release-range { margin-left: 10px; }
+  .release-range input,.release-path select { font-size: 16px; }
+  .release-range input::placeholder { font-size: 13px; }
+  .publish-list { max-height: 30dvh; }
+  .publish-dialog label:not(.field) { min-height: 38px; }
+}
+@media (max-width: 355px) {
+  .release-languages { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+  .release-languages > div > span { grid-column: 1/-1; font-size: 13px; font-weight: 600; padding-top: 4px; }
+  .release-languages .release-text { grid-column: 1; }
+  .release-languages .release-images { grid-column: 2; }
+}

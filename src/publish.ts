@@ -1,6 +1,42 @@
-import { MAX_MANIFEST, parseManifest, serialize, type Book } from './model.ts'
+import { imagePaths, MAX_MANIFEST, parseManifest, serialize, type Book, type Comic, type Page, type Translation } from './model.ts'
 
-export function prepareVolume(book: Book, selected: boolean[], title: string, author: string, includeTranslations = true) {
+export type TranslationSelection = { text?: boolean; images?: boolean }
+export type ReleaseOptions = {
+  ranges?: readonly string[]
+  cover?: boolean
+  chapterTitles?: boolean
+  intro?: boolean
+  transcripts?: boolean
+  descriptions?: boolean
+  languages?: Record<string,TranslationSelection>
+  staticPng?: boolean
+}
+export type Volume = { data:string; images:Map<string,File>; comic:Comic; staticPng:boolean; bytes:number }
+
+// A blank range means the whole checked chapter. Never silently widen an invalid range.
+export function pageIndices(input: string, count:number): number[] {
+  if (!input.trim()) return Array.from({length:count},(_,i)=>i)
+  const spans=input.normalize('NFKC').replace(/[–—~至]/g,'-').split(/[,、]/)
+  const changes=new Int32Array(count+1)
+  for (const span of spans) {
+    const match=span.match(/^\s*(\d+)(?:\s*-\s*(\d+))?\s*$/)
+    if (!match) throw new Error('请填写页码或区间，例如 1-3,5。')
+    const first=Number(match[1]), last=Number(match[2]??match[1])
+    if (first < 1 || first > last || last > count) throw new Error('页码须在 1 到 '+count+' 之间，起始页不能大于结束页。')
+    changes[first-1]++
+    changes[last]--
+  }
+  const result:number[]=[]
+  let included=0
+  for (let i=0;i<count;i++) {
+    included+=changes[i]
+    if (included) result.push(i)
+  }
+  return result
+}
+
+// Selection is a positive list. Never spread source metadata into a public release.
+export function prepareVolume(book: Book, selected: boolean[], title: string, author: string, options:ReleaseOptions={}):Volume {
   const { comic, localFile } = book
   if (!localFile || book.source.kind !== 'local') throw new Error('仅能导出已选择的本地文件。')
   const images = new Map<string, File>()
@@ -9,34 +45,82 @@ export function prepareVolume(book: Book, selected: boolean[], title: string, au
     const previous = names.get(src)
     if (previous) return previous
     const file = localFile(src)
-    if (!file) throw new Error(`无法读取 ${src}，请重新选择文件夹。`)
-    const name = stem + src.slice(src.lastIndexOf('.')).toLowerCase()
+    if (!file) throw new Error(`无法读取 ${src}，请检查是否漏了图片或取消对应选项。`)
+    if (!file.size) throw new Error('图片是空文件，请检查 '+src+'。')
+    const name = stem + (options.staticPng ? '.png' : src.slice(src.lastIndexOf('.')).toLowerCase())
     names.set(src,name)
     images.set(name, file)
     return name
   }
-  const chapters = comic.chapters.filter((_,i) => selected[i]).map((ch, i) => ({
-    title: ch.title, pages: ch.pages.map(({ translations, ...p }, j) => {
-      const stem = `ch${String(i+1).padStart(2, '0')}/${String(j+1).padStart(3, '0')}`
-      const page = { ...p, src: add(p.src, stem) }
-      if (!translations || !includeTranslations) return page
-      return { ...page, translations: Object.fromEntries(Object.entries(translations).map(([code,variant]) => [
-        code, variant.src ? {...variant, src: add(variant.src, 'translations/' + code + '/' + stem)} : variant,
-      ])) }
-    }),
-  }))
-  // A page used as a cover must not bring an excluded chapter back into the archive.
+  const chapters:Comic['chapters']=[]
+  for (const [index,ch] of comic.chapters.entries()) {
+    if (!selected[index]) continue
+    const number=chapters.length+1
+    const positions=pageIndices(options.ranges?.[index]||'',ch.pages.length)
+    const pages=positions.map((pos,j):Page=>{
+      const p=ch.pages[pos]
+      const stem = `ch${String(number).padStart(2,'0')}/${String(j+1).padStart(3,'0')}`
+      const page:Page={src:add(p.src,stem)}
+      if (options.transcripts && p.text) page.text=p.text
+      if (options.descriptions && p.alt) page.alt=p.alt
+      for (const [code,variant] of Object.entries(p.translations||{})) {
+        const choice=options.languages?.[code]
+        if (!choice) continue
+        const t:Translation={}
+        if (choice.text && variant.text) t.text=variant.text
+        if (choice.images && variant.src) {
+          t.src=add(variant.src,'translations/'+code+'/'+stem)
+          if (options.descriptions && variant.alt) t.alt=variant.alt
+        }
+        if (t.text || t.src) (page.translations??={})[code]=t
+      }
+      return page
+    })
+    chapters.push({title:options.chapterTitles?ch.title:'第 '+number+' 话',pages})
+  }
+  // Referenced covers must never reintroduce an omitted page or a rejected language.
   const fromPages = comic.chapters.some(ch => ch.pages.some(p => p.src === comic.cover ||
     Object.values(p.translations ?? {}).some(t => t.src === comic.cover)))
-  const cover = fromPages ? names.get(comic.cover) : add(comic.cover, 'cover')
-  const data = serialize(parseManifest({ ...comic, title, author, chapters, cover }))
+  const cover = options.cover ? (fromPages ? names.get(comic.cover) : add(comic.cover,'cover')) : undefined
+  const output=parseManifest({
+    title,author,chapters,cover,language:comic.language,mode:comic.mode,direction:comic.direction,
+    description:options.intro?comic.description:'',tags:options.intro?comic.tags:[],
+  })
+  const data = serialize(output)
   if (new Blob([data]).size > MAX_MANIFEST) throw new Error('清单过大，请分卷导出。')
+  const paths=imagePaths(output)
+  if (paths.length!==images.size || paths.some(p=>!images.has(p))) throw new Error('清单与图片列表不一致，请重新选择。')
   const bytes = Array.from(images.values()).reduce((n, file) => n + file.size, 0)
-  if (bytes > 4_200_000_000) throw new Error('已超出 ZIP 容量，请分卷导出。')
-  return {data, images}
+  if ((!options.staticPng && bytes>4_200_000_000) || images.size>=65534) throw new Error('已超出 ZIP 容量，请分卷导出。')
+  return {data,images,comic:output,staticPng:!!options.staticPng,bytes}
 }
 
-export async function createArchive(volume: ReturnType<typeof prepareVolume>, signal: AbortSignal, report: (n: number) => void) {
+// Copy only decoded pixels. Do not fall back to the original file if the user chose this option.
+async function staticCopy(file:File, path:string, signal:AbortSignal):Promise<Blob> {
+  const image=new Image()
+  const canvas=document.createElement('canvas')
+  const url=URL.createObjectURL(file)
+  try {
+    image.src=url
+    await image.decode()
+    signal.throwIfAborted()
+    canvas.width=image.naturalWidth
+    canvas.height=image.naturalHeight
+    const context=canvas.getContext('2d')
+    if (!context || !canvas.width || !canvas.height) throw new Error()
+    context.drawImage(image,0,0)
+    return await new Promise<Blob>((ok,fail)=>canvas.toBlob(blob=>blob?.size?ok(blob):fail(),'image/png'))
+  } catch {
+    signal.throwIfAborted()
+    throw new Error('无法生成 '+path+' 的静态副本。请检查图片格式或尺寸，未导出原文件。')
+  } finally {
+    canvas.width=canvas.height=0
+    image.removeAttribute('src')
+    URL.revokeObjectURL(url)
+  }
+}
+
+export async function createArchive(volume: Volume, signal: AbortSignal, report: (n: number) => void) {
   const { Zip, ZipPassThrough } = await import('fflate')
   const parts: Blob[] = []
   let complete = false
@@ -50,10 +134,14 @@ export async function createArchive(volume: ReturnType<typeof prepareVolume>, si
   json.push(new TextEncoder().encode(volume.data), true)
   const chunkSize = 1024 * 1024
   let count = 0
+  let size = 0
   try {
-    for (const [path, file] of volume.images) {
+    for (const [path, original] of volume.images) {
       signal.throwIfAborted()
-      if (!file.size) throw new Error(`${file.name} 是空文件。`)
+      const file=volume.staticPng?await staticCopy(original,path,signal):original
+      signal.throwIfAborted()
+      size+=file.size
+      if (size>4_200_000_000) throw new Error('发布包过大，请分卷导出。')
       const entry = new ZipPassThrough(path)
       zip.add(entry)
       for (let offset = 0; offset < file.size; offset += chunkSize) {

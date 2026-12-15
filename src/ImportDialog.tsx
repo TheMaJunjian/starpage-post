@@ -104,7 +104,7 @@ export function ImportDialog({close, opened, guide, initial}: {
         }}/>
         <FolderOpen size={40} strokeWidth={1.5}/>
         <strong>选择包含漫画图片的文件夹</strong>
-        <p>支持漫画仓库的本地副本，也可以直接打开按话分好的图片目录。</p>
+        <p>可打开私有仓库的本地副本。试读后，在阅读设置中选择成稿，导出发布包。</p>
         <button type="button" disabled={busy} className="primary" onClick={() => picker.current?.click()}>
           {busy ? <><Spinner/> 正在读取…</> : '选择文件夹'}
         </button>
@@ -115,6 +115,7 @@ export function ImportDialog({close, opened, guide, initial}: {
       </button>)}</div>
     </div>}
     {error && <p role="alert" className="form-error">{error}</p>}
+    {tab === 'github' && <p className="local-tip">私有仓库请先下载到本机，<button type="button" className="link" onClick={()=>switchTab('local')}>打开本地副本</button>。请勿输入令牌。</p>}
     <p className="privacy"><ShieldCheck size={16}/>{tab === 'github' ?
       '仅访问公开内容，书架和进度保存在此浏览器。' :
       '文件仅在此页面读取，不会上传，刷新后需重新选择。'}</p>

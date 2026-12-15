@@ -1,32 +1,106 @@
-import { useEffect, useRef, useState } from 'react'
-import { Download, ShieldCheck } from 'lucide-react'
-import { message, type Book } from './model.ts'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { ArrowRight, CheckCircle2, ChevronLeft, ChevronRight, ClipboardCheck, Download, ShieldCheck } from 'lucide-react'
+import { imagePaths, message, type Book } from './model.ts'
 import { chapterLabel, downloadBlob } from './library.ts'
-import { createArchive, prepareVolume } from './publish.ts'
+import { createArchive, pageIndices, prepareVolume, type ReleaseOptions, type TranslationSelection, type Volume } from './publish.ts'
 import { availableLanguages } from './editions.ts'
-import { Modal, Spinner } from './ui.tsx'
+import { IconButton, Modal, Spinner } from './ui.tsx'
+import './publish.css'
+
+function Review({volume}: {volume:Volume}) {
+  const {comic, data, images, staticPng, bytes} = volume
+  const list = useMemo(()=>imagePaths(comic),[comic])
+  const [index,setIndex] = useState(0)
+  const [failed,setFailed] = useState(false)
+  const preview = useRef<HTMLImageElement>(null)
+  const current = list[index]
+  useEffect(()=>{
+    const url = URL.createObjectURL(images.get(current)!)
+    const image = preview.current!
+    image.src = url
+    return ()=>{ image.removeAttribute('src'); URL.revokeObjectURL(url) }
+  },[current,images])
+  const languages = useMemo(()=>availableLanguages(comic),[comic])
+  const pageCount = comic.chapters.reduce((n,ch)=>n+ch.pages.length,0)
+  const size = bytes < 1048576 ? Math.ceil(bytes/1024)+' KB' : (bytes/1048576).toFixed(1)+' MB'
+  const show = (n:number) => { setIndex(n); setFailed(false) }
+  return <div className="release-review">
+    <h3>{comic.title}{comic.author && <small>　{comic.author}</small>}</h3>
+    <p>{comic.chapters.length} 话 · {pageCount} 页 · {list.length} 张图片 · 1 份清单</p>
+    <p>{languages.map(l=>[l.name,l.textCount ? l.textCount+' 页译文':'',l.imageCount ? l.imageCount+' 页译图':''].filter(Boolean).join(' ')).join('，') || '未包含译文或译图'}</p>
+    <div className="release-preview">
+      <IconButton label="上一张图片" disabled={index===0} onClick={()=>show(index-1)}><ChevronLeft/></IconButton>
+      <img ref={preview} hidden={failed} alt={'待发布图片 '+current} onError={()=>setFailed(true)}/>
+      {failed && <p>无法预览，请检查这张图片。</p>}
+      <IconButton label="下一张图片" disabled={index===list.length-1} onClick={()=>show(index+1)}><ChevronRight/></IconButton>
+    </div>
+    <div className="release-path">
+      <small>{index+1} / {list.length}</small>
+      <select aria-label="查看图片" value={index} onChange={e=>show(Number(e.target.value))}>
+        {list.map((path,i)=><option value={i} key={path}>{path===comic.cover?'封面 · ':''}{path}</option>)}
+      </select>
+    </div>
+    <details>
+      <summary>查看将要公开的 comic.json</summary>
+      <textarea readOnly aria-label="待发布的 comic.json" value={data} spellCheck={false}/>
+    </details>
+    <p className="hint">{staticPng ? '正在预览源图。下载时将仅复制画面为静态 PNG，动画只保留一帧。' :
+      '原图约 '+size+'，保留文件中可能内嵌的提示词、位置等信息。'} 请核对画面和清单中的文字。</p>
+  </div>
+}
+
+const extras = [
+  ['cover','使用原封面'], ['chapterTitles','保留章节名'], ['intro','简介和标签'],
+  ['transcripts','原文'], ['descriptions','图片说明'],
+] as const
 
 export function PublishDialog({book, close}: {book: Book; close: () => void}) {
   const {comic} = book
-  const [selected, setSelected] = useState(() => comic.chapters.map(() => true))
-  const [title, setTitle] = useState(comic.title)
-  const [author, setAuthor] = useState(comic.author)
-  const [hasTranslations] = useState(() => availableLanguages(comic).length > 0)
-  const [includeTranslations, setIncludeTranslations] = useState(true)
+  const [selected, setSelected] = useState(() => comic.chapters.map(() => false))
+  const [ranges,setRanges] = useState(()=>comic.chapters.map(()=>''))
+  const [title, setTitle] = useState(book.inferred?'':comic.title)
+  const [author, setAuthor] = useState('')
+  const [options,setOptions] = useState<ReleaseOptions>({})
+  const [volume,setVolume] = useState<Volume>()
   const [error, setError] = useState('')
   const [progress, setProgress] = useState('')
   const [finished, setFinished] = useState(false)
   const task = useRef<AbortController | null>(null)
+  const start = useRef<HTMLDivElement>(null)
   useEffect(() => () => task.current?.abort(), [])
-  const pages = comic.chapters.reduce((n, ch, i) => n + (selected[i] ? ch.pages.length : 0), 0)
+  useEffect(()=>{
+    start.current?.closest('dialog')?.scrollTo(0,0)
+    start.current?.focus({preventScroll:true})
+  },[volume,finished])
+  const selection = useMemo(()=>{
+    let pages = 0
+    const errors:string[]=[]
+    const chapters = comic.chapters.flatMap((ch,i)=>{
+      if (!selected[i]) return []
+      try {
+        const positions=pageIndices(ranges[i],ch.pages.length)
+        pages+=positions.length
+        return [{title:ch.title,pages:positions.map(p=>ch.pages[p])}]
+      } catch(e) { errors[i]=message(e); return [] }
+    })
+    return {pages,errors,languages:availableLanguages({...comic,chapters})}
+  },[comic,selected,ranges])
   const all = selected.every(Boolean)
   const busy = !!progress
-  async function exportZip() {
+
+  function translate(code:string, key:keyof TranslationSelection, value:boolean) {
+    setOptions({...options,languages:{...options.languages,[code]:{...options.languages?.[code],[key]:value}}})
+  }
+  function review() {
+    setError('')
+    try { setVolume(prepareVolume(book, selected, title, author, {...options,ranges})) }
+    catch (e) { setError(message(e)) }
+  }
+  async function exportZip(bundle:Volume) {
     const aborter = new AbortController()
     task.current = aborter
     setError('')
     try {
-      const bundle = prepareVolume(book, selected, title, author, includeTranslations)
       setProgress('正在准备图片…')
       const blob = await createArchive(bundle, aborter.signal, n => setProgress(`正在打包 ${n} / ${bundle.images.size}`))
       if (!aborter.signal.aborted) {
@@ -39,35 +113,80 @@ export function PublishDialog({book, close}: {book: Book; close: () => void}) {
       if (!aborter.signal.aborted) setProgress('')
     }
   }
-  return <Modal title="导出发布包" close={close} variant="publish-dialog">
+
+  return <Modal title={finished?'发布包已生成':volume?'核对发布内容':'导出发布包'} close={close} variant="publish-dialog">
+    <div ref={start} tabIndex={-1} className="release-start">
+      {finished ? <p><CheckCircle2 size={17}/> 文件已在本地打包，尚未上传。</p> :
+        <p><ShieldCheck size={17}/>{volume?'确认以下内容都可以公开，再下载。':'只打包你选中的内容，原文件留在本机。'}</p>}
+    </div>
     {finished ? <>
-      <p>发布包已生成。解压后先用本地文件夹检查内容，确认无误再将文件放进你的公开仓库。</p>
-      <div className="modal-actions"><button className="primary" onClick={close}>完成</button></div>
+      <p>请把 ZIP 解压到一个新的空文件夹，检查后只将清单和成稿放入独立的 GitHub 公开仓库。保留私有创作库，不要复制它的 Git 历史。</p>
+      <div className="modal-actions">
+        <a className="secondary" href="?view=check&release=1" target="_blank" rel="noreferrer"><ClipboardCheck size={17}/>检查发布目录</a>
+        <button className="primary" onClick={close}>完成</button>
+      </div>
+    </> : volume ? <>
+      <Review volume={volume}/>
+      {error && <p className="form-error" role="alert">{error}</p>}
+      <div className="modal-actions">
+        <button className="secondary" onClick={()=>{setError('');setVolume(undefined)}} disabled={busy}>上一步</button>
+        <button className="primary" disabled={busy} onClick={()=>exportZip(volume)}>
+          {busy ? <><Spinner/>{progress}</> : <><Download size={17}/>下载 ZIP</>}
+        </button>
+      </div>
     </> : <>
       <div className="publish-meta">
-        <label className="field">作品名<input maxLength={120} disabled={busy} value={title} onChange={e=>setTitle(e.target.value)}/></label>
-        <label className="field">作者（可选）<input maxLength={100} disabled={busy} value={author} onChange={e=>setAuthor(e.target.value)}/></label>
+        <label className="field">作品名<input required maxLength={120} value={title} placeholder="公开书名" onChange={e=>setTitle(e.target.value)}/></label>
+        <label className="field">作者（可选）<input maxLength={100} value={author} placeholder="笔名" onChange={e=>setAuthor(e.target.value)}/></label>
       </div>
-      <div className="publish-select"><strong>选择章节 · {pages} 页</strong>
-        <button className="link" disabled={busy} onClick={()=>setSelected(selected.map(()=>!all))}>{all ? '清空选择' : '全选'}</button>
+      <div className="publish-select"><strong>选择章节和页码 · {selection.pages} 页</strong>
+        <button className="link" onClick={()=>setSelected(selected.map(()=>!all))}>{all ? '清空选择' : '全选'}</button>
       </div>
       <div className="publish-list">
-        {comic.chapters.map((ch, i) => <label key={i}>
-          <input type="checkbox" disabled={busy} checked={selected[i]} onChange={() => setSelected(selected.map((v,j)=>i===j?!v:v))}/>
-          <span>{chapterLabel(ch.title,i)}</span><small>{ch.pages.length} 页</small>
+        {comic.chapters.map((ch, i) => <div key={i}>
+          <label>
+            <input type="checkbox" checked={selected[i]} onChange={() => setSelected(selected.map((v,j)=>i===j?!v:v))}/>
+            <span>{chapterLabel(ch.title,i)}</span><small>{ch.pages.length} 页</small>
+          </label>
+          {selected[i] && <div className="release-range">
+            <span>页码</span>
+            <input aria-label={'第 '+(i+1)+' 话页码'} maxLength={4096} placeholder="留空为全部，例 1-3,5" value={ranges[i]}
+              aria-invalid={!!selection.errors[i]} aria-describedby={selection.errors[i]?'range-error-'+i:undefined}
+              onChange={e=>setRanges(ranges.map((v,j)=>i===j?e.target.value:v))}/>
+            {selection.errors[i] && <p id={'range-error-'+i} role="alert">{selection.errors[i]}</p>}
+          </div>}
+        </div>)}
+      </div>
+      {!!selection.languages.length && <div className="release-languages">
+        <h3>随页发布的翻译</h3>
+        {selection.languages.map(l=><div key={l.code}>
+          <span>{l.name}</span>
+          {(['text','images'] as const).map(key=>{
+            const count=key==='text'?l.textCount:l.imageCount
+            const label=key==='text'?'译文':'译图'
+            return count ? <label className={'release-'+key} key={key}>
+              <input type="checkbox" aria-label={l.name+' '+label} checked={!!options.languages?.[l.code]?.[key]}
+                onChange={e=>translate(l.code,key,e.target.checked)}/>{label} {count} 页
+            </label>:null
+          })}
+        </div>)}
+      </div>}
+      <h3>附加资料</h3>
+      <div className="release-extras">
+        {extras.map(([key,label])=><label key={key}>
+          <input type="checkbox" checked={!!options[key]} onChange={e=>setOptions({...options,[key]:e.target.checked})}/>{label}
         </label>)}
       </div>
-      {hasTranslations && <label className="include-translations">
-        <input type="checkbox" disabled={busy} checked={includeTranslations}
-          onChange={e => setIncludeTranslations(e.target.checked)}/>同时导出所选章节的译文和译图
-      </label>}
-      <p className="hint">ZIP 只收录清单、封面和所选章节图片，按话和页码统一命名。图片原有的元数据会保留，发布前请核对。</p>
-      <p className="hint"><ShieldCheck size={16}/> 在浏览器内生成，不上传或修改原文件。</p>
+      <p className="hint">{options.cover ? '若原封面来自未选的页面或译图，仍使用所选第一页。' : '默认用所选第一页作封面，章节和图片重新编号。'}</p>
+      <div className="release-format">
+        <label><input type="checkbox" checked={!!options.staticPng} onChange={e=>setOptions({...options,staticPng:e.target.checked})}/>导出为静态 PNG</label>
+        <p>{options.staticPng?'只复制画面，动画变成单帧，体积可能增大。':'原格式会保留图片内嵌的提示词、位置等信息。选中后只复制画面。'}</p>
+      </div>
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="modal-actions">
         <button className="secondary" onClick={close}>取消</button>
-        <button className="primary" disabled={!pages || !title.trim() || busy} onClick={exportZip}>
-          {busy ? <><Spinner/>{progress}</> : <><Download size={17}/>下载 ZIP</>}
+        <button className="primary" disabled={!selection.pages || !title.trim() || !!selection.errors.length} onClick={review}>
+          核对发布内容<ArrowRight size={17}/>
         </button>
       </div>
     </>}

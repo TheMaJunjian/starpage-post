@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { ArrowUpRight, BookOpen, ChevronDown, ClipboardCheck, Download, FolderOpen, Link2, Sparkles } from 'lucide-react'
+import { ArrowUpRight, BookOpen, ChevronDown, ClipboardCheck, Download, FolderOpen, Globe2, Link2, LockKeyhole, Sparkles } from 'lucide-react'
 import { example, parseRepo, PROJECT_URL, readerLink } from './sources.ts'
 import { CopyButton } from './ui.tsx'
 import { downloadBlob } from './library.ts'
@@ -56,12 +56,14 @@ export function Guide({add, read, check}: {add: () => void; read: (s: RepoSource
   const [translate,setTranslate] = useState(false)
   const [languages,setLanguages]=useState('')
   const [chapters,setChapters]=useState('')
+  const [release,setRelease]=useState('')
   const [destination,setDestination]=useState('')
   let target:RepoSource|undefined
   try { if (destination.trim()) target=parseRepo(destination) } catch { /* Inline feedback below. */ }
   const settings=[
     chapters.trim() && '本次处理范围为 '+chapters.trim()+'。',
     languages.trim() && '本次翻译需求为 '+languages.trim()+'。',
+    release.trim() && '允许公开的内容仅限于 '+release.trim()+'。处理范围内其余内容只保留在本地。此范围不代表推送授权。',
     target && '目标公开作品仓库为 '+target.repo+'，使用'+(target.ref==='HEAD'?'默认分支':'分支 '+target.ref)+'，作品放在'+(target.path?'目录 '+target.path:'仓库根目录')+'。推送以我明确授权的范围为准。',
   ].filter(Boolean).join('\n')
   const selected = (settings?settings+'\n\n':'')+(translate ? __TRANSLATE_PROMPT__ : __PROMPT__)
@@ -70,7 +72,7 @@ export function Guide({add, read, check}: {add: () => void; read: (s: RepoSource
       <div>
         <span className="recommend"><Pen/>创作指南</span>
         <h1>把漫画分享给读者</h1>
-        <p>把成稿放进公开的 GitHub 仓库，就能用漫匣生成阅读链接。无需搭建网站。</p>
+        <p>可以在私有仓库创作，只把选定的成稿放进独立的 GitHub 公开仓库。无需搭建网站。</p>
         <div className="guide-buttons">
           <a href="./kit/manga-template.zip" className="primary" download><Download size={18}/>下载样例包</a>
           <button className="link" onClick={check}><ClipboardCheck size={17}/>发布前检查</button>
@@ -107,6 +109,9 @@ export function Guide({add, read, check}: {add: () => void; read: (s: RepoSource
               <label className="field">翻译需求
                 <input value={languages} onChange={e=>setLanguages(e.target.value)} maxLength={160} placeholder="例如 英语、日语，已有英文译图"/>
               </label>
+              <label className="field">允许公开的内容
+                <input value={release} onChange={e=>setRelease(e.target.value)} maxLength={400} autoComplete="off" placeholder="例如 第 1 话前 8 页和英文译文，不含译图"/>
+              </label>
               <label className="field">准备发布到哪个公开作品仓库
                 <input value={destination} onChange={e=>setDestination(e.target.value)} maxLength={2300}
                   autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="用户名/仓库名，或作品目录地址"/>
@@ -141,10 +146,19 @@ export function Guide({add, read, check}: {add: () => void; read: (s: RepoSource
     <article className="guide-step">
       <div className="step-num">02</div>
       <div>
-        <h2>检查文件，再发布成稿</h2>
-        <p>检查工具会列出缺失的原图、译图与翻译页。发现问题时可以复制修复提示词，交给 AI 逐项处理。</p>
-        <p>在「打开仓库」中选择「本地文件夹」，检查顺序和缺页。然后打开「阅读设置 → 导出发布包」，填写书名、选择要发布的章节。浏览器会在本地打包清单、封面和选中的漫画页。</p>
-        <p>检查后，将准备公开的文件推送到 GitHub 公开仓库。私有仓库里的草稿和创作记录请另行保留。</p>
+        <h2>只发布选中的成稿</h2>
+        <div className="guide-release">
+          <section>
+            <h3><LockKeyhole size={17}/>私有创作库</h3>
+            <p>保留原稿、草稿、生成提示词和未校对的翻译。将作品下载或克隆到本机，通过「本地文件夹」试读，无需向漫匣提供令牌。</p>
+          </section>
+          <section>
+            <h3><Globe2 size={17}/>独立公开库</h3>
+            <p>只放选定的成稿和新清单。任何人都能查看和下载公开库里的文件，包括清单没有列出的内容。请勿公开原仓库或复制它的 Git 历史。</p>
+          </section>
+        </div>
+        <p>在本地试读时，打开「阅读设置 → 导出发布包」。选好章节、页码和要公开的译文或译图，核对画面和清单，再下载 ZIP。原格式可能含生成提示词等元数据，可选静态 PNG 只复制画面。</p>
+        <p>把 ZIP 解压到新空目录，用<a className="link" href="?view=check&release=1">发布目录检查</a>核对多余文件、缺图和翻译。确认后，把解压出的文件放入<a className="link" href="https://github.com/new" target="_blank" rel="noreferrer">另建的公开仓库<ArrowUpRight size={14}/></a>，无需为它启用 Pages。</p>
         <div className="guide-buttons">
           <button className="primary" onClick={check}><ClipboardCheck size={17}/>检查漫画</button>
           <button className="secondary" onClick={add}><FolderOpen size={17}/>打开本地文件夹</button>

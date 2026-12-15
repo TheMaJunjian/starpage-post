@@ -46,7 +46,8 @@ export function App() {
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', prefs.dark ? '#1c1d1f' : '#faf9f6')
   }, [prefs.dark])
   useEffect(() => {
-    const title = reading?.book.comic.title ?? (view === 'guide' ? '创作指南' : view === 'check' ? '发布前检查' : view === 'history' ? '阅读历史' : '')
+    const title = reading?.book.source.kind === 'local' ? '本地试读' :
+      reading?.book.comic.title ?? (view === 'guide' ? '创作指南' : view === 'check' ? '发布前检查' : view === 'history' ? '阅读历史' : '')
     document.title = title ? title + ' · 漫匣' : '漫匣 · GitHub 漫画阅读器'
   }, [reading?.book, view])
   useEffect(() => {

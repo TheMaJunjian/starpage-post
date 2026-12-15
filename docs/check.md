@@ -20,6 +20,21 @@
 
 有错误时可下载 JSON 报告，或复制 AI 修复提示词。提示词只摘录前 50 项问题，包含文件名、字段与出错页码，请确认这些信息可以分享。修复后用同一组要求重新检查。对网络失败、权限不足或 GitHub 文件树不完整的情况，改用本地副本核对。
 
+## 确认发布目录只有成稿
+
+从私有作品中挑选公开页时，先另建空目录 `public-copy`，只放新的 `comic.json` 及它引用的封面、原图和译图。若用「导出发布包」生成了 ZIP，请先解压。打开[发布目录检查](https://themajunjian.github.io/manga-shelf/?view=check&release=1)，选择直接含有清单的那一层目录。每次检查一部作品，不会自动进入子目录。
+
+把脚本放在 `public-copy` 旁边，在两者所在的目录运行以下命令。
+
+```sh
+node check-comic.mjs ./public-copy --release --json
+```
+
+- 除了常规检查，`--release` 会拒绝清单没引用的文件和阅读器不使用的 JSON 字段。报告标明 `release: true`，额外文件只统计数量。需要每页都有英文译文时可加 `--require-text en`。
+- 网页只能核对浏览器交给它的文件。命令行还会把隐藏项、符号链接和跳过的工具目录计为多余项，不遍历这些目录。请检查独立的成稿目录，避免直接选择含 `.git` 的仓库、含 `tools/` 的样例包或创作目录。
+- 发现无关文件时，重新准备干净的发布副本。不要删除原稿，也不要把无关文件补入清单。报告和工具留在发布目录外。
+- 检查器无法鉴别画面和文字中有哪些个人信息，也不会清理图片元数据、核实作者授权或检查远端仓库的提交历史。上传前还要逐项核对。
+
 ## AI 和命令行
 
 使用 Node.js 24。下载 [check-comic.mjs](https://themajunjian.github.io/manga-shelf/kit/check-comic.mjs) 并审阅，或者直接使用[样例压缩包](https://themajunjian.github.io/manga-shelf/kit/manga-template.zip)内的 `tools/check-comic.mjs`。脚本只用 Node.js 内置模块，不联网、不安装依赖、不改文件。它检查本地目录、文件头和明显的文件损坏，不负责像素解码。想逐张解码请用网页的本地检查。
@@ -41,6 +56,7 @@ node tools/check-comic.mjs . --infer
 | `--require-text en` | 每一页都必须有英文译文 |
 | `--require-images en` | 每一页都必须有英文译图 |
 | `--strict` | 提醒也会导致检查不通过。语言选项可以组合使用 |
+| `--release` | 检查独立发布目录，额外文件或清单字段会导致检查不通过 |
 | `--infer` | 根据现有图片推断目录，只输出一份清单草案。单独使用，结果需核对，不能直接覆盖已有清单 |
 | `--help` | 显示用法 |
 
@@ -70,6 +86,7 @@ node tools/check-comic.mjs . --infer
 | `missing_image` / `empty_image` / `unreadable_image` | 核对文件名、导出结果和本机权限 |
 | `invalid_image` / `lfs_pointer` / `decode_failure` | 重新导出可直接打开的图片，或转换为浏览器支持的格式 |
 | `duplicate_page` / `same_art` | 核对重复页、译图和原图是否引用了相同文件 |
+| `extra_files` / `extra_fields` | 另建发布副本，仅包含获准公开的清单字段和引用图片 |
 | `translation_gap` / `missing_text` / `missing_art` | 按语言和 `positions` 核对缺页。`missing` 给出缺页总数，每项最多列前 100 个位置 |
 | `missing_original_language` / `unknown_translation_field` | 核对顶层 `language` 和每页的 `translations` |
 

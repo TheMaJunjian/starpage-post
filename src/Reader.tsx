@@ -427,6 +427,7 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
       </div>
       <p className="hint">点画面中间可收起或显示工具栏。翻页时可点两侧、左右滑动，或使用方向键。</p>
       <p className="hint keys">C 目录　T 翻译　M 模式　F 全屏　Esc 返回</p>
+      {book.source.kind === 'local' && <p className="hint">「导出清单」包含全部章节和翻译。只分享部分成稿，请选「导出发布包」。</p>}
       <div className="settings-bottom">
         {book.source.kind === 'github' && <a href={sourcePage(book.source)} target="_blank" rel="noreferrer">
           <ExternalLink size={16}/>查看仓库</a>}

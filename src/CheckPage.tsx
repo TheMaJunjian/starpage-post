@@ -43,7 +43,7 @@ function ReportView({report,scopeNote,preview,previewing,url}:{
     <div className="result-head">
       <div>
         <h2 aria-live="polite"><Icon size={24}/>{title}</h2>
-        <p>{s.errors} 个错误　{s.warnings} 个提醒{report.strict && '　严格模式'}</p>
+        <p>{s.errors} 个错误　{s.warnings} 个提醒{report.strict && '　严格模式'}{report.release && '　发布目录检查'}</p>
       </div>
       <div className="result-actions">
         <button className="secondary" onClick={()=>download(JSON.stringify(report,null,2)+'\n','comic-report.json')}>
@@ -114,6 +114,8 @@ export default function CheckPage({guide,open}:Props) {
   const [languages,setLanguages]=useState('')
   const [policy,setPolicy]=useState<Coverage>('any')
   const [strict,setStrict]=useState(false)
+  const [releaseOnly,setReleaseOnly]=useState(()=>new URLSearchParams(location.search).get('release')==='1')
+  const release=mode==='local' && releaseOnly
   const [decode,setDecode]=useState(true)
   const [error,setError]=useState('')
   const [report,setReport]=useState<Report>()
@@ -138,7 +140,7 @@ export default function CheckPage({guide,open}:Props) {
     if (next===mode) return
     reset();setTarget(undefined);setDir('');setMode(next)
   }
-  const dirs=target?roots(target):[]
+  const dirs=target && !release?roots(target):[]
   async function run(folder?:Target) {
     reset()
     const job=new AbortController()
@@ -146,7 +148,7 @@ export default function CheckPage({guide,open}:Props) {
     const signal=job.signal
     setBusy('正在检查清单…')
     try {
-      const settings={strict,required:requiredLanguages(languages,policy)}
+      const settings={strict,release,required:requiredLanguages(languages,policy)}
       if (mode==='manifest') {
         setReport(inspectComic({...settings,scope:'manifest',text}).report)
         return
@@ -158,7 +160,7 @@ export default function CheckPage({guide,open}:Props) {
       }
       if (!source || signal.aborted) return
       setTarget(source)
-      const options=roots(source)
+      const options=release?[]:roots(source)
       let current=folder?'':dir
       if (options.length===1) current=options[0]
       else if (!options.length) current=''
@@ -194,11 +196,12 @@ export default function CheckPage({guide,open}:Props) {
   }
   const note=mode==='manifest'?'只检查了清单内容，尚未核实图片文件。':mode==='repository'?
     '依据 GitHub 文件树检查路径和文件大小，未解码图片。':
-    '在本地核对清单、路径、文件大小和图片文件头。'+(decode?'同时尝试逐张解码。':'未解码图片。')
+    '在本地核对清单、路径、文件大小和图片文件头。'+(decode?'同时尝试逐张解码。':'未解码图片。')+
+    (release?'已核对浏览器提供的目录文件。请另行确认图片元数据、文字和画面都可以公开。':'')
   const missing=report?.issues.some(item=>item.code==='missing_manifest')
   let command=''
   try {
-    command=commandFor({required:requiredLanguages(languages,policy),strict})
+    command=commandFor({required:requiredLanguages(languages,policy),strict,release})
   } catch { /* The form displays language errors on submission. Never interpolate unvalidated flags. */ }
   return <main className="shell checker">
     <button className="link check-back" onClick={guide}><ArrowLeft size={16}/>创作指南</button>
@@ -243,6 +246,12 @@ export default function CheckPage({guide,open}:Props) {
           onChange={e=>{reset();setText(e.target.value)}}/>
       </div>}
       <div className="check-note"><ShieldCheck size={16}/><span>{checks[mode]}</span></div>
+      {mode==='local' && <div className="release-check">
+        <label><input type="checkbox" checked={releaseOnly} onChange={e=>{reset();setDir('');setReleaseOnly(e.target.checked)}}/>
+          检查独立发布目录</label>
+        <p>{release ? '请选择直接包含 comic.json 的成稿文件夹。多余文件或清单字段会报错。浏览器可能遗漏隐藏文件，完整检查可使用下方命令。' :
+          '发布前启用，可发现未写入清单的草稿、笔记等文件。'}</p>
+      </div>}
       {dirs.length>1 && <label className="field check-dirs">
         发现 {dirs.length} 部作品，请选择要检查的目录
         <select value={dir} onChange={e=>{reset();setDir(e.target.value)}}>
@@ -282,14 +291,14 @@ export default function CheckPage({guide,open}:Props) {
       {report && <ReportView report={report} scopeNote={note} previewing={previewing}
         preview={target?.kind==='local'?()=>void preview():undefined}
         url={target?.kind==='repository'?readerLink(sourceFor(target,dir)):undefined}/>}
-      {missing && target?.kind==='local' && <div className="infer-note">
+      {missing && !release && target?.kind==='local' && <div className="infer-note">
         <button className="secondary" disabled={previewing} onClick={()=>void preview(true)}><Sparkles size={16}/>生成参考清单</button>
         <p>按现有图片顺序生成，保存为 comic.json 后再检查。翻译信息需要补充。</p>
       </div>}
     </div>
     <section className="cli-help">
       <h2><Terminal size={19}/>让 AI 在作品目录检查</h2>
-      <p>在作品目录运行下载的单文件脚本。命令会跟随上方翻译要求和严格模式更新。脚本只读本地文件，不联网。</p>
+      <p>{release?'将脚本放在发布目录的上一级，在发布目录中运行。':'在作品目录运行下载的单文件脚本。'}命令会跟随上方检查选项更新。脚本只读本地文件，不联网。</p>
       {command?<pre><code>{command}</code></pre>:<p className="form-error">请检查语言代码再生成命令。</p>}
       <div>{command && <CopyButton text={command} className="link" label="复制命令"/>}
         <a className="link" href="./kit/check-comic.mjs" download><CodeXml size={16}/>下载脚本</a>

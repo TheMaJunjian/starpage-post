@@ -39,6 +39,8 @@
 .modal .form-error, .form-error { color: var(--accent); background: var(--tint); padding: 10px 14px; border-radius: 10px; font-size: 13px; margin-top: 14px; }
 .privacy { display: flex; justify-content: center; align-items: center; gap: 6px; }
 .modal .privacy { font-size: 12px; margin-top: 14px; }
+.modal .local-tip { font-size: 13px; line-height: 1.7; margin-top: 14px; }
+.modal .local-tip .link, .guide-step p a.link { display: inline-flex; font-size: inherit; vertical-align: baseline; }
 .modal .hint { margin-top: 12px; font-size: 13px; }
 .import-dialog footer {
   display: flex; justify-content: center; padding-top: 21px; border-top: 1px solid var(--line); margin-top: 22px;
@@ -140,16 +142,13 @@
 .guide-step textarea { height: 250px; font-family: var(--sans); }
 .guide-step pre { background: var(--soft); }
 .guide-step .manual summary { color: var(--ink); font-weight: 600; padding-top: 20px; }
+.guide-release { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 18px 0; }
+.guide-release section { padding: 16px 18px; border-radius: 13px; background: var(--soft); }
+.guide-release h3 { display: flex; align-items: center; gap: 8px; font-size: 15px; }
+.guide-release svg { color: var(--accent); }
+.guide-release p { font-size: 14px; margin: 7px 0 0; line-height: 1.8; }
+@media (max-width: 620px) { .guide-release { grid-template-columns: 1fr; } }
 .guide-builder { margin-top: 18px; }
 .guide-builder .link { margin-top: 13px; }
 .guide-builder .field + .field { margin-top: 18px; }
 .guide-builder .hint { font-size: 13px; }
-.publish-meta { display: grid; grid-template-columns: 1.2fr 1fr; gap: 12px; }
-.publish-select, .publish-list label { display: flex; align-items: center; gap: 10px; font-size: 14px; }
-.publish-select { justify-content: space-between; margin: 20px 0 10px; }
-.publish-list { max-height: 28dvh; overflow: auto; padding: 5px 0; border-radius: 10px; background: var(--soft); }
-.publish-list label { padding: 10px 13px; cursor: pointer; }
-.publish-list label:hover { background: var(--hover); }
-.publish-list span { overflow-wrap: anywhere; }
-.publish-list input { accent-color: var(--red); width: 16px; height: 16px; flex: 0 0 auto; }
-.publish-list small { margin-left: auto; color: var(--muted); flex: none; }

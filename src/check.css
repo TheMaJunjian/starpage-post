@@ -35,6 +35,10 @@
 .review-text { height:210px; resize: vertical; display:block; min-height:100px; }
 .check-note { display:flex; align-items: flex-start; gap:6px; color:var(--muted); margin:15px 0 21px; font-size:13px; }
 .check-note > svg { margin-top:2px; flex:none; }
+.release-check { margin: -3px 0 18px; }
+.release-check label { display:flex; gap:8px; align-items:center; font-size:14px; font-weight:600; cursor:pointer; }
+.release-check input { margin:0; width:16px; height:16px; accent-color:var(--red); }
+.release-check p { padding-left:24px; font-size:13px; margin:5px 0 0; }
 .check-dirs { margin-bottom: 20px; }
 .check-path { margin: 0 0 18px; font-size:14px; }
 .check-settings { border-top: 1px solid var(--line); padding-top: 19px; }

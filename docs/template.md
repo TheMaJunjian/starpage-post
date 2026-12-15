@@ -20,4 +20,12 @@ node tools/check-comic.mjs . --json --require-lang en,ja --require-images en
 4. 在本地再试读一次，确保每一话都能打开。按 T 可以检查每页的译文和译图。需要 AI 协助时，可复制[整理提示词](https://themajunjian.github.io/manga-shelf/kit/AI_PROMPT.txt)或[翻译提示词](https://themajunjian.github.io/manga-shelf/kit/TRANSLATE_PROMPT.txt)。
 5. 重新检查后只上传清单、封面和实际引用的图片。`tools/` 下有完整发布提示词、补充翻译提示词、JSON Schema、命令行脚本及校验值，留在本机即可。用漫匣打开公开仓库，点阅读器里的分享按钮，即可取得阅读链接。
 
-可以把此说明换成你自己的简介和阅读入口。更详细的示例见[格式说明](https://github.com/TheMaJunjian/manga-shelf/blob/main/docs/format.md)。
+## 从私有创作库挑选成稿
+
+保留原库的私有权限。私有库中完整的作品、提示词和提交历史都留在原处。公开版本放在另一个独立仓库，所有人都能查看公开库的文件。
+
+在漫匣本地试读时，打开「阅读设置 → 导出发布包」。选择章节和页码，分别勾选已校对的译文和译图，核对封面、画面和清单。若原图片有不希望公开的元数据，可选静态 PNG 只复制画面，动画会变成单帧。
+
+把 ZIP 解压到新的空文件夹 `public-copy`，使用[发布目录检查](https://themajunjian.github.io/manga-shelf/?view=check&release=1)复查。也可以在样例目录旁建立 `public-copy`，从本样例目录运行 `node tools/check-comic.mjs ../public-copy --release --json`。此模式会拒绝清单外的文件和多余字段，请勿直接拿含工具的样例目录作发布目录。
+
+更详细的示例见[格式说明](https://github.com/TheMaJunjian/manga-shelf/blob/main/docs/format.md)。

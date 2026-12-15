@@ -14,10 +14,10 @@ export type Finding = Place & {
   missing?: number
   positions?: {chapter: number; page: number}[]
 }
-export type CheckOptions = { required?: Needed[]; strict?: boolean }
+export type CheckOptions = { required?: Needed[]; strict?: boolean; release?: boolean }
 type Stats = { code: string; textPages: number; imagePages: number; covered: number; missing: number }
 export type Report = {
-  version: 1; scope: Scope; ok: boolean; strict: boolean; required: Needed[]
+  version: 1; scope: Scope; ok: boolean; strict: boolean; release: boolean; required: Needed[]
   summary: {
     title: string; chapters: number; pages: number; transcripts: number; images: number
     checkedFiles: number; duplicates: number; errors: number; warnings: number
@@ -30,6 +30,7 @@ type Input = CheckOptions & {
   scope: Scope
   manifestProblem?: Problem
   files?: ReadonlySet<string>
+  excludedEntries?: number
   inspect?: (path: string) => Problem | undefined
 }
 export const tooLarge = {code:'manifest_too_large',message:'comic.json 超过 4 MiB，请将作品分卷。'}
@@ -122,10 +123,25 @@ function explainInvalid(data: unknown, reason: unknown, add: Add) {
   if (!count) fail('comic.json',message(reason))
 }
 
+// Only called after parsing succeeded. A field ignored by the reader is still public in the JSON.
+function extraFields(data:unknown) {
+  const unexpected=(obj:unknown, fields:string[])=>isObject(obj) && Object.keys(obj).some(key=>!fields.includes(key))
+  if (!isObject(data) || !Array.isArray(data.chapters)) return true
+  if (unexpected(data,['version','title','author','description','language','tags','cover','direction','mode','chapters'])) return true
+  for (const ch of data.chapters) {
+    if (unexpected(ch,['title','pages'])) return true
+    for (const page of ch.pages) {
+      if (unexpected(page,['src','text','alt','translations'])) return true
+      if (isObject(page?.translations) && Object.values(page.translations).some(t=>unexpected(t,['text','src','alt']))) return true
+    }
+  }
+  return false
+}
+
 export function inspectComic(input: Input): {report: Report; comic?: Comic} {
-  const {text,scope,files,strict=false,required=[]} = input
+  const {text,scope,files,strict=false,release=false,required=[]} = input
   const report: Report = {
-    version:1,scope,ok:false,strict,required,
+    version:1,scope,ok:false,strict,release,required,
     summary:{title:'',chapters:0,pages:0,transcripts:0,images:0,checkedFiles:0,duplicates:0,errors:0,warnings:0},
     languages:[],issues:[],omitted:0,
   }
@@ -140,6 +156,7 @@ export function inspectComic(input: Input): {report: Report; comic?: Comic} {
     add({severity:'error',field:'comic.json',...problem,...place})
     return {report}
   }
+  if (release && (scope!=='local' || !files)) return bad({code:'release_directory_required',message:'发布检查需要完整的本地发布目录。'})
   if (input.manifestProblem) return bad(input.manifestProblem)
   if (text === undefined) {
     const candidate = files && [...files].find(f=>f.toLowerCase() === 'comic.json')
@@ -223,6 +240,12 @@ export function inspectComic(input: Input): {report: Report; comic?: Comic} {
   }
   image(book.cover,{field:'cover'})
   s.images=paths.size
+  if (release && files) {
+    let extra=input.excludedEntries ?? 0
+    for (const path of files) if (path!=='comic.json' && !paths.has(path)) extra++
+    if (extra) bad({code:'extra_files',message:'发布目录中有 '+extra+' 项不在清单内。请另建空目录，只复制 comic.json 和确认发布的引用图片，保留原件。'},{field:'发布目录'})
+    if (extraFields(data)) bad({code:'extra_fields',message:'清单中有阅读器不使用的字段。请核对并在发布副本中移除多余字段，避免公开创作笔记。'})
+  }
   if (stats.size && !book.language) warn('missing_original_language','有翻译但未声明原文语言。请在顶层填写 language，例如 zh-Hans。',{field:'language'})
   if (isObject(data) && ('translations' in data || 'translation' in data)) warn('unknown_translation_field','请把翻译放在各页的 translations 中。',{field:'translations'})
   for (const need of required) language(need.code)

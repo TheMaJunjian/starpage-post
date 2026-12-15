@@ -6,13 +6,17 @@ import {
   badEncoding, binaryFailure, imageProblem, inspectComic, locationOf, requiredLanguages, tooLarge,
 } from '../src/checks.ts'
 
-export function inventory(root, prefix = '') {
+export function inventory(root, prefix = '', excluded = {count:0}) {
   const files = []
   for (const entry of readdirSync(join(root,prefix), {withFileTypes:true})) {
-    if (entry.name.startsWith('.') || ['node_modules','__MACOSX'].includes(entry.name) || entry.isSymbolicLink()) continue
+    if (entry.name.startsWith('.') || ['node_modules','__MACOSX'].includes(entry.name) ||
+      entry.isSymbolicLink() || (!entry.isFile() && !entry.isDirectory())) {
+      excluded.count++
+      continue
+    }
     const path = prefix ? prefix + '/' + entry.name : entry.name
     if (entry.isFile()) files.push(path)
-    if (entry.isDirectory()) files.push(...inventory(root,path))
+    if (entry.isDirectory()) files.push(...inventory(root,path,excluded))
   }
   return files
 }
@@ -30,8 +34,10 @@ function examine(path, absolute) {
 }
 
 export function inspectDirectory(root, options={}) {
-  const files = new Set(inventory(root))
+  const excluded={count:0}
+  const files = new Set(inventory(root,'',excluded))
   const optionsForCheck = {
+    release:options.release,excludedEntries:excluded.count,
     strict:options.strict,required:options.required,scope:'local',files,
     inspect:path=>examine(path,join(root,path)),
   }
@@ -72,6 +78,7 @@ const help = `漫匣 · 发布前检查
 node check-comic.mjs <作品目录> [选项]
   --json                  输出 JSON 报告，供 AI 或脚本解析
   --strict                任何提醒也会导致检查不通过
+  --release               检查独立发布目录，拒绝清单外的文件及多余字段
   --require-lang en,ja    每页都要有对应语言的文字或图片
   --require-text en       每页都要有对应语言的文字译文
   --require-images en     每页都要有对应语言的译图
@@ -84,12 +91,13 @@ export function run(args) {
   const json=args.includes('--json')
   try {
     if (args.includes('--help') || args.includes('-h')) { console.log(help); return 0 }
-    const options={infer:false,strict:false,required:[]}
+    const options={infer:false,strict:false,release:false,required:[]}
     let dir
     for (let i=0;i<args.length;i++) {
       const arg=args[i]
       if (arg==='--infer') options.infer=true
       else if (arg==='--strict') options.strict=true
+      else if (arg==='--release') options.release=true
       else if (arg==='--json') continue
       else if (['--require-lang','--require-text','--require-images'].includes(arg)) {
         const kind=arg==='--require-lang'?'any':arg==='--require-text'?'text':'images'
@@ -99,7 +107,7 @@ export function run(args) {
       } else if (arg.startsWith('-') || dir!==undefined) throw new Error('参数无法识别。请使用 --help 查看用法。')
       else dir=arg
     }
-    if (options.infer && (json || options.required.length || options.strict)) {
+    if (options.infer && (json || options.required.length || options.strict || options.release)) {
       throw new Error('--infer 只输出推断的清单，请将它单独运行。')
     }
     const {report,comic}=inspectDirectory(resolve(dir||'.'),options)
