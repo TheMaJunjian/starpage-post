@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "title": "狸猫食堂",
+  "author": "漫匣编辑部",
+  "description": "山里的小食堂，能用一片金叶子换来什么？",
+  "tags": [
+    "美食",
+    "日常"
+  ],
+  "cover": "cover.webp",
+  "direction": "ltr",
+  "mode": "paged",
+  "chapters": [
+    {
+      "title": "秋天请客",
+      "pages": [
+        {
+          "src": "ch01/001.webp",
+          "alt": "小老鼠只有一片枫叶，狸猫大厨却说这是一片金叶子。"
+        },
+        {
+          "src": "ch01/002.webp",
+          "alt": "小老鼠吃上了热面。大厨把枫叶挂到梁上，那里早已有了一整个秋天。"
+        }
+      ]
+    }
+  ]
+}

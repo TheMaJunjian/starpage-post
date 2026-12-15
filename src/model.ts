@@ -1,0 +1,208 @@
+export const IMG = /\.(?:jpe?g|png|webp|gif|avif)$/i
+export const MAX_PAGES = 20000
+export const MAX_CHAPTERS = 2000
+export const MAX_MANIFEST = 4 * 1024 * 1024
+export type Mode = 'paged' | 'scroll'
+export type Direction = 'ltr' | 'rtl'
+export type Page = { src: string; alt?: string }
+export type Chapter = { title: string; pages: Page[] }
+export type Comic = {
+  title: string
+  author: string
+  description: string
+  cover: string
+  tags: string[]
+  direction: Direction
+  mode: Mode
+  chapters: Chapter[]
+}
+export type SampleSource = { kind: 'sample'; id: string }
+export type RepoSource = { kind: 'github'; repo: string; ref: string; path: string }
+export type LocalSource = { kind: 'local'; id: string; title: string }
+export type Source = SampleSource | RepoSource | LocalSource
+export type Book = {
+  key: string
+  source: Source
+  comic: Comic
+  image: (path: string) => string
+  inferred?: boolean
+  release?: () => void
+}
+export type Entry = {
+  key: string
+  source: Source
+  title: string
+  author: string
+  cover: string
+  tags: string[]
+  count: number
+  pages: number
+}
+export type Position = { chapter: number; page: number }
+export type Progress = Position & { updated: number; src: string; chapterTitle: string; finished: boolean }
+export type Marks = Record<string, Progress>
+export const message = (error: unknown) => error instanceof Error ? error.message : '读取失败，请稍后再试。'
+export const isObject = (v: unknown): v is Record<string, unknown> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v)
+export function sourceKey(source: Source): string {
+  switch (source.kind) {
+    case 'sample': return 'sample/' + source.id
+    case 'local': return 'local/' + source.id
+    case 'github': return [source.repo.toLowerCase(), source.ref, source.path].map(encodeURIComponent).join('|')
+  }
+}
+export function describe(book: Book): Entry {
+  const { comic: c } = book
+  return {
+    key: book.key, source: book.source, title: c.title, author: c.author,
+    cover: c.cover, tags: c.tags, count: c.chapters.length,
+    pages: c.chapters.reduce((n, ch) => n + ch.pages.length, 0),
+  }
+}
+const control = /[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/
+function label(value: unknown, field: string, max: number, fallback = '') {
+  if (value === undefined) return fallback
+  if (typeof value !== 'string' || value.length > max || control.test(value.replace(/[\n\r\t]/g, ''))) {
+    throw new Error(`${field} 应为不超过 ${max} 个字符的文字。`)
+  }
+  return value.trim() || fallback
+}
+export function relative(value: unknown, field = '路径'): string {
+  if (typeof value !== 'string' || !value.trim() || value.length > 1024 ||
+    control.test(value) || /[:\\]/.test(value) ||
+    value.split('/').some(part => !part || part === '.' || part === '..')) {
+    throw new Error(`${field} 应填写作品目录内的相对路径，例如 ch01/001.webp。`)
+  }
+  return value
+}
+function picture(value: unknown, field: string) {
+  const file = relative(value, field)
+  if (!IMG.test(file)) throw new Error(`${field} 的图片格式不受支持。请用 JPG、PNG、WebP、GIF 或 AVIF。`)
+  return file
+}
+export function parseManifest(data: unknown): Comic {
+  if (!isObject(data)) throw new Error('comic.json 最外层应是一个 JSON 对象。')
+  if (data.version !== undefined && data.version !== 1) throw new Error('目前支持 comic.json 的 version 1。')
+  const title = label(data.title, 'title', 120)
+  if (!title) throw new Error('请在 comic.json 里填写作品名 title。')
+  if (!Array.isArray(data.chapters) || !data.chapters.length || data.chapters.length > MAX_CHAPTERS) {
+    throw new Error(`chapters 应包含 1 到 ${MAX_CHAPTERS} 个章节。`)
+  }
+  let total = 0
+  const chapters = data.chapters.map((chapter, i) => {
+    const where = `第 ${i + 1} 话`
+    if (!isObject(chapter) || !Array.isArray(chapter.pages) || !chapter.pages.length) {
+      throw new Error(`${where} 的 pages 必须是非空图片列表。`)
+    }
+    total += chapter.pages.length
+    if (total > MAX_PAGES) throw new Error(`每部作品最多支持 ${MAX_PAGES} 页，请拆分成多卷。`)
+    const pages = chapter.pages.map((p, j): Page => {
+      const field = `${where}第 ${j + 1} 页`
+      if (!isObject(p)) return { src: picture(p, field) }
+      return { src: picture(p.src, field), alt: label(p.alt, '图片说明 alt', 1000) }
+    })
+    return { title: label(chapter.title, where + '标题', 120, where), pages }
+  })
+  if (data.direction !== undefined && data.direction !== 'rtl' && data.direction !== 'ltr') {
+    throw new Error('direction 应为 ltr（从左到右）或 rtl（从右到左）。')
+  }
+  if (data.mode !== undefined && data.mode !== 'paged' && data.mode !== 'scroll') {
+    throw new Error('mode 应为 paged（翻页）或 scroll（条漫）。')
+  }
+  const tags = data.tags ?? []
+  if (!Array.isArray(tags) || tags.length > 10) throw new Error('tags 最多填写 10 个标签。')
+  return {
+    title,
+    author: label(data.author, 'author', 100),
+    description: label(data.description, 'description', 2000),
+    tags: tags.map(t => label(t, '标签', 30)).filter(Boolean),
+    direction: data.direction ?? 'ltr', mode: data.mode ?? 'paged',
+    cover: data.cover === undefined ? chapters[0].pages[0].src : picture(data.cover, '封面'),
+    chapters,
+  }
+}
+export function serialize(comic: Comic) {
+  return JSON.stringify({
+    version: 1, ...comic,
+    chapters: comic.chapters.map(ch => ({ ...ch, pages: ch.pages.map(p => p.alt ? p : p.src) })),
+  }, null, 2) + '\n'
+}
+
+const sort = new Intl.Collator('zh-Hans', { numeric: true, sensitivity: 'base' })
+const number = (path: string) => Number(path.split('/').pop()?.match(/^(\d+)(?:\D|$)/)?.[1] ?? -1)
+const ignore = /^(?:\.|node_modules$|__macosx$|dist$|build$|vendor$|tools?$|studio$|thumbnails?$|thumbs?$|icons?$|avatars?$|drafts?$|草稿$|缩略图$|脚本$)/i
+const isCover = /^(?:cover|封面)\.[^.]+$/i
+const extra = /^(?:bonus|extras?|番外|附录)(?:\/|$)/i
+const primary = /^(?:comic|comics|chapters|pages|正篇|正文|漫画)(?:\/|$)/i
+
+export type Volume = [number, string]
+export function parseVolumes(value: unknown): Volume[] {
+  if (!Array.isArray(value)) return []
+  const valid = value.filter((v): v is Volume => Array.isArray(v) && Number.isSafeInteger(v[0]) && v[0] >= 0 &&
+    typeof v[1] === 'string' && v[1].trim().length > 0 && v[1].length <= 120)
+  return valid.sort((a, b) => a[0] - b[0])
+}
+export function inferComic(files: string[], title: string, volumes: Volume[] = []): Comic {
+  const images = files.filter(path => IMG.test(path) && !path.split('/').some(s => ignore.test(s)) &&
+    !/(?:^|\/)(?:banner|poster|avatar|logo|favicon|icon|thumb|preview|海报|头像|预览)\.[^.]+$/i.test(path))
+  const cover = images.find(path => isCover.test(path))
+  const candidates = images.filter(path => !isCover.test(path.split('/').pop()!))
+  const hasPrimary = candidates.some(path => primary.test(path))
+  const groups = new Map<string, string[]>()
+  for (const path of candidates.sort(sort.compare)) {
+    if (hasPrimary && !primary.test(path) && !extra.test(path)) continue
+    const dir = path.split('/').slice(0, -1).join('/')
+    if (!groups.has(dir)) groups.set(dir, [])
+    groups.get(dir)!.push(path)
+  }
+  const chapters: { title: string; pages: string[] }[] = []
+  const entries = [...groups].sort(([a], [b]) =>
+    Number(extra.test(a)) - Number(extra.test(b)) || sort.compare(a, b))
+  for (const [dir, pages] of entries) {
+    const root = !dir || /^(?:comic|comics|pages|正篇|正文|漫画)$/i.test(dir)
+    if (root && volumes.length && pages.every(p => number(p) >= 0)) {
+      let index = -1
+      let group: string[] = []
+      for (const path of pages) {
+        const n = number(path)
+        while (index + 1 < volumes.length && volumes[index + 1][0] <= n) {
+          index++
+          group = []
+        }
+        if (!group.length) chapters.push({ title: volumes[index]?.[1] ?? '序章', pages: group })
+        group.push(path)
+      }
+      continue
+    }
+    const name = root ? '正篇' : /^(?:bonus|extras?)$/i.test(dir) ? '番外' :
+      dir.replace(/^(?:comic|comics|chapters|pages|正篇|正文|漫画)\//i, '').replaceAll('/', ' · ')
+    chapters.push({ title: name.slice(0, 120), pages })
+  }
+  if (!chapters.length) throw new Error('没有找到漫画图片。请选择作品目录，或添加 comic.json 和漫画页。')
+  return parseManifest({ title: title.slice(0, 120) || '未命名漫画', cover, chapters })
+}
+
+export function clamp(n: number, max: number) {
+  return Number.isSafeInteger(n) ? Math.max(0, Math.min(max, n)) : 0
+}
+export function positionFor(comic: Comic, desired?: Partial<Progress>): Position {
+  const chapter = clamp(desired?.chapter ?? 0, comic.chapters.length - 1)
+  const page = clamp(desired?.page ?? 0, comic.chapters[chapter].pages.length - 1)
+  if (desired?.src && comic.chapters[chapter].pages[page].src !== desired.src) {
+    for (const [c, ch] of comic.chapters.entries()) {
+      const p = ch.pages.findIndex(img => img.src === desired.src)
+      if (p >= 0) return { chapter: c, page: p }
+    }
+  }
+  return { chapter, page }
+}
+export function adjacent(comic: Comic, pos: Position, step: 1 | -1): Position | undefined {
+  const { chapter: c, page: p } = pos
+  if (step > 0) {
+    if (p + 1 < comic.chapters[c].pages.length) return { chapter: c, page: p + 1 }
+    if (c + 1 < comic.chapters.length) return { chapter: c + 1, page: 0 }
+  } else {
+    if (p > 0) return { chapter: c, page: p - 1 }
+    if (c > 0) return { chapter: c - 1, page: comic.chapters[c - 1].pages.length - 1 }
+  }
+}

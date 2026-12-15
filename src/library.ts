@@ -1,0 +1,104 @@
+import { isObject, parseManifest, sourceKey, type Book, type Entry, type Marks, type Source } from './model.ts'
+import { rawUrl, repoSource } from './sources.ts'
+
+declare const __SAMPLES__: Record<string, unknown>
+export const samples: Book[] = Object.entries(__SAMPLES__).map(([id, data]) => {
+  const source = { kind: 'sample' as const, id }
+  return {
+    key: sourceKey(source), source, comic: parseManifest(data),
+    image: file => './samples/' + id + '/' + file,
+  }
+})
+export const sampleByKey = new Map(samples.map(b => [b.key, b]))
+
+export type Preferences = {
+  dark: boolean
+  layout: 'grid' | 'list'
+  mode?: 'paged' | 'scroll'
+  fit?: 'page' | 'width'
+  paper?: 'ink' | 'white' | 'sepia'
+}
+export type ShelfData = {
+  entries: Entry[]
+  favorites: string[]
+  marks: Marks
+}
+const prefix = 'manxia-v1:'
+export function readSaved(key: string) {
+  try { return JSON.parse(localStorage.getItem(prefix + key) || 'null') as unknown }
+  catch { return null }
+}
+export function writeSaved(key: string, value: unknown) {
+  try { localStorage.setItem(prefix + key, JSON.stringify(value)); return true }
+  catch { return false }
+}
+export function loadPreferences(): Preferences {
+  const data = readSaved('preferences')
+  const v = isObject(data) ? data : {}
+  return {
+    dark: v.dark === true,
+    layout: v.layout === 'list' ? 'list' : 'grid',
+    mode: v.mode === 'paged' || v.mode === 'scroll' ? v.mode : undefined,
+    fit: v.fit === 'width' ? 'width' : 'page',
+    paper: v.paper === 'sepia' || v.paper === 'white' ? v.paper : 'ink',
+  }
+}
+export function loadShelf(): ShelfData {
+  const data = readSaved('shelf')
+  const empty: ShelfData = { entries: [], favorites: [], marks: {} }
+  if (!isObject(data)) return empty
+  const entries: Entry[] = []
+  if (Array.isArray(data.entries)) for (const item of data.entries) {
+    try {
+      const s = item?.source
+      if (s?.kind !== 'github' || !Array.isArray(item.tags) || item.tags.some((t: unknown) => typeof t !== 'string') ||
+          typeof item.title !== 'string' || typeof item.author !== 'string' ||
+          typeof item.cover !== 'string' || !Number.isSafeInteger(item.count) || !Number.isSafeInteger(item.pages)) continue
+      const source = repoSource(s.repo, s.ref, s.path)
+      rawUrl(source, item.cover)
+      if (sourceKey(source) === item.key) entries.push({ ...item, source })
+    } catch { /* A damaged bookmark should not prevent opening other books. */ }
+  }
+  const keys = new Set([...entries.map(e => e.key), ...sampleByKey.keys()])
+  const marks: Marks = {}
+  if (isObject(data.marks)) for (const [key, item] of Object.entries(data.marks)) {
+    if (keys.has(key) && isObject(item) && Number.isSafeInteger(item.chapter) && Number.isSafeInteger(item.page) &&
+        typeof item.src === 'string' && typeof item.chapterTitle === 'string' && Number.isSafeInteger(item.updated)) {
+      marks[key] = item as Marks[string]
+    }
+  }
+  const favorites = Array.isArray(data.favorites) ? data.favorites.filter(key => keys.has(key)) : []
+  return { entries, favorites, marks }
+}
+export function saveShelf(data: ShelfData) {
+  return writeSaved('shelf', {
+    entries: data.entries.filter(e => e.source.kind !== 'local'),
+    favorites: data.favorites.filter(k => !k.startsWith('local/')),
+    marks: Object.fromEntries(Object.entries(data.marks).filter(([k]) => !k.startsWith('local/'))),
+  })
+}
+export function coverUrl(entry: Entry, cache: Map<string, Book>) {
+  const s: Source = entry.source
+  return s.kind === 'github' ? rawUrl(s, entry.cover) : cache.get(entry.key)?.image(entry.cover)
+}
+
+export const chaptersLabel = (count: number) => count === 1 ? '短篇' : `全 ${count} 话`
+export function chapterLabel(title: string, index: number) {
+  if (/^(?:第.+[话回卷章集]|正篇|番外|序章|ch(?:apter)?[\s._-]*\d)/i.test(title)) return title
+  return `第 ${index + 1} 话　${title}`
+}
+export function timeLabel(timestamp: number) {
+  const delta = Math.max(0, Date.now() - timestamp)
+  if (delta < 60_000) return '刚刚'
+  if (delta < 3_600_000) return Math.floor(delta / 60_000) + ' 分钟前'
+  if (delta < 86_400_000) return Math.floor(delta / 3_600_000) + ' 小时前'
+  return new Date(timestamp).toLocaleDateString('zh-CN')
+}
+export function download(data: string, name = 'comic.json') {
+  const url = URL.createObjectURL(new Blob([data], { type: 'application/json;charset=utf-8' }))
+  const a = document.createElement('a')
+  a.href = url
+  a.download = name
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(url), 5000)
+}

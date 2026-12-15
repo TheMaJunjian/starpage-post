@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "title": "白昼行星",
+  "author": "漫匣编辑部",
+  "description": "漂流的第七天，宇航员听见了一声鲸鸣。",
+  "tags": [
+    "科幻",
+    "冒险"
+  ],
+  "cover": "cover.webp",
+  "direction": "ltr",
+  "mode": "paged",
+  "chapters": [
+    {
+      "title": "我们顺路",
+      "pages": [
+        {
+          "src": "ch01/001.webp",
+          "alt": "电量即将耗尽时，漂流的宇航员在云海间遇到了一头巨鲸。"
+        },
+        {
+          "src": "ch01/002.webp",
+          "alt": "巨鲸托起宇航员，飞向蔚蓝的地球。原来大家都在回家。"
+        }
+      ]
+    }
+  ]
+}

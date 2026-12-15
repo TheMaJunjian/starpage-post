@@ -1,0 +1,87 @@
+import { useEffect, useId, useRef, useState, type ReactNode, type ButtonHTMLAttributes } from 'react'
+import { BookOpen, Check, Copy, LoaderCircle, X } from 'lucide-react'
+
+export function GitHub({size = 20}: {size?: number}) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d="M12 .7a11.6 11.6 0 0 0-3.67 22.6c.58.11.79-.25.79-.55v-2.16c-3.22.7-3.9-1.37-3.9-1.37-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.71.08-.71 1.17.08 1.78 1.2 1.78 1.2 1.04 1.77 2.72 1.26 3.39.96.1-.75.4-1.26.74-1.55-2.57-.29-5.27-1.28-5.27-5.73 0-1.26.45-2.3 1.2-3.11-.12-.3-.52-1.48.12-3.08 0 0 .98-.31 3.19 1.19a11 11 0 0 1 5.8 0c2.21-1.5 3.18-1.19 3.18-1.19.64 1.6.24 2.78.12 3.08.75.81 1.2 1.85 1.2 3.11 0 4.46-2.71 5.43-5.29 5.72.42.36.79 1.07.79 2.15l-.01 3.19c0 .31.21.67.8.55A11.6 11.6 0 0 0 12 .7Z"/>
+  </svg>
+}
+export function IconButton({ label, children, className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { label: string }) {
+  return <button type="button" aria-label={label} title={label} className={'icon-btn ' + className} {...props}>{children}</button>
+}
+export function Modal({title, children, close, variant = ''}: {
+  title: string; children: ReactNode; close: () => void; variant?: string
+}) {
+  const ref = useRef<HTMLDialogElement>(null)
+  const id = useId()
+  useEffect(() => {
+    const d = ref.current!
+    const before = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    d.showModal()
+    return () => { d.close(); document.body.style.overflow = before }
+  }, [])
+  return <dialog ref={ref} className={'modal ' + variant} aria-labelledby={id}
+    onCancel={e => { e.preventDefault(); close() }}
+    onClick={e => { if (e.target === ref.current) close() }}>
+    <div className="modal-inside">
+      <header><h2 id={id}>{title}</h2><IconButton label="关闭" onClick={close}><X/></IconButton></header>
+      {children}
+    </div>
+  </dialog>
+}
+
+export function Spinner() {
+  return <LoaderCircle className="spin" aria-hidden="true" />
+}
+export function Cover({url, title, eager = false}: {url?: string; title: string; eager?: boolean}) {
+  const [bad, setBad] = useState(false)
+  if (bad || !url) return <div className="missing-cover"><BookOpen /><span>{title}</span></div>
+  return <img className="cover" src={url} alt={title + ' 封面'} loading={eager ? 'eager' : 'lazy'}
+    decoding="async" onError={() => setBad(true)} referrerPolicy="no-referrer" />
+}
+export function CopyButton({text, label = '复制链接', className = 'primary', onFail}: {
+  text: string; label?: string; className?: string; onFail?: () => void
+}) {
+  const [copied, setCopied] = useState(false)
+  const [error, setError] = useState(false)
+  useEffect(() => {
+    if (copied) {
+      const id = setTimeout(() => setCopied(false), 2100)
+      return () => clearTimeout(id)
+    }
+  }, [copied])
+  useEffect(() => { setCopied(false); setError(false) }, [text])
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(text)
+      setCopied(true); setError(false)
+    } catch {
+      setError(true); onFail?.()
+    }
+  }
+  return <button type="button" className={className} onClick={copy}>
+    {copied ? <Check size={17}/> : <Copy size={17}/>}
+    <span aria-live="polite">{copied ? '已复制' : error ? '请手动复制' : label}</span>
+  </button>
+}
+export function Share({url, first, close}: {url: string; first: string; close: () => void}) {
+  const [start, setStart] = useState(false)
+  const input = useRef<HTMLInputElement>(null)
+  const value = start ? first : url
+  return <Modal title="分享漫画" close={close} variant="share-dialog">
+    {url !== first && <div className="segments">
+      <button className={!start ? 'active' : ''} onClick={() => setStart(false)}>当前页</button>
+      <button className={start ? 'active' : ''} onClick={() => setStart(true)}>从头阅读</button>
+    </div>}
+    <label className="field">阅读链接
+      <input ref={input} type="text" readOnly value={value} onFocus={e => e.target.select()} />
+    </label>
+    <p className="hint">收到链接的人可以直接打开阅读，无需登录。</p>
+    <div className="modal-actions">
+      {typeof navigator.share === 'function' && <button className="secondary" onClick={() =>
+        navigator.share({url: value}).catch(() => input.current?.select())}>系统分享</button>}
+      <CopyButton text={value} onFail={() => input.current?.select()}/>
+    </div>
+  </Modal>
+}

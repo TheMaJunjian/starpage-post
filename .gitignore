@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.local/
+public/kit/manga-template.zip
+test-results/
+playwright-report/
+coverage/
+*.log
+*.tsbuildinfo
+.env*
+.DS_Store
+Thumbs.db

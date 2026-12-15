@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "title": "霓虹失眠",
+  "author": "漫匣编辑部",
+  "description": "凌晨三点，电台接到了一通来自信号塔的电话。",
+  "tags": [
+    "科幻",
+    "都市"
+  ],
+  "cover": "cover.webp",
+  "direction": "ltr",
+  "mode": "paged",
+  "chapters": [
+    {
+      "title": "晚安，城市",
+      "pages": [
+        {
+          "src": "ch01/001.webp",
+          "alt": "电台里，她问还有谁醒着。高塔的信号回答了她。"
+        },
+        {
+          "src": "ch01/002.webp",
+          "alt": "信号塔也想睡了。她放轻声音道了晚安，整座城市渐渐暗下来。"
+        }
+      ]
+    }
+  ]
+}

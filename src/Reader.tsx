@@ -1,0 +1,366 @@
+import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type TouchEvent } from 'react'
+import {
+  ArrowLeft, ArrowRight, BookOpen, Bookmark, Check, ChevronDown, ChevronLeft, ChevronRight,
+  Columns2, Download, ExternalLink, GalleryVertical, ImageOff, List, Maximize, Minimize, Minus,
+  Plus, RefreshCw, Settings2, Share2, X,
+} from 'lucide-react'
+import { adjacent, clamp, serialize, type Book, type Position } from './model.ts'
+import { chapterLabel, download, type Preferences } from './library.ts'
+import { readerLink, sourcePage } from './sources.ts'
+import { IconButton, Modal, Share, Spinner } from './ui.tsx'
+
+type ReaderProps = {
+  book: Book
+  pos: Position
+  prefs: Preferences
+  setPrefs: (prefs: Preferences) => void
+  move: (pos: Position) => void
+  leave: () => void
+  saved: boolean
+  favorite: () => void
+}
+type Panel = 'chapters' | 'settings' | 'share' | 'finish'
+
+const Sheet = memo(function Sheet({book, chapter, page, strip}: {
+  book: Book; chapter: number; page: number; strip: boolean
+}) {
+  const [state, setState] = useState<'loading' | 'ok' | 'error'>('loading')
+  const [retry, setRetry] = useState(0)
+  const [visible, setVisible] = useState(!strip)
+  const [ratio, setRatio] = useState('2 / 3')
+  const frame = useRef<HTMLDivElement>(null)
+  const item = book.comic.chapters[chapter].pages[page]
+  useEffect(() => {
+    if (!strip || typeof IntersectionObserver === 'undefined') { setVisible(true); return }
+    const observer = new IntersectionObserver(([entry]) => {
+      setVisible(entry.isIntersecting)
+    }, { rootMargin: '160% 0px' })
+    observer.observe(frame.current!)
+    return () => observer.disconnect()
+  }, [strip])
+  const src = visible ? book.image(item.src) : ''
+  const url = retry > 0 && !src.startsWith('blob:') ? src + '?retry=' + retry : src
+  return <div ref={frame} className={'sheet ' + state} data-page={page} style={strip ? {aspectRatio: ratio} : {}}>
+    {visible && state !== 'error' && <img key={retry} src={url} alt={item.alt || `第 ${page + 1} 页`}
+      draggable={false} decoding="async" referrerPolicy="no-referrer"
+      onLoad={e => {
+        const img = e.currentTarget
+        if (strip) setRatio(img.naturalWidth + ' / ' + img.naturalHeight)
+        setState('ok')
+      }} onError={() => setState('error')}/>}
+    {visible && state === 'loading' && <div className="sheet-loading"><Spinner/></div>}
+    {state === 'error' && <div className="sheet-error" role="alert" onClick={e => e.stopPropagation()}>
+      <ImageOff size={34}/>
+      <strong>第 {page + 1} 页加载失败</strong>
+      <code>{item.src}</code>
+      <span>请检查网络、图片路径和格式，或继续阅读下一页。</span>
+      <button onClick={() => {setState('loading'); setRetry(n => n+1)}}><RefreshCw size={16}/>重新加载</button>
+    </div>}
+  </div>
+})
+
+export function Reader({book, pos, prefs, setPrefs, move, leave, saved, favorite}: ReaderProps) {
+  const [panel, setPanel] = useState<Panel>()
+  const [immersive, setImmersive] = useState(false)
+  const [full, setFull] = useState(!!document.fullscreenElement)
+  const [zoom, setZoom] = useState(100)
+  const [rtl, setRtl] = useState(book.comic.direction === 'rtl')
+  const [pageInput, setPageInput] = useState(String(pos.page + 1))
+  const viewport = useRef<HTMLDivElement>(null)
+  const content = useRef<HTMLDivElement>(null)
+  const pointer = useRef<{x: number; y: number} | undefined>(undefined)
+  const suppress = useRef(0)
+  const scrollFrame = useRef(0)
+  const readingScroll = useRef(-1)
+  const {chapter: c, page: p} = pos
+  const ch = book.comic.chapters[c]
+  const total = ch.pages.length
+  const strip = (prefs.mode ?? book.comic.mode) === 'scroll'
+  const width = prefs.fit === 'width'
+  const percent = total < 2 ? 100 : (p / (total - 1)) * 100
+  const prev = adjacent(book.comic, pos, -1)
+  const next = adjacent(book.comic, pos, 1)
+  const direct = book.source.kind !== 'local'
+  const close = () => setPanel(undefined)
+  function jump(target: Position) {
+    readingScroll.current = -1
+    move(target)
+    close()
+    if (target.chapter === c && target.page === p) scrollToPage(p)
+  }
+  function turn(delta: 1 | -1) {
+    const target = delta === 1 ? next : prev
+    if (target) jump(target)
+    else if (delta === 1) setPanel('finish')
+  }
+  function toPage(index: number) {
+    jump({chapter: c, page: clamp(index, total-1)})
+  }
+  function scrollToPage(page: number) {
+    const view = viewport.current
+    if (!view) return
+    const item = strip ? content.current?.children[page] as HTMLElement | undefined : undefined
+    view.scrollTop = item ? item.offsetTop : 0
+    view.scrollLeft = (view.scrollWidth - view.clientWidth) / 2
+  }
+  useLayoutEffect(() => {
+    if (!strip || readingScroll.current !== p) scrollToPage(p)
+    readingScroll.current = -1
+    setPageInput(String(p + 1))
+  }, [c, p, strip])
+  useLayoutEffect(() => {
+    if (strip) scrollToPage(p)
+    else {
+      const view = viewport.current!
+      view.scrollLeft = (view.scrollWidth - view.clientWidth) / 2
+      if (zoom === 100) view.scrollTop = 0
+    }
+  }, [zoom, width])
+  useLayoutEffect(() => {
+    const previous = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = previous
+      cancelAnimationFrame(scrollFrame.current)
+    }
+  }, [])
+  useEffect(() => {
+    const changed = () => setFull(!!document.fullscreenElement)
+    document.addEventListener('fullscreenchange', changed)
+    return () => document.removeEventListener('fullscreenchange', changed)
+  }, [])
+  useEffect(() => {
+    if (!strip && next) {
+      const img = new Image()
+      img.referrerPolicy = 'no-referrer'
+      img.src = book.image(book.comic.chapters[next.chapter].pages[next.page].src)
+    }
+  }, [book, c, p, strip])
+
+  function scrolled() {
+    if (!strip) return
+    cancelAnimationFrame(scrollFrame.current)
+    scrollFrame.current = requestAnimationFrame(() => {
+      const view = viewport.current
+      const pages = content.current
+      if (!view || !pages || !pages.childElementCount) return
+      const center = view.scrollTop + view.clientHeight * 0.42
+      let left = 0, right = pages.childElementCount - 1
+      while (left < right) {
+        const mid = Math.ceil((left + right) / 2)
+        if ((pages.children[mid] as HTMLElement).offsetTop <= center) left = mid
+        else right = mid - 1
+      }
+      if (left !== p && left < total) {
+        readingScroll.current = left
+        move({chapter: c, page: left})
+      }
+    })
+  }
+  function toggleMode() {
+    readingScroll.current = -1
+    setZoom(100)
+    setPrefs({...prefs, mode: strip ? 'paged' : 'scroll'})
+  }
+  function zoomBy(n: number) { setZoom(z => Math.min(300, Math.max(75, z + n))) }
+  async function toggleFull() {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen()
+      else if (document.fullscreenEnabled) await document.documentElement.requestFullscreen()
+      else setImmersive(i => !i)
+    } catch { setImmersive(i => !i) }
+  }
+  function keyDown(e: KeyboardEvent) {
+    if (panel || e.metaKey || e.altKey || e.ctrlKey || e.defaultPrevented) return
+    const target = e.target as HTMLElement
+    if (target.tagName === 'INPUT' || target.tagName === 'SELECT' || target.tagName === 'TEXTAREA') return
+    if (target.closest('button,a') && (e.key === 'Enter' || e.key === ' ')) return
+    const view = viewport.current!
+    const canScroll = strip || zoom > 100 || width
+    switch (e.key) {
+      case 'ArrowLeft': turn(rtl ? 1 : -1); break
+      case 'ArrowRight': turn(rtl ? -1 : 1); break
+      case 'ArrowDown': case 'PageDown': case ' ':
+        if (canScroll && view.scrollHeight - view.scrollTop - view.clientHeight > 2) {
+          view.scrollBy({top: e.key === 'ArrowDown' ? 80 : view.clientHeight * 0.86})
+        } else turn(1)
+        break
+      case 'ArrowUp': case 'PageUp':
+        if (canScroll && view.scrollTop > 1) view.scrollBy({top: e.key === 'ArrowUp' ? -80 : -view.clientHeight * 0.86})
+        else turn(-1)
+        break
+      case 'Home': toPage(0); break
+      case 'End': toPage(total - 1); break
+      case '+': case '=': zoomBy(25); break
+      case '-': zoomBy(-25); break
+      case '0': setZoom(100); break
+      case 'f': case 'F': void toggleFull(); break
+      case 'm': case 'M': toggleMode(); break
+      case 'c': case 'C': setPanel('chapters'); break
+      case 'Escape':
+        if (document.fullscreenElement) return
+        if (immersive) setImmersive(false)
+        else leave()
+        break
+      default: return
+    }
+    e.preventDefault()
+  }
+  useEffect(() => {
+    document.addEventListener('keydown', keyDown)
+    return () => document.removeEventListener('keydown', keyDown)
+  })
+
+  function tapped(e: MouseEvent) {
+    if (Date.now() < suppress.current || (e.target as Element).closest('button,a,input')) return
+    const view = viewport.current!
+    const x = (e.clientX - view.getBoundingClientRect().left) / view.clientWidth
+    if (!strip && zoom <= 100 && (x < 0.31 || x > 0.69)) turn((x < 0.31) === rtl ? 1 : -1)
+    else setImmersive(v => !v)
+  }
+  function swiped(e: TouchEvent) {
+    const origin = pointer.current
+    pointer.current = undefined
+    if (!origin || strip || zoom > 100 || (window.visualViewport?.scale ?? 1) > 1.05) return
+    const dx = e.changedTouches[0].clientX - origin.x
+    const dy = e.changedTouches[0].clientY - origin.y
+    if (Math.abs(dx) > Math.max(50, Math.abs(dy) * 1.6)) {
+      suppress.current = Date.now() + 420
+      turn((dx > 0) === rtl ? 1 : -1)
+    }
+  }
+  const modeLabel = strip ? '切换翻页模式' : '切换条漫模式'
+  return <section aria-label="漫画阅读器" className={'reader ' + (immersive ? 'immersive ' : '') + 'paper-' + (prefs.paper || 'ink')}
+    style={{'--zoom': zoom / 100, '--progress': percent + '%'} as CSSProperties}>
+    <header className="reader-top">
+      <IconButton label="返回书架" onClick={leave}><ArrowLeft/></IconButton>
+      <div className="reader-name">
+        <h1 title={book.comic.title}>{book.comic.title}</h1>
+        <span aria-hidden="true">/</span>
+        <button className="chapter-trigger" onClick={() => setPanel('chapters')} aria-label="打开章节目录">
+          <span>{chapterLabel(ch.title, c)}</span><ChevronDown size={16}/>
+        </button>
+      </div>
+      <div className="reader-tools">
+        <IconButton label={modeLabel} className="mode-switch" onClick={toggleMode}>
+          {strip ? <Columns2/> : <GalleryVertical/>}<span>{strip ? '翻页' : '条漫'}</span>
+        </IconButton>
+        <IconButton label={saved ? '取消收藏' : '收藏漫画'} className="reader-save" aria-pressed={saved} onClick={favorite}>
+          <Bookmark fill={saved ? 'currentColor' : 'none'}/>
+        </IconButton>
+        {direct && <IconButton label="分享漫画" onClick={() => setPanel('share')}><Share2/></IconButton>}
+        <IconButton label="阅读设置" onClick={() => setPanel('settings')}><Settings2/></IconButton>
+        <IconButton label={full ? '退出全屏' : '全屏阅读'} className="full-toggle" onClick={toggleFull}>
+          {full ? <Minimize/> : <Maximize/>}
+        </IconButton>
+      </div>
+    </header>
+
+    <div className="stage">
+      <div className={'viewport ' + (strip ? 'strip' : width ? 'fit-width' : 'fit-page')} ref={viewport}
+        onClick={tapped} onScroll={scrolled}
+        onTouchStart={e => { pointer.current = e.touches.length === 1 ? {x:e.touches[0].clientX, y:e.touches[0].clientY} : undefined }}
+        onTouchEnd={swiped} onTouchCancel={() => { pointer.current = undefined }}>
+        {strip ? <>
+          <div className="strips" key={'ch'+c} ref={content}>
+            {ch.pages.map((_,i) => <Sheet key={i} book={book} chapter={c} page={i} strip/>)}
+          </div>
+          <div className="strip-end">
+            {c > 0 && <button onClick={() => jump({chapter: c-1, page:0})}><ChevronLeft size={17}/>上一话</button>}
+            <button onClick={() => c + 1 < book.comic.chapters.length ? jump({chapter:c+1,page:0}) : setPanel('finish')}>
+              {c + 1 < book.comic.chapters.length ? '下一话' : '阅读完成'}<ChevronRight size={17}/>
+            </button>
+          </div>
+        </> : <Sheet key={c+':'+p} book={book} chapter={c} page={p} strip={false}/>}
+      </div>
+      {!strip && zoom <= 100 && !immersive && <div className="stage-turns">
+        <IconButton className="turn-left" label={rtl ? '向左翻到下一页' : '向左翻到上一页'}
+          disabled={!rtl && !prev} onClick={() => turn(rtl ? 1 : -1)}><ChevronLeft/></IconButton>
+        <IconButton className="turn-right" label={rtl ? '向右翻到上一页' : '向右翻到下一页'}
+          disabled={rtl && !prev} onClick={() => turn(rtl ? -1 : 1)}><ChevronRight/></IconButton>
+      </div>}
+      {immersive && <IconButton className="wake" label="显示工具栏" onClick={() => setImmersive(false)}><X/></IconButton>}
+    </div>
+
+    <footer className="reader-bar">
+      <button className="toc" onClick={() => setPanel('chapters')}><List size={20}/><span>目录</span></button>
+      <div className="page-controls">
+        <IconButton label={rtl ? '下一页' : '上一页'} disabled={!rtl && !prev} onClick={() => turn(rtl ? 1 : -1)}><ChevronLeft/></IconButton>
+        <input aria-label="阅读进度" type="range" dir={rtl ? 'rtl' : 'ltr'} min={1} max={total}
+          value={p + 1} disabled={total < 2} onChange={e => toPage(e.currentTarget.valueAsNumber - 1)}/>
+        <form className="page-num" onSubmit={e => {e.preventDefault(); toPage(Number(pageInput) - 1)
+          ;(e.currentTarget.elements[0] as HTMLInputElement).blur()}}>
+          <input type="text" aria-label="跳转页码" value={pageInput} inputMode="numeric" pattern="[0-9]*" maxLength={5}
+            onFocus={e => e.target.select()} onBlur={() => setPageInput(String(p+1))}
+            onChange={e => setPageInput(e.target.value.replace(/\D/g,''))}/>
+          <span>/</span>{total}
+        </form>
+        <IconButton label={rtl ? '上一页' : '下一页'} disabled={rtl && !prev} onClick={() => turn(rtl ? -1 : 1)}><ChevronRight/></IconButton>
+      </div>
+      <div className="zoom-controls">
+        <IconButton label="缩小" disabled={zoom <= 75} onClick={() => zoomBy(-25)}><Minus/></IconButton>
+        <button title="重置缩放" onClick={() => setZoom(100)}>{zoom}%</button>
+        <IconButton label="放大" disabled={zoom >= 300} onClick={() => zoomBy(25)}><Plus/></IconButton>
+      </div>
+      <IconButton className="mobile-save" label={saved ? '取消收藏' : '收藏漫画'} onClick={favorite} aria-pressed={saved}>
+        <Bookmark fill={saved ? 'currentColor' : 'none'}/>
+      </IconButton>
+    </footer>
+
+    {panel === 'chapters' && <Modal title="章节目录" close={close} variant="reader-panel chapter-dialog">
+      <p>{book.comic.title} · 共 {book.comic.chapters.length} 话</p>
+      <div className="chapter-list">
+        {book.comic.chapters.map((item,i) => <button key={i} className={i === c ? 'selected' : ''} aria-current={i === c ? 'true' : undefined}
+          ref={el => { if (el && i === c) requestAnimationFrame(() => el.scrollIntoView({block:'nearest'})) }}
+          onClick={() => jump({chapter:i, page:0})}>
+          <span>{chapterLabel(item.title,i)}</span><small>{item.pages.length} 页</small>{i === c ? <Check size={16}/> : <ChevronRight size={16}/>}
+        </button>)}
+      </div>
+    </Modal>}
+    {panel === 'settings' && <Modal title="阅读设置" close={close} variant="reader-panel">
+      <div className="settings">
+        <div><span>阅读模式</span><div className="segments">
+          <button className={!strip ? 'active':''} onClick={() => strip && toggleMode()}>翻页</button>
+          <button className={strip ? 'active':''} onClick={() => !strip && toggleMode()}>条漫</button>
+        </div></div>
+        {!strip && <>
+          <div><span>翻页方向</span><div className="segments">
+            <button className={!rtl ? 'active':''} onClick={() => setRtl(false)}>从左到右</button>
+            <button className={rtl ? 'active':''} onClick={() => setRtl(true)}>从右到左</button>
+          </div></div>
+          <div><span>页面大小</span><div className="segments">
+            <button className={!width ? 'active':''} onClick={() => {setPrefs({...prefs,fit:'page'});setZoom(100)}}>适应整页</button>
+            <button className={width ? 'active':''} onClick={() => {setPrefs({...prefs,fit:'width'});setZoom(100)}}>适应宽度</button>
+          </div></div>
+        </>}
+        <div><span>缩放</span><div className="zoom-controls">
+          <IconButton label="缩小页面" disabled={zoom <= 75} onClick={() => zoomBy(-25)}><Minus/></IconButton>
+          <button onClick={() => setZoom(100)}>{zoom}%</button>
+          <IconButton label="放大页面" disabled={zoom >= 300} onClick={() => zoomBy(25)}><Plus/></IconButton>
+        </div></div>
+        <div><span>阅读背景</span><div className="paper-options">
+          {(['ink','sepia','white'] as const).map((paper,i) => <IconButton key={paper} label={['深灰','暖纸','白色'][i]}
+            className={paper} aria-pressed={prefs.paper === paper} onClick={() => setPrefs({...prefs,paper})}>
+            {prefs.paper === paper && <Check size={16}/>}</IconButton>)}
+        </div></div>
+      </div>
+      <p className="hint">点画面中间可收起或显示工具栏。翻页时可点两侧、左右滑动，或使用方向键。</p>
+      <p className="hint keys">C 目录　M 切换模式　F 全屏　Esc 返回</p>
+      <div className="settings-bottom">
+        {book.source.kind === 'github' && <a href={sourcePage(book.source)} target="_blank" rel="noreferrer">
+          <ExternalLink size={16}/>查看仓库</a>}
+        <button onClick={() => download(serialize(book.comic))}><Download size={16}/>导出清单</button>
+      </div>
+      {book.inferred && <p className="hint">已按文件名自动分话。可将导出的 comic.json 放回作品目录，调整阅读顺序。</p>}
+    </Modal>}
+    {panel === 'share' && <Share close={close} url={readerLink(book.source, pos, location.href)}
+      first={readerLink(book.source,{chapter:0,page:0},location.href)}/>}
+    {panel === 'finish' && <Modal title="已读至最后一页" close={close} variant="reader-panel">
+      <p>《{book.comic.title}》共 {book.comic.chapters.length} 话。</p>
+      <div className="modal-actions">
+        <button className="secondary" onClick={() => jump({chapter:0,page:0})}><BookOpen size={17}/>再读一次</button>
+        <button className="primary" onClick={leave}>返回书架<ArrowRight size={17}/></button>
+      </div>
+    </Modal>}
+  </section>
+}
