@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { BookOpen, Bookmark, Check, ChevronRight, ExternalLink, Languages, Share2, Trash2 } from 'lucide-react'
 import { describe, message, positionFor, resumePosition, sourceKey, type Book, type Edition, type Entry, type Position, type RepoSource, type Source } from './model.ts'
 import { availableLanguages, resolveEdition } from './editions.ts'
@@ -15,11 +15,12 @@ type Reading = {book: Book; pos: Position; edition: Edition}
 type Dialog = {type: 'import'; state?: ImportState} | {type: 'info'; book: Book} | {type: 'clear'} |
   {type: 'share'; url: string} | {type: 'remove'; entry: Entry} | {type: 'unavailable'; entry: Entry; error: string}
 
+const CheckPage = lazy(()=>import('./CheckPage.tsx'))
 const start = {chapter: 0, page: 0}
 const homeLink = (view: View) => window.location.pathname + (view === 'shelf' ? '' : '?view=' + view)
 function viewName(params: URLSearchParams): View {
   const view = params.get('view')
-  return view === 'history' || view === 'guide' ? view : 'shelf'
+  return view === 'history' || view === 'guide' || view === 'check' ? view : 'shelf'
 }
 
 export function App() {
@@ -45,7 +46,7 @@ export function App() {
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', prefs.dark ? '#1c1d1f' : '#faf9f6')
   }, [prefs.dark])
   useEffect(() => {
-    const title = reading?.book.comic.title ?? (view === 'guide' ? '创作指南' : view === 'history' ? '阅读历史' : '')
+    const title = reading?.book.comic.title ?? (view === 'guide' ? '创作指南' : view === 'check' ? '发布前检查' : view === 'history' ? '阅读历史' : '')
     document.title = title ? title + ' · 漫匣' : '漫匣 · GitHub 漫画阅读器'
   }, [reading?.book, view])
   useEffect(() => {
@@ -211,7 +212,9 @@ export function App() {
   return <>
     {homeReady && <div hidden={!showHome}>
       <Header view={view} go={go} dark={prefs.dark} setDark={() => setPrefs({...prefs, dark: !prefs.dark})} add={add}/>
-      {view === 'guide' ? <Guide add={addLocal} read={open}/> :
+      {view === 'check' ? <Suspense fallback={<div className="shell" role="status"><Spinner/> 正在加载检查工具…</div>}>
+        <CheckPage guide={()=>go('guide')} open={book=>enter(book)}/>
+      </Suspense> : view === 'guide' ? <Guide add={addLocal} read={open} check={()=>go('check')}/> :
         <Shelf key={view} data={data} cache={cache.current} isHistory={view === 'history'} layout={prefs.layout}
           setLayout={layout => setPrefs({...prefs, layout})} go={go} read={open} add={add}
           clear={() => setDialog({type: 'clear'})} favorite={favorite}

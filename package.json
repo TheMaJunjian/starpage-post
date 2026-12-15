@@ -4,6 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "predev": "node scripts/make-kit.mjs",
+    "pretest": "node scripts/make-kit.mjs",
+    "prebuild": "node scripts/make-kit.mjs",
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",

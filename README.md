@@ -4,6 +4,8 @@
 
 [打开阅读器](https://themajunjian.github.io/manga-shelf/) · [试读《风的来信》](https://themajunjian.github.io/manga-shelf/?sample=wind) · [创作指南](https://themajunjian.github.io/manga-shelf/?view=guide) · [下载可用样例](https://themajunjian.github.io/manga-shelf/kit/manga-template.zip)
 
+**交给 AI 发布漫画**　[复制完整提示词](https://themajunjian.github.io/manga-shelf/kit/AI_PROMPT.txt) · [单独补充翻译](https://themajunjian.github.io/manga-shelf/kit/TRANSLATE_PROMPT.txt) · [发布前检查](https://themajunjian.github.io/manga-shelf/?view=check) · [检查工具说明](docs/check.md)
+
 [![风的来信 · 漫匣原创示例，点击试读](public/samples/wind/banner.webp)](https://themajunjian.github.io/manga-shelf/?sample=wind)
 
 ## 我想读漫画
@@ -35,9 +37,23 @@
 
 ## 我想分享自己的漫画
 
-**最快的方式**是把[整理提示词](public/kit/AI_PROMPT.txt)交给能读取作品目录的 AI 助手。它会检查已有成稿，整理章节，生成清单和阅读链接。[网页指南](https://themajunjian.github.io/manga-shelf/?view=guide)可以一键复制提示词。
+把[完整发布提示词](public/kit/AI_PROMPT.txt)交给能读取作品目录的 AI 助手。它包含目录树、完整的 `comic.json` 示例、逐页翻译规则、检查命令、发布步骤和分享链接格式。可以在[创作指南](https://themajunjian.github.io/manga-shelf/?view=guide)一键复制。为帮助助手确定工作范围，可以再补一句自己的要求。
 
-也可以[下载样例包](https://themajunjian.github.io/manga-shelf/kit/manga-template.zip)，解压并替换图片与清单，再用本地文件夹预览。只要作品仓库公开，无需为它另开 GitHub Pages，也不用复制阅读器。
+> 请整理第 1 到 3 话，保留中文原图，补齐英语和日语译文。英文译图放在 translations/en/ 下，只引用已有的成品。检查后给我原版和两种语言的阅读链接。发布目标和权限以我确认的信息为准。
+
+也可以展开「填写翻译需求与发布目标」，输入章节范围、翻译需求和公开仓库地址。这些信息会写进复制或下载的提示词。网页不会提交文件。
+
+**检查成稿**　打开[发布前检查](https://themajunjian.github.io/manga-shelf/?view=check)选择本地目录、检查 GitHub 公开作品或粘贴清单。工具会指出具体话数、页码、路径和语言。可直接复制修复提示词或下载 JSON 报告。重新检查通过后再发布。
+
+**给 AI 使用**　[独立检查脚本](https://themajunjian.github.io/manga-shelf/kit/check-comic.mjs)可以单独下载，也包含在样例包的 `tools/` 中。以下命令在解压后的样例目录运行，要求每一页都有英语和日语翻译，另要求英语译图齐全。按需省略语言要求。
+
+```sh
+node tools/check-comic.mjs . --json --require-lang en,ja --require-images en
+```
+
+脚本只读取本地文件，不依赖第三方包。退出码 `0` 为通过，`1` 为检查未通过，`2` 为调用或读取错误。[报告与命令行选项](docs/check.md)
+
+也可以[下载样例包](https://themajunjian.github.io/manga-shelf/kit/manga-template.zip)，解压并替换图片与清单，再用本地文件夹预览。发布时只需清单、封面和实际引用的图片。只要作品仓库公开，无需为它另开 GitHub Pages，也不用复制阅读器。
 
 **如果原仓库还存着草稿或提示词**，可直接打开本地副本，在「阅读设置 → 导出发布包」中填写公开书名和署名，勾选要分享的章节，选择是否包含翻译。下载的 ZIP 只包含整理好的清单、封面和所选章节的图片。原图及其内嵌元数据、已有简介、原文和页面说明都会保留，请解压核对后再上传到独立的公开作品仓库。
 

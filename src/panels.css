@@ -124,6 +124,11 @@
 .prompt-box h3 svg { color: var(--accent); }
 .prompt-box p { margin: 5px 0; font-size: 14px; }
 .prompt-box details { flex: 0 0 100%; min-width: 0; padding-top: 8px; }
+.custom-prompt > div { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr)); gap:13px; margin:16px 0 11px; }
+.custom-prompt > div label:last-child { grid-column:1 / -1; }
+.custom-prompt > p { font-size:13px; }
+.custom-prompt > p.form-error { color:var(--accent); }
+.custom-prompt[open] { padding-bottom:10px; }
 .guide-step summary { display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 14px; color: var(--muted); width: fit-content; }
 .guide-step summary:hover { color: var(--ink); }
 .guide-step summary::-webkit-details-marker { display:none; }

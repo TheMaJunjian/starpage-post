@@ -84,7 +84,7 @@ function picture(value: unknown, field: string) {
   if (!IMG.test(file)) throw new Error(`${field} 的图片格式不受支持。请用 JPG、PNG、WebP、GIF 或 AVIF。`)
   return file
 }
-function languageCode(value: unknown, field: string) {
+export function languageCode(value: unknown, field = '语言') {
   if (typeof value === 'string' && /^[a-z]{2,3}(?:-[a-z0-9]{2,8}){0,3}$/i.test(value)) {
     try { return Intl.getCanonicalLocales(value)[0] } catch { /* Report the offending field below. */ }
   }
@@ -118,6 +118,13 @@ export function imagePaths(comic: Comic) {
   }
   return [...paths]
 }
+export function parsePage(p: unknown, field: string): Page {
+  if (!isObject(p)) return { src: picture(p, field) }
+  const text = label(p.text, field + ' 原文', 8000)
+  const alt = label(p.alt, field + ' 图片说明 alt', 1000)
+  const translations = translationMap(p.translations, field)
+  return { src: picture(p.src, field), ...(alt && {alt}), ...(text && {text}), ...(translations && {translations}) }
+}
 export function parseManifest(data: unknown): Comic {
   if (!isObject(data)) throw new Error('comic.json 最外层应是一个 JSON 对象。')
   if (data.version !== undefined && data.version !== 1) throw new Error('目前支持 comic.json 的 version 1。')
@@ -134,14 +141,7 @@ export function parseManifest(data: unknown): Comic {
     }
     total += chapter.pages.length
     if (total > MAX_PAGES) throw new Error(`每部作品最多支持 ${MAX_PAGES} 页，请拆分成多卷。`)
-    const pages = chapter.pages.map((p, j): Page => {
-      const field = `${where}第 ${j + 1} 页`
-      if (!isObject(p)) return { src: picture(p, field) }
-      const text = label(p.text, field + ' 原文', 8000)
-      const alt = label(p.alt, field + ' 图片说明 alt', 1000)
-      const translations = translationMap(p.translations, field)
-      return { src: picture(p.src, field), ...(alt && {alt}), ...(text && {text}), ...(translations && {translations}) }
-    })
+    const pages = chapter.pages.map((p,j) => parsePage(p, `${where}第 ${j + 1} 页`))
     return { title: label(chapter.title, where + '标题', 120, where), pages }
   })
   if (data.direction !== undefined && data.direction !== 'rtl' && data.direction !== 'ltr') {

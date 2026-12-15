@@ -1,6 +1,6 @@
 # 漫匣作品格式 v1
 
-[创作指南和链接生成器](https://themajunjian.github.io/manga-shelf/?view=guide) · [AI 提示词](../public/kit/AI_PROMPT.txt) · [JSON Schema](../public/kit/comic.schema.json) · [真实示例](../public/samples/wind/comic.json)
+[创作指南和链接生成器](https://themajunjian.github.io/manga-shelf/?view=guide) · [AI 提示词](../public/kit/AI_PROMPT.txt) · [JSON Schema](../public/kit/comic.schema.json) · [真实示例](../public/samples/wind/comic.json) · [发布前检查](https://themajunjian.github.io/manga-shelf/?view=check) · [命令行与报告](check.md)
 
 ## 单部漫画
 

@@ -2,6 +2,8 @@ node_modules/
 dist/
 .local/
 public/kit/manga-template.zip
+public/kit/check-comic.mjs
+public/kit/check-comic.mjs.sha256
 test-results/
 playwright-report/
 coverage/

@@ -1,0 +1,76 @@
+# 漫匣 · 发布前检查
+
+[打开网页检查工具](https://themajunjian.github.io/manga-shelf/?view=check) · [下载独立脚本](https://themajunjian.github.io/manga-shelf/kit/check-comic.mjs) · [SHA-256](https://themajunjian.github.io/manga-shelf/kit/check-comic.mjs.sha256) · [完整发布提示词](../public/kit/AI_PROMPT.txt) · [清单格式](format.md)
+
+## 作者在网页里检查
+
+从「创作指南」进入「发布前检查」，按要检查的内容选择入口。
+
+| 入口 | 能检查什么 | 还需要确认什么 |
+| --- | --- | --- |
+| 本地文件夹 | 格式、引用路径、大小写、空文件、图片文件头和 Git LFS 指针，默认还会在本机逐张解码 | 发到 GitHub 后的公开可读性 |
+| 公开仓库 | 从 GitHub 读取清单与文件树，核对路径、大小写和空文件。可以在多个作品目录中选择 | 实际图片能否打开。在线检查不下载整部漫画的图片 |
+| 粘贴清单 | 直接检查 JSON、章节、页面、重复引用与翻译声明 | 引用文件是否存在、内容是否完整 |
+
+本地文件和粘贴的清单在浏览器内处理。报告保留在当前页面。选错目录时可重新选择，修改文件后也请重新选择以获取最新内容。没有清单时，可以先在本地生成参考清单，再人工核对顺序和元数据。
+
+检查原图、译文和译图的对应关系时，先看「翻译覆盖情况」。每个语言分别统计至少有一种翻译的页数、译文页数、译图页数。两者都有的页面只计一次覆盖。统计依据是清单声明，若引用文件有误，请先修复其中的错误。工具无法判断翻译是否贴切、台词是否漏行、画面是否错页或内容是否适合公开。
+
+默认允许分批翻译，已声明的语言有缺页时会提醒。想要求一整卷都有翻译，可以展开「翻译要求与检查选项」，填写 `en,ja`。每页可任选译文或译图，也可明确要求逐页文字或图片。没有声明过的目标语言也会列出。对无字页、已知的重复页或部分翻译要结合创作意图判断，不必用无意义的占位文字凑数。
+
+有错误时可下载 JSON 报告，或复制 AI 修复提示词。提示词只摘录前 50 项问题，包含文件名、字段与出错页码，请确认这些信息可以分享。修复后用同一组要求重新检查。对网络失败、权限不足或 GitHub 文件树不完整的情况，改用本地副本核对。
+
+## AI 和命令行
+
+使用 Node.js 24。下载 [check-comic.mjs](https://themajunjian.github.io/manga-shelf/kit/check-comic.mjs) 并审阅，或者直接使用[样例压缩包](https://themajunjian.github.io/manga-shelf/kit/manga-template.zip)内的 `tools/check-comic.mjs`。脚本只用 Node.js 内置模块，不联网、不安装依赖、不改文件。它检查本地目录、文件头和明显的文件损坏，不负责像素解码。想逐张解码请用网页的本地检查。
+
+下面的命令在解压后的样例根目录运行。单独下载脚本时，把 `tools/check-comic.mjs` 换成实际脚本路径。点号表示当前作品目录，也可以传入其他目录。
+
+```sh
+node tools/check-comic.mjs .
+node tools/check-comic.mjs . --json
+node tools/check-comic.mjs . --json --require-lang en,ja --require-images en
+node tools/check-comic.mjs . --require-text ja --strict
+node tools/check-comic.mjs . --infer
+```
+
+| 参数 | 作用 |
+| --- | --- |
+| `--json` | 标准输出只写 JSON，适合让 AI 或脚本解析 |
+| `--require-lang en,ja` | 每一页都必须有英语和日语翻译，每种语言有文字或译图即可 |
+| `--require-text en` | 每一页都必须有英文译文 |
+| `--require-images en` | 每一页都必须有英文译图 |
+| `--strict` | 提醒也会导致检查不通过。语言选项可以组合使用 |
+| `--infer` | 根据现有图片推断目录，只输出一份清单草案。单独使用，结果需核对，不能直接覆盖已有清单 |
+| `--help` | 显示用法 |
+
+退出码 `0` 表示通过，`1` 表示清单、图片或覆盖要求有问题，`2` 表示参数错误或无法读取作品。默认的提醒不会阻断发布。读取 `--json` 报告时，先检查 `ok`，再看 `summary`、`languages` 和 `issues`。若调用本身失败，请读取 `error`。`chapter` 与 `page` 从 **1** 开始，`field` 内的 JSON 数组下标从 **0** 开始。
+
+下面是一个译图缺失时的 `issues` 条目。
+
+```json
+{
+  "severity": "error",
+  "code": "missing_image",
+  "chapter": 1,
+  "page": 2,
+  "language": "en",
+  "field": "chapters[0].pages[1].translations.en.src",
+  "path": "translations/en/ch01/002.webp",
+  "message": "清单引用的译图不存在。请补上图片，或移除该译图路径并保留已有译文。"
+}
+```
+
+| 常见代码 | 处理建议 |
+| --- | --- |
+| `missing_manifest` / `invalid_encoding` | 核对当前作品目录、文件名与 UTF-8 编码 |
+| `invalid_json` / `duplicate_key` | 检查标点或重复键。不要让后一条语言记录覆盖前一条 |
+| `invalid_manifest` / `manifest_too_large` | 按 `field` 修正字段、格式、页数或分卷 |
+| `path_case` | 用 `suggestion` 给出的实际路径，核实大小写及 Unicode 字符 |
+| `missing_image` / `empty_image` / `unreadable_image` | 核对文件名、导出结果和本机权限 |
+| `invalid_image` / `lfs_pointer` / `decode_failure` | 重新导出可直接打开的图片，或转换为浏览器支持的格式 |
+| `duplicate_page` / `same_art` | 核对重复页、译图和原图是否引用了相同文件 |
+| `translation_gap` / `missing_text` / `missing_art` | 按语言和 `positions` 核对缺页。`missing` 给出缺页总数，每项最多列前 100 个位置 |
+| `missing_original_language` / `unknown_translation_field` | 核对顶层 `language` 和每页的 `translations` |
+
+报告最多列出 2000 项问题，`omitted` 记录其余数量。修复后请重新检查。不要为了通过检查而删页、删掉已有语言或编造内容。发布前还需复核待公开文件、图片内嵌元数据和仓库可见性。检查工具本身不会提交或发布作品。

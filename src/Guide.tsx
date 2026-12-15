@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react'
-import { ArrowUpRight, BookOpen, ChevronDown, Download, FolderOpen, Link2, Sparkles } from 'lucide-react'
+import { ArrowUpRight, BookOpen, ChevronDown, ClipboardCheck, Download, FolderOpen, Link2, Sparkles } from 'lucide-react'
 import { example, parseRepo, PROJECT_URL, readerLink } from './sources.ts'
 import { CopyButton } from './ui.tsx'
+import { downloadBlob } from './library.ts'
 import { message, type RepoSource } from './model.ts'
 
 declare const __PROMPT__: string
@@ -9,11 +10,18 @@ declare const __TRANSLATE_PROMPT__: string
 const manifest = JSON.stringify({
   version: 1,
   title: '风的来信',
+  language: 'zh-Hans',
   cover: 'cover.webp',
   direction: 'ltr',
   mode: 'paged',
   chapters: [
-    { title: '海风邮局', pages: ['ch01/001.webp','ch01/002.webp'] },
+    { title: '海风邮局', pages: [{
+      src:'ch01/001.webp',text:'小满在海岛上送信。\n咦？',
+      translations:{
+        en:{text:'Xiaoman delivers mail on an island.\nHuh?',src:'translations/en/ch01/001.webp'},
+        ja:'小満は島で手紙を配っている。\nあれ？',
+      },
+    },'ch01/002.webp'] },
     { title: '灯塔之夜', pages: ['ch02/001.webp','ch02/002.webp'] },
   ],
 }, null, 2)
@@ -42,11 +50,21 @@ function LinkBuilder({read}: {read: (s: RepoSource) => void}) {
   </div>
 }
 
-export function Guide({add, read}: {add: () => void; read: (s: RepoSource) => void}) {
+export function Guide({add, read, check}: {add: () => void; read: (s: RepoSource) => void; check:()=>void}) {
   const prompt = useRef<HTMLTextAreaElement>(null)
   const expanded = useRef<HTMLDetailsElement>(null)
   const [translate,setTranslate] = useState(false)
-  const selected = translate ? __TRANSLATE_PROMPT__ : __PROMPT__
+  const [languages,setLanguages]=useState('')
+  const [chapters,setChapters]=useState('')
+  const [destination,setDestination]=useState('')
+  let target:RepoSource|undefined
+  try { if (destination.trim()) target=parseRepo(destination) } catch { /* Inline feedback below. */ }
+  const settings=[
+    chapters.trim() && '本次处理范围为 '+chapters.trim()+'。',
+    languages.trim() && '本次翻译需求为 '+languages.trim()+'。',
+    target && '目标公开作品仓库为 '+target.repo+'，使用'+(target.ref==='HEAD'?'默认分支':'分支 '+target.ref)+'，作品放在'+(target.path?'目录 '+target.path:'仓库根目录')+'。推送以我明确授权的范围为准。',
+  ].filter(Boolean).join('\n')
+  const selected = (settings?settings+'\n\n':'')+(translate ? __TRANSLATE_PROMPT__ : __PROMPT__)
   return <main className="shell guide">
     <div className="guide-intro">
       <div>
@@ -55,7 +73,7 @@ export function Guide({add, read}: {add: () => void; read: (s: RepoSource) => vo
         <p>把成稿放进公开的 GitHub 仓库，就能用漫匣生成阅读链接。无需搭建网站。</p>
         <div className="guide-buttons">
           <a href="./kit/manga-template.zip" className="primary" download><Download size={18}/>下载样例包</a>
-          <a href={example} className="link" target="_blank" rel="noreferrer">查看样例仓库<ArrowUpRight size={16}/></a>
+          <button className="link" onClick={check}><ClipboardCheck size={17}/>发布前检查</button>
         </div>
       </div>
       <div className="guide-books" aria-hidden="true">
@@ -73,25 +91,45 @@ export function Guide({add, read}: {add: () => void; read: (s: RepoSource) => vo
             <button className={translate ? 'active':''} aria-pressed={translate} onClick={()=>setTranslate(true)}>翻译漫画</button>
           </div>
           <div>
-            <h3><Sparkles size={18}/>{translate ? '让 AI 帮你翻译' : '让 AI 帮你整理'}</h3>
-            <p>{translate ? '让能读图的 AI 逐页整理对白和译文，也能接入你已有的译图。' : '把提示词发给能读取作品文件的 AI 助手，让它生成并核对清单。'}</p>
+            <h3><Sparkles size={18}/>{translate ? '为已有作品补充翻译' : '让 AI 整理、翻译并检查作品'}</h3>
+            <p>{translate ? '让能读图的 AI 逐页整理对白和译文，也能接入你已有的译图。' : '一份提示词就包含目录格式、逐页翻译、发布检查和阅读链接。'}</p>
           </div>
           <CopyButton text={selected} label={translate ? '复制翻译提示词' : '复制 AI 提示词'} className="ink-button" onFail={() => {
             if (expanded.current) expanded.current.open = true
             prompt.current?.focus(); prompt.current?.select()
           }}/>
+          <details className="custom-prompt">
+            <summary>填写翻译需求与发布目标（可选）<ChevronDown size={16}/></summary>
+            <div>
+              <label className="field">章节范围
+                <input value={chapters} onChange={e=>setChapters(e.target.value)} maxLength={100} placeholder="例如 第 1 至 3 话"/>
+              </label>
+              <label className="field">翻译需求
+                <input value={languages} onChange={e=>setLanguages(e.target.value)} maxLength={160} placeholder="例如 英语、日语，已有英文译图"/>
+              </label>
+              <label className="field">准备发布到哪个公开作品仓库
+                <input value={destination} onChange={e=>setDestination(e.target.value)} maxLength={2300}
+                  autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="用户名/仓库名，或作品目录地址"/>
+              </label>
+            </div>
+            {destination.trim() && !target && <p className="form-error" role="alert">地址无法识别，已从提示词中排除。请检查仓库或文件夹链接。</p>}
+            <p>填写的内容会加入提示词，网页不会提交文件。只填写公开仓库地址，请勿输入令牌。</p>
+          </details>
           <details ref={expanded}>
             <summary>查看完整提示词<ChevronDown size={16}/></summary>
             <textarea aria-label="AI 提示词" readOnly ref={prompt} value={selected}/>
-            <a className="link" href={translate ? './kit/TRANSLATE_PROMPT.txt' : './kit/AI_PROMPT.txt'} download><Download size={15}/>下载文本</a>
+            {settings ? <button className="link" onClick={()=>downloadBlob(new Blob([selected],{type:'text/plain;charset=utf-8'}),
+              translate?'TRANSLATE_PROMPT.txt':'AI_PROMPT.txt')}><Download size={15}/>下载文本</button> :
+              <a className="link" href={translate ? './kit/TRANSLATE_PROMPT.txt' : './kit/AI_PROMPT.txt'} download><Download size={15}/>下载文本</a>}
           </details>
           {translate && <a className="link demo-translation" href="?sample=wind&ch=1&page=1&lang=en"><BookOpen size={16}/>试读中英对照版</a>}
         </section>
         <details className="manual">
           <summary>手动编写清单和目录<ChevronDown size={18}/></summary>
           <p>每部漫画一个目录。封面可以省略，默认使用第一页。图片路径相对于清单，文件名大小写需一致。</p>
-          <pre>{'comic.json\ncover.webp\nch01/\n  001.webp\n  002.webp\nch02/\n  001.webp\n  002.webp'}</pre>
+          <pre>{'comic.json\ncover.webp\nch01/\n  001.webp\n  002.webp\nch02/\n  001.webp\n  002.webp\ntranslations/en/ch01/\n  001.webp'}</pre>
           <pre>{manifest}</pre>
+          <p>有文字翻译时填入 <code>translations</code>。只有译文可以直接写字符串，已有排好字的译图再填对应的 <code>src</code>。未翻译的页继续使用原图路径。</p>
           <p>支持 JPG、PNG、WebP、AVIF 和 GIF。日漫可将 <code>direction</code> 设为 <code>rtl</code>，条漫可将 <code>mode</code> 设为 <code>scroll</code>。</p>
           <div className="guide-buttons">
             <CopyButton text={manifest} label="复制示例清单" className="secondary"/>
@@ -103,10 +141,15 @@ export function Guide({add, read}: {add: () => void; read: (s: RepoSource) => vo
     <article className="guide-step">
       <div className="step-num">02</div>
       <div>
-        <h2>在本地试读，再发布成稿</h2>
+        <h2>检查文件，再发布成稿</h2>
+        <p>检查工具会列出缺失的原图、译图与翻译页。发现问题时可以复制修复提示词，交给 AI 逐项处理。</p>
         <p>在「打开仓库」中选择「本地文件夹」，检查顺序和缺页。然后打开「阅读设置 → 导出发布包」，填写书名、选择要发布的章节。浏览器会在本地打包清单、封面和选中的漫画页。</p>
         <p>检查后，将准备公开的文件推送到 GitHub 公开仓库。私有仓库里的草稿和创作记录请另行保留。</p>
-        <button className="secondary" onClick={add}><FolderOpen size={17}/>打开本地文件夹</button>
+        <div className="guide-buttons">
+          <button className="primary" onClick={check}><ClipboardCheck size={17}/>检查漫画</button>
+          <button className="secondary" onClick={add}><FolderOpen size={17}/>打开本地文件夹</button>
+          <a href={example} className="link" target="_blank" rel="noreferrer">查看样例仓库<ArrowUpRight size={16}/></a>
+        </div>
       </div>
     </article>
     <article className="guide-step">

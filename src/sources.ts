@@ -113,7 +113,7 @@ function json(text: string) {
   try { return JSON.parse(text.replace(/^\uFEFF/, '')) as unknown }
   catch { throw new Error('comic.json 格式有误，请检查双引号、逗号和括号。') }
 }
-async function request(url: string, signal: AbortSignal, optional = false, maxSize = MAX_MANIFEST) {
+export async function requestText(url: string, signal: AbortSignal, optional = false, maxSize = MAX_MANIFEST) {
   let response: Response
   try {
     response = await fetch(url, {
@@ -148,7 +148,11 @@ async function request(url: string, signal: AbortSignal, optional = false, maxSi
     }
     text += decoder.decode(chunk.value, { stream: true })
   }
-  return json(text + decoder.decode())
+  return text + decoder.decode()
+}
+async function request(url: string, signal: AbortSignal, optional = false, maxSize = MAX_MANIFEST) {
+  const text = await requestText(url,signal,optional,maxSize)
+  return text === null ? null : json(text)
 }
 const innerFiles = (paths: string[], dir: string) => dir ?
   paths.filter(p => p.startsWith(dir + '/')).map(p => p.slice(dir.length + 1)) : paths
@@ -156,16 +160,24 @@ function nested(paths: string[]) {
   return paths.filter(p => p.endsWith('/comic.json') && !p.split('/').some(dir =>
     dir.startsWith('.') || dir === 'node_modules' || dir === '__MACOSX')).map(p => p.slice(0, -11))
 }
-export async function loadRepo(s: RepoSource, signal: AbortSignal): Promise<Book> {
-  const manifest = await request(rawUrl(s, 'comic.json'), signal, true)
-  if (manifest !== null) return resolveRemote(s, manifest)
+export async function listRepository(s: RepoSource, signal: AbortSignal) {
   const tree = await request(`https://api.github.com/repos/${s.repo}/git/trees/${encodeURIComponent(s.ref)}?recursive=1`, signal, false, 28 * 1024 * 1024)
   if (!isObject(tree) || !Array.isArray(tree.tree) || tree.truncated) {
     throw new Error('仓库目录不完整，请在作品目录提供 comic.json，或直接粘贴清单的链接。')
   }
-  const files = innerFiles(tree.tree.filter(f => f.type === 'blob' && f.mode !== '120000')
-    .map(f => f.path as string), s.path)
-  if (!files.length) throw new Error('该目录为空或不存在，请检查路径的大小写和分支。')
+  const prefix = s.path ? s.path + '/' : ''
+  const index = new Map<string,{size?:number;sha?:string}>()
+  for (const f of tree.tree) {
+    if (f.type !== 'blob' || f.mode === '120000' || typeof f.path !== 'string' || !f.path.startsWith(prefix)) continue
+    index.set(f.path.slice(prefix.length),{size:f.size,sha:f.sha})
+  }
+  if (!index.size) throw new Error('该目录为空或不存在，请检查路径的大小写和分支。')
+  return index
+}
+export async function loadRepo(s: RepoSource, signal: AbortSignal): Promise<Book> {
+  const manifest = await request(rawUrl(s, 'comic.json'), signal, true)
+  if (manifest !== null) return resolveRemote(s, manifest)
+  const files = [...(await listRepository(s,signal)).keys()]
   const choices = nested(files)
   if (choices.length > 1) throw new PickDirectory(choices)
   if (choices.length === 1) {
@@ -186,13 +198,17 @@ async function readFile(file: File) {
   if (file.size > MAX_MANIFEST) throw new Error('清单超过 4 MB，请拆分成多部作品。')
   return json(await file.text())
 }
-export async function loadLocal(files: File[], dir = ''): Promise<Book> {
-  const root = files[0]?.webkitRelativePath?.split('/')[0] || '本地漫画'
+export function localIndex(files: File[]) {
   const all = new Map<string, File>()
   for (const file of files) {
     const path = file.webkitRelativePath?.split('/').slice(1).join('/') || file.name
     if (path && !path.split('/').some(p => p.startsWith('.') || p === '__MACOSX')) all.set(path, file)
   }
+  return all
+}
+export async function loadLocal(files: File[], dir = ''): Promise<Book> {
+  const root = files[0]?.webkitRelativePath?.split('/')[0] || '本地漫画'
+  const all = localIndex(files)
   if (!dir && !all.has('comic.json')) {
     const choices = nested([...all.keys()])
     if (choices.length > 1) throw new PickDirectory(choices)

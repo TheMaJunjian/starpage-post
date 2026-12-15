@@ -1,0 +1,301 @@
+import { useEffect, useRef, useState } from 'react'
+import {
+  ArrowLeft, ArrowUpRight, BookOpen, Check, ChevronDown, CircleAlert, CircleCheck, ClipboardCheck, CodeXml,
+  Download, FileJson, FolderOpen, Languages, RotateCcw, ShieldCheck, Sparkles, Terminal, TriangleAlert,
+} from 'lucide-react'
+import { inspectComic, locationOf, requiredLanguages, type Coverage, type Report, type Scope } from './checks.ts'
+import {
+  checkTarget, commandFor, folderTarget, repairRequest, repositoryTarget, roots, sourceFor, type Target,
+} from './checkInputs.ts'
+import { example, loadLocal, parseRepo, PROJECT_URL, readerLink } from './sources.ts'
+import { message, serialize, type Book } from './model.ts'
+import { download, samples } from './library.ts'
+import { languageName } from './editions.ts'
+import { CopyButton, GitHub, Spinner } from './ui.tsx'
+import './check.css'
+
+const choices = [
+  {kind:'local',name:'本地文件夹',Icon:FolderOpen},
+  {kind:'repository',name:'公开仓库',Icon:GitHub},
+  {kind:'manifest',name:'粘贴清单',Icon:FileJson},
+] as const
+const checks = {
+  local:'文件只在当前浏览器内读取，不会上传。检查结束后可预览漫画。',
+  repository:'核对公开仓库的清单、文件名和文件大小。不会下载图片，图片能否解码请在本地检查。',
+  manifest:'仅核对 JSON 格式、页序与翻译声明。请再选择作品目录确认图片文件。',
+}
+const policyNames: Record<Coverage,string> = {any:'译文或译图',text:'必须有译文',images:'必须有译图'}
+function ReportView({report,scopeNote,preview,previewing,url}:{
+  report:Report;scopeNote:string;preview?:()=>void;previewing:boolean;url?:string
+}) {
+  const s=report.summary
+  const [limit,setLimit]=useState(12)
+  const [showPrompt,setShowPrompt]=useState(false)
+  const prompt=useRef<HTMLTextAreaElement>(null)
+  const [filter,setFilter]=useState('all')
+  const issues=report.issues.filter(item=>filter==='all'||item.severity===filter)
+  const success=report.ok && !s.warnings
+  const repair=report.issues.length?repairRequest(report):''
+  const title=!report.ok?'检查未通过':s.warnings?'检查通过，有提醒':report.scope==='manifest'?'清单格式通过':'检查通过'
+  const Icon=success?CircleCheck:report.ok?TriangleAlert:CircleAlert
+  const tone=success?'good':report.ok?'notice':'bad'
+  return <section aria-label="检查报告" className={'check-result check-panel '+tone}>
+    <div className="result-head">
+      <div>
+        <h2 aria-live="polite"><Icon size={24}/>{title}</h2>
+        <p>{s.errors} 个错误　{s.warnings} 个提醒{report.strict && '　严格模式'}</p>
+      </div>
+      <div className="result-actions">
+        <button className="secondary" onClick={()=>download(JSON.stringify(report,null,2)+'\n','comic-report.json')}>
+          <Download size={16}/>下载 JSON 报告</button>
+        {repair && <CopyButton className="ink-button" label="复制 AI 修复提示词" text={repair} onFail={()=>{
+          setShowPrompt(true); requestAnimationFrame(()=>prompt.current?.select())
+        }}/>}
+        {!s.errors && preview && <button className="primary" disabled={previewing} onClick={preview}>
+          {previewing?<Spinner/>:<BookOpen size={17}/>}预览漫画</button>}
+        {!s.errors && url && <a className="primary" href={url}><BookOpen size={17}/>打开漫画</a>}
+      </div>
+    </div>
+    {showPrompt && <textarea className="review-text" aria-label="AI 修复提示词" ref={prompt} readOnly value={repair}/>}
+    <p className="result-note">{s.pages?scopeNote:'请先修复清单，再核对素材和翻译。'}</p>
+    {s.title && <div className="result-book">
+      <h3>{s.title}</h3>
+      <p>{s.chapters} 话 · {s.pages} 页 · {s.transcripts} 页原文 · {s.images} 张引用图片
+        {report.scope!=='manifest' && ' · 找到 '+s.checkedFiles+' 张'}</p>
+    </div>}
+    {report.languages.length>0 && <div className="coverage">
+      <h3><Languages size={18}/>翻译覆盖情况</h3>
+      {report.languages.map(l=><div className="language-stat" key={l.code}>
+        <div><strong>{languageName(l.code)} <small>{l.code}</small></strong>
+          <span>{l.covered} / {s.pages} 页 {l.missing ? '· 缺 '+l.missing+' 页' : <Check size={15}/>}</span>
+        </div>
+        <progress value={l.covered} max={s.pages||1} aria-label={l.code+' 翻译覆盖率'}/>
+        <p>译文 {l.textPages} 页 · 译图 {l.imagePages} 页</p>
+      </div>)}
+      <p className="result-note">按清单统计。每页有译文或译图即算覆盖，翻译内容和排字仍需人工校对。</p>
+    </div>}
+    {report.issues.length>0 && <div className="findings">
+      <div className="findings-head"><h3>检查明细</h3>
+        <select aria-label="筛选问题" value={filter} onChange={e=>{setLimit(12);setFilter(e.target.value)}}>
+          <option value="all">全部问题</option><option value="error">错误</option><option value="warning">提醒</option>
+        </select>
+      </div>
+      <ol>{issues.slice(0,limit).map((item,i)=><li key={i}>
+        <div className="finding-title"><span className={'level '+item.severity}>{item.severity==='error'?'错误':'提醒'}</span>
+          <strong>{locationOf(item)||item.field||'作品'}</strong>
+        </div>
+        {item.path && <code>{item.path}</code>}
+        <p>{item.message}</p>
+        {item.suggestion && <p>建议使用 <code>{item.suggestion}</code></p>}
+        {item.positions && <p className="finding-meta">
+          {item.positions.slice(0,8).map(locationOf).join('，')}{(item.missing??0)>8 && ' 等'}
+        </p>}
+        <p className="finding-meta">{locationOf(item) && item.field ? item.field+' · ':''}{item.code}</p>
+      </li>)}</ol>
+      {!issues.length && <p className="result-note">没有符合条件的问题。</p>}
+      {issues.length>limit && <button className="link" onClick={()=>setLimit(n=>n+30)}>查看更多问题<ChevronDown size={16}/></button>}
+      {!!report.omitted && <p className="result-note">还有 {report.omitted} 项未列出，修复后请再次检查。</p>}
+      <p className="result-note">修复提示词含前 50 项问题和相关文件名，不含图片或对白。发给 AI 前请确认可以分享。</p>
+    </div>}
+    {url && !s.errors && <div className="checked-link">
+      <label className="field">读者链接<input readOnly value={url} onFocus={e=>e.currentTarget.select()}/></label>
+      <CopyButton text={url} className="secondary"/>
+    </div>}
+  </section>
+}
+
+type Props = {guide:()=>void; open:(book:Book)=>void}
+export default function CheckPage({guide,open}:Props) {
+  const [mode,setMode]=useState<Scope>('local')
+  const [target,setTarget]=useState<Target>()
+  const [dir,setDir]=useState('')
+  const [address,setAddress]=useState('')
+  const [text,setText]=useState('')
+  const [languages,setLanguages]=useState('')
+  const [policy,setPolicy]=useState<Coverage>('any')
+  const [strict,setStrict]=useState(false)
+  const [decode,setDecode]=useState(true)
+  const [error,setError]=useState('')
+  const [report,setReport]=useState<Report>()
+  const [busy,setBusy]=useState('')
+  const [previewing,setPreviewing]=useState(false)
+  const [progress,setProgress]=useState<number>()
+  const picker=useRef<HTMLInputElement>(null)
+  const task=useRef<AbortController|null>(null)
+  const results=useRef<HTMLDivElement>(null)
+  useEffect(()=>()=>task.current?.abort(),[])
+  useEffect(()=>{
+    if (report && results.current) {
+      results.current.focus({preventScroll:true})
+      results.current.scrollIntoView({block:'start',behavior:'instant'})
+    }
+  },[report])
+  function reset() {
+    task.current?.abort()
+    setError('');setReport(undefined);setBusy('');setProgress(undefined);setPreviewing(false)
+  }
+  function tab(next:Scope) {
+    if (next===mode) return
+    reset();setTarget(undefined);setDir('');setMode(next)
+  }
+  const dirs=target?roots(target):[]
+  async function run(folder?:Target) {
+    reset()
+    const job=new AbortController()
+    task.current=job
+    const signal=job.signal
+    setBusy('正在检查清单…')
+    try {
+      const settings={strict,required:requiredLanguages(languages,policy)}
+      if (mode==='manifest') {
+        setReport(inspectComic({...settings,scope:'manifest',text}).report)
+        return
+      }
+      let source=folder||target
+      if (mode==='repository') {
+        setBusy('正在读取仓库目录…')
+        source=await repositoryTarget(parseRepo(address),signal)
+      }
+      if (!source || signal.aborted) return
+      setTarget(source)
+      const options=roots(source)
+      let current=folder?'':dir
+      if (options.length===1) current=options[0]
+      else if (!options.length) current=''
+      else if (folder || !target || !options.includes(current)) {
+        setDir(options[0])
+        return
+      }
+      setDir(current)
+      const report=await checkTarget(source,current,{...settings,signal,decode,progress:(done,total)=>{
+        if (signal.aborted) return
+        setProgress(done/Math.max(1,total))
+        setBusy('正在检查图片 '+done+' / '+total)
+      }})
+      if (!signal.aborted) setReport(report)
+    } catch(e) {
+      if (!signal.aborted) setError(message(e))
+    } finally {
+      if (!signal.aborted) {setBusy(''); setProgress(undefined)}
+    }
+  }
+  async function preview(infer=false) {
+    if (target?.kind!=='local') return
+    const job=new AbortController()
+    task.current=job
+    setPreviewing(true);setError('')
+    try {
+      const book=await loadLocal(target.files,dir)
+      if (job.signal.aborted) book.release?.()
+      else if (infer) {download(serialize(book.comic));book.release?.()}
+      else open(book)
+    } catch(e) {if(!job.signal.aborted) setError(message(e))}
+    finally {if(!job.signal.aborted) setPreviewing(false)}
+  }
+  const note=mode==='manifest'?'只检查了清单内容，尚未核实图片文件。':mode==='repository'?
+    '依据 GitHub 文件树检查路径和文件大小，未解码图片。':
+    '在本地核对清单、路径、文件大小和图片文件头。'+(decode?'同时尝试逐张解码。':'未解码图片。')
+  const missing=report?.issues.some(item=>item.code==='missing_manifest')
+  let command=''
+  try {
+    command=commandFor({required:requiredLanguages(languages,policy),strict})
+  } catch { /* The form displays language errors on submission. Never interpolate unvalidated flags. */ }
+  return <main className="shell checker">
+    <button className="link check-back" onClick={guide}><ArrowLeft size={16}/>创作指南</button>
+    <div className="check-title">
+      <div><h1>发布前检查</h1><p>核对漫画清单、图片路径和各语言的翻译进度。</p></div>
+      <a className="secondary" href="./kit/check-comic.mjs" download><Download size={17}/>下载命令行工具</a>
+    </div>
+    <section className="check-panel check-form" aria-label="选择检查内容">
+      <div className="segments check-tabs">
+        {choices.map(({kind,name,Icon})=><button key={kind} className={kind===mode?'active':''} aria-pressed={kind===mode}
+          onClick={()=>tab(kind)}><Icon size={17}/>{name}</button>)}
+      </div>
+      {mode==='local' && <>
+        <input type="file" hidden multiple ref={el=>{picker.current=el;el?.setAttribute('webkitdirectory','')}}
+          onChange={e=>{
+            const files=Array.from(e.currentTarget.files||[])
+            e.currentTarget.value=''
+            if (!files.length) return
+            const fresh=folderTarget(files)
+            setTarget(fresh);setDir('');void run(fresh)
+          }}/>
+        <div className="local-check">
+          <div className="check-symbol" aria-hidden="true"><FolderOpen size={44} strokeWidth={1.5}/><CircleCheck size={21}/></div>
+          <div><h2>{target?.title||'选择漫画作品目录'}</h2>
+            <p>{target?'修改文件后，请重新选择文件夹。':'选择包含 comic.json 和漫画图片的文件夹。'}</p></div>
+          <button className={target?'secondary':'primary'} disabled={!!busy} onClick={()=>picker.current?.click()}>
+            {target?'重新选择':'选择文件夹'}</button>
+        </div>
+      </>}
+      {mode==='repository' && <div className="field">
+        <span><label htmlFor="check-url">GitHub 公开仓库或作品目录</label><button className="link" type="button"
+          onClick={()=>{reset();setAddress(example);setTarget(undefined);setDir('')}}>填入示例</button></span>
+        <input id="check-url" value={address} autoCapitalize="none" autoComplete="off" spellCheck={false}
+          placeholder="用户名/仓库名，或粘贴 GitHub 文件夹链接" maxLength={2300}
+          onChange={e=>{reset();setAddress(e.target.value);setTarget(undefined);setDir('')}}
+          onKeyDown={e=>{if(e.key==='Enter' && address.trim() && !busy)void run()}}/>
+      </div>}
+      {mode==='manifest' && <div className="field">
+        <span><label htmlFor="check-json">comic.json 清单内容</label><button type="button" className="link" onClick={()=>{reset();setText(serialize(samples[0].comic))}}>填入翻译示例</button></span>
+        <textarea className="review-text" id="check-json" value={text} spellCheck={false}
+          placeholder='{"title":"我的漫画","chapters":[{"pages":["ch01/001.webp"]}]}'
+          onChange={e=>{reset();setText(e.target.value)}}/>
+      </div>}
+      <div className="check-note"><ShieldCheck size={16}/><span>{checks[mode]}</span></div>
+      {dirs.length>1 && <label className="field check-dirs">
+        发现 {dirs.length} 部作品，请选择要检查的目录
+        <select value={dir} onChange={e=>{reset();setDir(e.target.value)}}>
+          {dirs.map(item=><option key={item} value={item}>{item||'仓库根目录'}</option>)}
+        </select>
+      </label>}
+      {dirs.length===1 && dir && <p className="check-path">作品目录　{dir}</p>}
+      <details className="check-settings">
+        <summary><span><Languages size={17}/>翻译要求与检查选项</span><ChevronDown size={16}/></summary>
+        <div className="check-fields">
+          <label className="field">要求完整的语言（可选）
+            <input placeholder="例如 en, ja, zh-Hant" autoCapitalize="none" spellCheck={false} maxLength={180}
+            value={languages} onChange={e=>{reset();setLanguages(e.target.value)}}/>
+          </label>
+          <label className="field">每页需要提供
+            <select value={policy} onChange={e=>{reset();setPolicy(e.target.value as Coverage)}}>
+              {Object.entries(policyNames).map(([value,name])=><option key={value} value={value}>{name}</option>)}
+            </select>
+          </label>
+        </div>
+        <p>留空时允许分批翻译，会列出已声明语言的缺页。指定语言后，缺页将计为错误。</p>
+        {mode==='local' && <label><input type="checkbox" checked={decode} onChange={e=>{reset();setDecode(e.target.checked)}}/>
+          在本机逐张解码，检查损坏图片</label>}
+        <label><input type="checkbox" checked={strict} onChange={e=>{reset();setStrict(e.target.checked)}}/>
+          严格模式（有提醒也不通过）</label>
+      </details>
+      {error && <div className="form-error" role="alert">{error}</div>}
+      {busy ? <div className="check-busy"><span role="status"><Spinner/>{busy}</span>
+        {progress!==undefined && <progress value={progress} max={1} aria-label="检查进度"/>}
+        <button className="link" onClick={reset}>取消检查</button></div> :
+        (mode!=='local'||target) && <div className="check-submit">
+          <button className="primary" disabled={mode==='repository'?!address.trim():mode==='manifest'?!text.trim():false}
+            onClick={()=>void run()}>{report?<RotateCcw size={17}/>:<ClipboardCheck size={17}/>}{report?'重新检查':'开始检查'}</button>
+        </div>}
+    </section>
+    <div ref={results} tabIndex={-1} className="report-slot">
+      {report && <ReportView report={report} scopeNote={note} previewing={previewing}
+        preview={target?.kind==='local'?()=>void preview():undefined}
+        url={target?.kind==='repository'?readerLink(sourceFor(target,dir)):undefined}/>}
+      {missing && target?.kind==='local' && <div className="infer-note">
+        <button className="secondary" disabled={previewing} onClick={()=>void preview(true)}><Sparkles size={16}/>生成参考清单</button>
+        <p>按现有图片顺序生成，保存为 comic.json 后再检查。翻译信息需要补充。</p>
+      </div>}
+    </div>
+    <section className="cli-help">
+      <h2><Terminal size={19}/>让 AI 在作品目录检查</h2>
+      <p>在作品目录运行下载的单文件脚本。命令会跟随上方翻译要求和严格模式更新。脚本只读本地文件，不联网。</p>
+      {command?<pre><code>{command}</code></pre>:<p className="form-error">请检查语言代码再生成命令。</p>}
+      <div>{command && <CopyButton text={command} className="link" label="复制命令"/>}
+        <a className="link" href="./kit/check-comic.mjs" download><CodeXml size={16}/>下载脚本</a>
+        <a className="link" href={PROJECT_URL+'/blob/main/docs/check.md'} target="_blank" rel="noreferrer">使用说明<ArrowUpRight size={15}/></a>
+        <button className="link" onClick={guide}>获取 AI 提示词<ArrowUpRight size={15}/></button>
+      </div>
+    </section>
+  </main>
+}
