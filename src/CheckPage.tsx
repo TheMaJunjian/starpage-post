@@ -62,6 +62,7 @@ function ReportView({report,scopeNote,preview,previewing,url}:{
       <h3>{s.title}</h3>
       <p>{s.chapters} 话 · {s.pages} 页 · {s.transcripts} 页原文 · {s.images} 张引用图片
         {report.scope!=='manifest' && ' · 找到 '+s.checkedFiles+' 张'}</p>
+        {report.supportProviders && <p>支持作者 · {report.supportProviders.join('、')}。仅检查地址格式，发布前请打开主页核对收款人。</p>}
     </div>}
     {report.languages.length>0 && <div className="coverage">
       <h3><Languages size={18}/>翻译覆盖情况</h3>

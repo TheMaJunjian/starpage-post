@@ -20,6 +20,10 @@ node tools/check-comic.mjs . --json --require-lang en,ja --require-images en
 4. 在本地再试读一次，确保每一话都能打开。按 T 可以检查每页的译文和译图。需要 AI 协助时，可复制[整理提示词](https://themajunjian.github.io/manga-shelf/kit/AI_PROMPT.txt)或[翻译提示词](https://themajunjian.github.io/manga-shelf/kit/TRANSLATE_PROMPT.txt)。
 5. 重新检查后只上传清单、封面和实际引用的图片。`tools/` 下有完整发布提示词、补充翻译提示词、JSON Schema、命令行脚本及校验值，留在本机即可。用漫匣打开公开仓库，点阅读器里的分享按钮，即可取得阅读链接。
 
+## 支持作者（可选）
+
+想让读者自愿打赏，可在[创作指南](https://themajunjian.github.io/manga-shelf/?view=guide#support)填写自己的爱发电或 Ko-fi 主页，把生成的 `support` 字段加入清单顶层。仅替换为创作者确认过的公开主页。请核对实际收款人和费用。样例没有绑定收款账户。
+
 ## 从私有创作库挑选成稿
 
 保留原库的私有权限。私有库中完整的作品、提示词和提交历史都留在原处。公开版本放在另一个独立仓库，所有人都能查看公开库的文件。

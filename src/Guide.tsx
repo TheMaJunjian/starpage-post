@@ -1,5 +1,7 @@
-import { useRef, useState } from 'react'
-import { ArrowUpRight, BookOpen, ChevronDown, ClipboardCheck, Download, FolderOpen, Globe2, Link2, LockKeyhole, Sparkles } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { ArrowUpRight, BookOpen, ChevronDown, ClipboardCheck, Download, FolderOpen, Globe2, Heart, Link2, LockKeyhole, Sparkles } from 'lucide-react'
+import { SupportFields } from './SupportPanel.tsx'
+import { supportFromFields, type SupportLinks } from './support.ts'
 import { example, parseRepo, PROJECT_URL, readerLink } from './sources.ts'
 import { CopyButton } from './ui.tsx'
 import { downloadBlob } from './library.ts'
@@ -58,12 +60,29 @@ export function Guide({add, read, check}: {add: () => void; read: (s: RepoSource
   const [chapters,setChapters]=useState('')
   const [release,setRelease]=useState('')
   const [destination,setDestination]=useState('')
+  const [profiles,setProfiles]=useState<SupportLinks>({})
+  const {links,problem}=supportFromFields(profiles)
+  const fragment=links?'"support": '+JSON.stringify(links,null,2):''
+  const snippet=useRef<HTMLTextAreaElement>(null)
+  const supportBox=useRef<HTMLDetailsElement>(null)
+  useEffect(()=>{
+    const reveal=()=>{
+      if (location.hash==='#support' && supportBox.current) {
+        supportBox.current.open=true
+        supportBox.current.scrollIntoView({block:'start'})
+      }
+    }
+    reveal()
+    window.addEventListener('hashchange',reveal)
+    return ()=>window.removeEventListener('hashchange',reveal)
+  },[])
   let target:RepoSource|undefined
   try { if (destination.trim()) target=parseRepo(destination) } catch { /* Inline feedback below. */ }
   const settings=[
     chapters.trim() && '本次处理范围为 '+chapters.trim()+'。',
     languages.trim() && '本次翻译需求为 '+languages.trim()+'。',
     release.trim() && '允许公开的内容仅限于 '+release.trim()+'。处理范围内其余内容只保留在本地。此范围不代表推送授权。',
+    links && '请在公开版清单顶层按我填写的地址配置作者赞助主页。发布前列出目标主页供我核对。仅使用这一组地址 '+JSON.stringify({support:links})+'。',
     target && '目标公开作品仓库为 '+target.repo+'，使用'+(target.ref==='HEAD'?'默认分支':'分支 '+target.ref)+'，作品放在'+(target.path?'目录 '+target.path:'仓库根目录')+'。推送以我明确授权的范围为准。',
   ].filter(Boolean).join('\n')
   const selected = (settings?settings+'\n\n':'')+(translate ? __TRANSLATE_PROMPT__ : __PROMPT__)
@@ -76,6 +95,7 @@ export function Guide({add, read, check}: {add: () => void; read: (s: RepoSource
         <div className="guide-buttons">
           <a href="./kit/manga-template.zip" className="primary" download><Download size={18}/>下载样例包</a>
           <button className="link" onClick={check}><ClipboardCheck size={17}/>发布前检查</button>
+          <a className="link" href="#support" onClick={()=>{if(supportBox.current) supportBox.current.open=true}}><Heart size={17}/>接收打赏</a>
         </div>
       </div>
       <div className="guide-books" aria-hidden="true">
@@ -129,6 +149,24 @@ export function Guide({add, read, check}: {add: () => void; read: (s: RepoSource
           </details>
           {translate && <a className="link demo-translation" href="?sample=wind&ch=1&page=1&lang=en"><BookOpen size={16}/>试读中英对照版</a>}
         </section>
+        <details className="guide-support" id="support" ref={supportBox}>
+          <summary><Heart size={17}/>让读者支持作者（可选）<ChevronDown size={16}/></summary>
+          <p>先在爱发电或 Ko-fi 建立并确认自己的赞助主页。读者可在作品详情、章节目录和读完后点「支持作者」，自行前往该平台。漫匣不经手资金、不抽成，费用与结算以相应平台为准。</p>
+          <SupportFields fields={profiles} change={setProfiles}/>
+          {links && <>
+            <p>以下字段已加入上方 AI 提示词。手动编辑时，把它加到 <code>comic.json</code> 顶层的 <code>title</code> 旁，字段间用英文逗号分隔。</p>
+            <textarea ref={snippet} aria-label="作者赞助字段" readOnly value={fragment} spellCheck={false}/>
+            <div className="guide-buttons">
+              <CopyButton text={fragment} label="复制赞助字段" className="secondary" onFail={()=>snippet.current?.select()}/>
+              <CopyButton text={selected} label="复制含主页的提示词" className="ink-button" onFail={()=>{
+                if (expanded.current) expanded.current.open=true
+                prompt.current?.focus();prompt.current?.select()
+              }}/>
+            </div>
+          </>}
+          {problem && <p>当前赞助地址未加入提示词。请先修正地址。</p>}
+          <p>也可以直接在「阅读设置 → 导出发布包」填写。请在发布前核对收款人，并如实说明作品使用 AI 的情况。<a className="link" href={PROJECT_URL+'/blob/main/docs/support.md'} target="_blank" rel="noreferrer">收款与费用说明<ArrowUpRight size={14}/></a></p>
+        </details>
         <details className="manual">
           <summary>手动编写清单和目录<ChevronDown size={18}/></summary>
           <p>每部漫画一个目录。封面可以省略，默认使用第一页。图片路径相对于清单，文件名大小写需一致。</p>

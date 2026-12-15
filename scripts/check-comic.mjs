@@ -116,6 +116,7 @@ export function run(args) {
     else if (options.infer && report.ok) process.stdout.write(serialize(comic))
     else {
       console.log(`${report.ok?'✓ 通过':'✗ 未通过'}  ${s.title||'comic.json'} · ${s.chapters} 话 · ${s.pages} 页 · ${s.checkedFiles} 个文件`)
+      if (report.supportProviders) console.log('  支持作者 · '+report.supportProviders.join('、')+' · 只检查地址格式，请自行核对收款人。')
       for (const l of report.languages) console.log(`  ${l.code}  翻译 ${l.covered}/${s.pages} 页 · 译文 ${l.textPages} · 译图 ${l.imagePages}`)
       for (const issue of report.issues) {
         console.error('['+(issue.severity==='error'?'错误':'提醒')+']',issue.code,explain(issue))

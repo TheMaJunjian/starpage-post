@@ -11,6 +11,7 @@ import { chapterLabel, download, type Preferences } from './library.ts'
 import { readerLink, sourcePage } from './sources.ts'
 import { IconButton, Modal, Share, Spinner } from './ui.tsx'
 import { PublishDialog } from './PublishDialog.tsx'
+import { SupportPanel } from './SupportPanel.tsx'
 
 type ReaderProps = {
   book: Book
@@ -397,6 +398,7 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
           <span>{chapterLabel(item.title,i)}</span><small>{item.pages.length} 页</small>{i === c ? <Check size={16}/> : <ChevronRight size={16}/>}
         </button>)}
       </div>
+      <SupportPanel book={book}/>
     </Modal>}
     {panel === 'settings' && <Modal title="阅读设置" close={close} variant="reader-panel">
       <div className="settings">
@@ -443,6 +445,7 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
       first={readerLink(book.source,{chapter:0,page:0},location.href, edition)}/>}
     {panel === 'finish' && <Modal title="已读至最后一页" close={close} variant="reader-panel">
       <p>《{book.comic.title}》共 {book.comic.chapters.length} 话。</p>
+      <SupportPanel book={book}/>
       <div className="modal-actions">
         <button className="secondary" onClick={() => jump({chapter:0,page:0})}><BookOpen size={17}/>再读一次</button>
         <button className="primary" onClick={leave}>返回书架<ArrowRight size={17}/></button>

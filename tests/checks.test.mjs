@@ -119,6 +119,9 @@ test('the prompt examples parse with the reader and point to real files in the e
   const p=JSON.parse(translation.match(/^\{\r?\n[\s\S]*?^\}/m)[0])
   assert.equal(check(basic([p])).ok,true)
   for(const prompt of [text,translation]) {
+    assert.match(prompt,/support/)
+    assert.match(prompt,/afdian/)
+    assert.match(prompt,/kofi/)
     assert.match(prompt,/--release/)
     assert.match(prompt,/私有创作库/)
     assert.match(prompt,/--require-lang en,ja/)

@@ -5,6 +5,7 @@ import { availableLanguages, resolveEdition } from './editions.ts'
 import { chapterLabel, chaptersLabel, loadPreferences, loadShelf, sampleByKey, saveShelf, writeSaved } from './library.ts'
 import { loadRepo, PickDirectory, readerLink, sourceFromQuery, sourcePage } from './sources.ts'
 import { Footer, Header, Shelf, type View } from './Shelf.tsx'
+import { SupportPanel } from './SupportPanel.tsx'
 import { ImportDialog } from './ImportDialog.tsx'
 import { Guide } from './Guide.tsx'
 import { Reader } from './Reader.tsx'
@@ -187,7 +188,9 @@ export function App() {
           setHomeReady(true)
           setReading(undefined)
           setView(viewName(q))
-          requestAnimationFrame(() => window.scrollTo(0, shelfTop.current))
+          if (viewName(q)!=='guide' || location.hash!=='#support') {
+            requestAnimationFrame(() => window.scrollTo(0, shelfTop.current))
+          }
         }
       } catch (e) {
         history.replaceState(null, '', homeLink('shelf'))
@@ -251,7 +254,7 @@ export function App() {
         <button className="primary" onClick={() => remove(dialog.entry)}>移除作品</button>
       </div>
     </Modal>}
-    {details && <Modal title="作品详情" close={dismiss} variant="info-dialog">
+    {details && <Modal key={details.key} title="作品详情" close={dismiss} variant="info-dialog">
       <div className="info-main">
         <div className="info-cover"><Cover url={details.image(details.comic.cover)} title={details.comic.title}/></div>
         <div>
@@ -276,6 +279,7 @@ export function App() {
         {languages.map(l => <button key={l.code} lang={l.code} dir="auto"
           onClick={() => enter(details, undefined, false, l.code)}>{l.name}</button>)}
       </div>}
+      <SupportPanel book={details}/>
       <h4>章节目录</h4>
       <div className="chapter-list">
         {details.comic.chapters.map((ch,i) => <button key={i} onClick={() => enter(details,{chapter:i,page:0})}>

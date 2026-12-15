@@ -87,7 +87,10 @@ node tools/check-comic.mjs . --infer
 | `invalid_image` / `lfs_pointer` / `decode_failure` | 重新导出可直接打开的图片，或转换为浏览器支持的格式 |
 | `duplicate_page` / `same_art` | 核对重复页、译图和原图是否引用了相同文件 |
 | `extra_files` / `extra_fields` | 另建发布副本，仅包含获准公开的清单字段和引用图片 |
+| `invalid_support` | 请作者核对 `support.afdian` 和 `support.kofi`，只填受支持的公开主页。不要自动替换收款人。地址不合规时，阅读器隐藏整组入口，检查器报告错误 |
 | `translation_gap` / `missing_text` / `missing_art` | 按语言和 `positions` 核对缺页。`missing` 给出缺页总数，每项最多列前 100 个位置 |
 | `missing_original_language` / `unknown_translation_field` | 核对顶层 `language` 和每页的 `translations` |
+
+有合法赞助主页时，JSON 报告的 `supportProviders` 会列出平台名。检查器不访问赞助平台，不核实身份、账户状态或资金到账情况。发布前请在预览中手工核对每个目标主页。
 
 报告最多列出 2000 项问题，`omitted` 记录其余数量。修复后请重新检查。不要为了通过检查而删页、删掉已有语言或编造内容。发布前还需复核待公开文件、图片内嵌元数据和仓库可见性。检查工具本身不会提交或发布作品。

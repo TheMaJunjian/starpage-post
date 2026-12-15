@@ -1,4 +1,5 @@
 import { imagePaths, MAX_MANIFEST, parseManifest, serialize, type Book, type Comic, type Page, type Translation } from './model.ts'
+import { readSupport, type SupportLinks } from './support.ts'
 
 export type TranslationSelection = { text?: boolean; images?: boolean }
 export type ReleaseOptions = {
@@ -10,6 +11,7 @@ export type ReleaseOptions = {
   descriptions?: boolean
   languages?: Record<string,TranslationSelection>
   staticPng?: boolean
+  support?: SupportLinks
 }
 export type Volume = { data:string; images:Map<string,File>; comic:Comic; staticPng:boolean; bytes:number }
 
@@ -39,6 +41,8 @@ export function pageIndices(input: string, count:number): number[] {
 export function prepareVolume(book: Book, selected: boolean[], title: string, author: string, options:ReleaseOptions={}):Volume {
   const { comic, localFile } = book
   if (!localFile || book.source.kind !== 'local') throw new Error('仅能导出已选择的本地文件。')
+  const support=readSupport(options.support)
+  if (support.problem) throw new Error(support.problem.message)
   const images = new Map<string, File>()
   const names = new Map<string, string>()
   const add = (src: string, stem: string) => {
@@ -83,7 +87,7 @@ export function prepareVolume(book: Book, selected: boolean[], title: string, au
     Object.values(p.translations ?? {}).some(t => t.src === comic.cover)))
   const cover = options.cover ? (fromPages ? names.get(comic.cover) : add(comic.cover,'cover')) : undefined
   const output=parseManifest({
-    title,author,chapters,cover,language:comic.language,mode:comic.mode,direction:comic.direction,
+    title,author,chapters,cover,language:comic.language,mode:comic.mode,direction:comic.direction,support:support.links,
     description:options.intro?comic.description:'',tags:options.intro?comic.tags:[],
   })
   const data = serialize(output)

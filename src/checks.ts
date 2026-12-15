@@ -2,6 +2,7 @@ import {
   type Comic, type Page, MAX_CHAPTERS, MAX_MANIFEST, MAX_PAGES,
   isObject, languageCode, message, parseManifest, parsePage,
 } from './model.ts'
+import { providers, readSupport } from './support.ts'
 
 export type Scope = 'local' | 'repository' | 'manifest'
 export type Coverage = 'any' | 'text' | 'images'
@@ -23,6 +24,7 @@ export type Report = {
     checkedFiles: number; duplicates: number; errors: number; warnings: number
   }
   languages: Stats[]; issues: Finding[]; omitted: number
+  supportProviders?: string[]
 }
 export type Problem = {code: string; message: string}
 type Input = CheckOptions & {
@@ -127,7 +129,7 @@ function explainInvalid(data: unknown, reason: unknown, add: Add) {
 function extraFields(data:unknown) {
   const unexpected=(obj:unknown, fields:string[])=>isObject(obj) && Object.keys(obj).some(key=>!fields.includes(key))
   if (!isObject(data) || !Array.isArray(data.chapters)) return true
-  if (unexpected(data,['version','title','author','description','language','tags','cover','direction','mode','chapters'])) return true
+  if (unexpected(data,['version','title','author','description','language','tags','cover','direction','mode','chapters','support'])) return true
   for (const ch of data.chapters) {
     if (unexpected(ch,['title','pages'])) return true
     for (const page of ch.pages) {
@@ -173,6 +175,11 @@ export function inspectComic(input: Input): {report: Report; comic?: Comic} {
   }
   const repeated=repeatedKey(raw)
   if (repeated) return bad({code:'duplicate_key',message:`第 ${repeated} 行有重复的 JSON 字段。请合并同一个对象中重复的字段或语言，以免内容丢失。`})
+  if (isObject(data)) {
+    const {problem,links}=readSupport(data.support)
+    if (problem) bad({code:'invalid_support',message:problem.message},{field:problem.field})
+    if (links) report.supportProviders=providers.filter(p=>links[p.key]).map(p=>p.name)
+  }
   let comic: Comic
   try { comic = parseManifest(data) } catch(e) { explainInvalid(data,e,add); return {report} }
   const book = comic

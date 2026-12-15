@@ -55,6 +55,12 @@ node tools/check-comic.mjs . --json --require-lang en,ja --require-images en
 
 也可以[下载样例包](https://themajunjian.github.io/manga-shelf/kit/manga-template.zip)，解压并替换图片与清单，再用本地文件夹预览。发布时只需清单、封面和实际引用的图片。只要作品仓库公开，无需为它另开 GitHub Pages，也不用复制阅读器。
 
+## 让读者支持作者
+
+在[赞助主页设置](https://themajunjian.github.io/manga-shelf/?view=guide#support)填写自己的爱发电或 Ko-fi 主页，复制生成的 `support` 字段或 AI 提示词。也可在本地试读时从「阅读设置 → 导出发布包」中添加。没有填写时，作品中不显示赞助入口。
+
+读者可以在作品详情、目录或全书读完后点「支持作者」，核对来源和主页后再决定是否前往。打赏由对应平台处理，漫匣不抽成、不代收、没有广告。收款人身份须自行核对。[收款方式、第三方费用与分成说明](docs/support.md)
+
 ## 在私有仓库创作，只公开选中的内容
 
 私有仓库存原稿和创作记录，另建一个独立公开仓库存成稿。漫匣只在线读取[公开可访问的文件](https://docs.github.com/en/rest/repos/contents#get-repository-content)，无需向网页提供访问令牌。**公开仓库的任何文件都能被查看和下载**，即使清单没列出。保留私有库原有权限，不要把它的 Git 历史、草稿或密钥复制到公开库。若只允许特定读者访问，请保持私有。

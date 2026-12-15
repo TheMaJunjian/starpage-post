@@ -1,0 +1,58 @@
+/* Optional, per-book author support. Keep external destinations legible even on small screens. */
+.patron { margin-top: 18px; padding: 0 14px; border: 1px solid var(--line); border-radius: 13px; background: var(--soft); }
+.patron > button {
+  display: flex; align-items: center; width: 100%; gap: 8px; min-height: 48px;
+  color: var(--ink); font-size: 14px; font-weight: 650; text-align: left;
+}
+.patron > button span { margin-left: auto; font-size: 12px; font-weight: 450; color: var(--muted); }
+.patron > button svg:first-child, .patron > button:hover, .patron-summary svg { color: var(--accent); }
+.patron > button svg:last-child { color: var(--muted); }
+.patron > button[aria-expanded=true] svg:last-child { transform: rotate(180deg); }
+.patron > div { padding: 0 0 12px; }
+.modal .patron p { font-size: 13px; line-height: 1.7; margin: 1px 0 11px; }
+.modal .patron p:last-child { font-size: 12px; margin: 10px 0 0; }
+.patron p bdi { font-weight: 600; color: var(--ink); }
+.patron a {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px;
+  margin-top: 8px; background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+  padding: 10px 12px; text-decoration: none; text-align: left; color: var(--ink);
+}
+.patron a svg { flex: none; color: var(--accent); }
+.patron a:hover { border-color: var(--accent); }
+.patron a span { min-width: 0; }
+.patron a bdi, .patron-summary bdi { display: block; font-size: 13px; color: var(--muted); word-break: break-all; margin-top: 3px; user-select: text; }
+.patron-summary { padding: 12px 14px; margin: 12px 0; border-radius: 11px; background: var(--soft); }
+.patron-summary strong { display: flex; gap: 6px; align-items: center; font-size: 14px; }
+.modal .patron-summary p { font-size: 12px; margin-top: 6px; }
+.publish-support { margin-top: 15px; padding: 12px 0 0; border-top: 1px solid var(--line); }
+.publish-support summary { cursor: pointer; font-size: 14px; font-weight: 600; }
+.publish-support summary span { color: var(--muted); display: inline-block; font-size: 12px; margin-left: 6px; font-weight: 450; }
+.publish-support[open] summary { margin-bottom: 12px; }
+.patron-fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px 12px; }
+.patron-fields button, .patron-fields p { grid-column: 1/-1; }
+.patron-fields .link { justify-self: start; font-size: 13px; }
+.patron-fields .field { font-size: 13px; }
+.patron-fields .field input { font-size: 13px; padding-inline: 10px; }
+.modal .patron-fields p, .guide-step .patron-fields p { font-size: 12px; line-height: 1.7; margin: 0; }
+.guide-step .patron-fields .form-error { color: var(--accent); }
+.guide-step .guide-support { margin-top: 18px; scroll-margin-top: 22px; }
+.guide-step .guide-support summary { font-weight: 600; color: var(--ink); }
+.guide-step .guide-support summary svg:first-child { color: var(--accent); }
+.guide-step .guide-support[open] { padding: 20px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); }
+.guide-step .guide-support > p { font-size: 14px; overflow-wrap: anywhere; }
+.guide-step .guide-support > p:last-child { margin: 14px 0 0; }
+.guide-step .guide-support textarea { background: var(--soft); height: 132px; margin: 0; padding: 12px; font: 13px/1.7 ui-monospace,monospace; }
+.guide-support .guide-buttons { margin-top: 12px; gap: 10px; }
+@media (max-width: 650px) {
+  .guide-step .guide-support textarea { height: 182px; }
+  .patron-fields { grid-template-columns: minmax(0,1fr); }
+  .patron-fields .field input { font-size: 16px; }
+  .patron-fields input::placeholder { font-size: 14px; }
+  .guide-step .guide-support[open] { padding: 16px; }
+  .patron > button { gap: 6px; }
+}
+@media (max-width: 370px) {
+  .patron { padding-inline: 9px; }
+  .patron > button { gap: 4px; font-size: 13px; }
+  .patron > button span { font-size: 11px; }
+}

@@ -1,3 +1,5 @@
+import { readSupport, type SupportLinks } from './support.ts'
+
 export const IMG = /\.(?:jpe?g|png|webp|gif|avif)$/i
 export const MAX_PAGES = 20000
 export const MAX_CHAPTERS = 2000
@@ -11,6 +13,7 @@ export type Chapter = { title: string; pages: Page[] }
 export type Comic = {
   title: string
   language?: string
+  support?: SupportLinks
   author: string
   description: string
   cover: string
@@ -152,8 +155,11 @@ export function parseManifest(data: unknown): Comic {
   }
   const tags = data.tags ?? []
   if (!Array.isArray(tags) || tags.length > 10) throw new Error('tags 最多填写 10 个标签。')
+  // A bad optional support block disables every link. It must never block reading.
+  const support=readSupport(data.support).links
   return {
     title,
+    ...(support && {support}),
     ...(data.language !== undefined && { language: languageCode(data.language, 'language') }),
     author: label(data.author, 'author', 100),
     description: label(data.description, 'description', 2000),

@@ -5,6 +5,8 @@ import { chapterLabel, downloadBlob } from './library.ts'
 import { createArchive, pageIndices, prepareVolume, type ReleaseOptions, type TranslationSelection, type Volume } from './publish.ts'
 import { availableLanguages } from './editions.ts'
 import { IconButton, Modal, Spinner } from './ui.tsx'
+import { SupportFields, SupportSummary } from './SupportPanel.tsx'
+import { supportFromFields, type SupportLinks } from './support.ts'
 import './publish.css'
 
 function Review({volume}: {volume:Volume}) {
@@ -28,6 +30,7 @@ function Review({volume}: {volume:Volume}) {
     <h3>{comic.title}{comic.author && <small>　{comic.author}</small>}</h3>
     <p>{comic.chapters.length} 话 · {pageCount} 页 · {list.length} 张图片 · 1 份清单</p>
     <p>{languages.map(l=>[l.name,l.textCount ? l.textCount+' 页译文':'',l.imageCount ? l.imageCount+' 页译图':''].filter(Boolean).join(' ')).join('，') || '未包含译文或译图'}</p>
+    {comic.support && <SupportSummary links={comic.support}/>}
     <div className="release-preview">
       <IconButton label="上一张图片" disabled={index===0} onClick={()=>show(index-1)}><ChevronLeft/></IconButton>
       <img ref={preview} hidden={failed} alt={'待发布图片 '+current} onError={()=>setFailed(true)}/>
@@ -60,6 +63,8 @@ export function PublishDialog({book, close}: {book: Book; close: () => void}) {
   const [ranges,setRanges] = useState(()=>comic.chapters.map(()=>''))
   const [title, setTitle] = useState(book.inferred?'':comic.title)
   const [author, setAuthor] = useState('')
+  const [profiles,setProfiles] = useState<SupportLinks>({})
+  const support=supportFromFields(profiles)
   const [options,setOptions] = useState<ReleaseOptions>({})
   const [volume,setVolume] = useState<Volume>()
   const [error, setError] = useState('')
@@ -93,7 +98,8 @@ export function PublishDialog({book, close}: {book: Book; close: () => void}) {
   }
   function review() {
     setError('')
-    try { setVolume(prepareVolume(book, selected, title, author, {...options,ranges})) }
+    if (support.problem) {setError(support.problem.message);return}
+    try { setVolume(prepareVolume(book, selected, title, author, {...options,ranges,support:support.links})) }
     catch (e) { setError(message(e)) }
   }
   async function exportZip(bundle:Volume) {
@@ -178,6 +184,10 @@ export function PublishDialog({book, close}: {book: Book; close: () => void}) {
         </label>)}
       </div>
       <p className="hint">{options.cover ? '若原封面来自未选的页面或译图，仍使用所选第一页。' : '默认用所选第一页作封面，章节和图片重新编号。'}</p>
+      <details className="publish-support" open={support.problem || support.links ? true : undefined}>
+        <summary>支持作者（可选）<span>{support.problem?'请检查地址':support.links?'已填写':'爱发电 / Ko-fi'}</span></summary>
+        <SupportFields fields={profiles} change={setProfiles} original={comic.support}/>
+      </details>
       <div className="release-format">
         <label><input type="checkbox" checked={!!options.staticPng} onChange={e=>setOptions({...options,staticPng:e.target.checked})}/>导出为静态 PNG</label>
         <p>{options.staticPng?'只复制画面，动画变成单帧，体积可能增大。':'原格式会保留图片内嵌的提示词、位置等信息。选中后只复制画面。'}</p>
@@ -185,7 +195,7 @@ export function PublishDialog({book, close}: {book: Book; close: () => void}) {
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="modal-actions">
         <button className="secondary" onClick={close}>取消</button>
-        <button className="primary" disabled={!selection.pages || !title.trim() || !!selection.errors.length} onClick={review}>
+        <button className="primary" disabled={!selection.pages || !title.trim() || !!selection.errors.length || !!support.problem} onClick={review}>
           核对发布内容<ArrowRight size={17}/>
         </button>
       </div>
