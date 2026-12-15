@@ -2,7 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowRight, CheckCircle2, ChevronLeft, ChevronRight, ClipboardCheck, Download, ShieldCheck } from 'lucide-react'
 import { imagePaths, message, type Book } from './model.ts'
 import { chapterLabel, downloadBlob } from './library.ts'
-import { createArchive, pageIndices, prepareVolume, type ReleaseOptions, type TranslationSelection, type Volume } from './publish.ts'
+import { byteLabel } from './lite.ts'
+import { PROJECT_URL } from './sources.ts'
+import { createPackages, pageIndices, prepareVolume, type OutputFormat, type ReleaseOptions, type TranslationSelection, type Volume } from './publish.ts'
 import { availableLanguages } from './editions.ts'
 import { IconButton, Modal, Spinner } from './ui.tsx'
 import { SupportFields, SupportSummary } from './SupportPanel.tsx'
@@ -11,7 +13,7 @@ import { trailerLabel } from './trailer.ts'
 import './publish.css'
 
 function Review({volume}: {volume:Volume}) {
-  const {comic, data, images, staticPng, bytes} = volume
+  const {comic, data, images, format, bytes} = volume
   const list = useMemo(()=>imagePaths(comic),[comic])
   const [index,setIndex] = useState(0)
   const [failed,setFailed] = useState(false)
@@ -25,7 +27,7 @@ function Review({volume}: {volume:Volume}) {
   },[current,images])
   const languages = useMemo(()=>availableLanguages(comic),[comic])
   const pageCount = comic.chapters.reduce((n,ch)=>n+ch.pages.length,0)
-  const size = bytes < 1048576 ? Math.ceil(bytes/1024)+' KB' : (bytes/1048576).toFixed(1)+' MB'
+  const size = byteLabel(bytes)
   const show = (n:number) => { setIndex(n); setFailed(false) }
   return <div className="release-review">
     <h3>{comic.title}{comic.author && <small>　{comic.author}</small>}</h3>
@@ -49,10 +51,16 @@ function Review({volume}: {volume:Volume}) {
       <summary>查看将要公开的 comic.json</summary>
       <textarea readOnly aria-label="待发布的 comic.json" value={data} spellCheck={false}/>
     </details>
-    <p className="hint">{staticPng ? '正在预览源图。下载时将仅复制画面为静态 PNG，动画只保留一帧。' :
-      '原图约 '+size+'，保留文件中可能内嵌的提示词、位置等信息。'} 请核对画面和清单中的文字。</p>
+    <p className="hint">正在预览所选源图，合计约 {size}。{deliveryOptions[format].hint} 请核对画面和清单中的文字。</p>
   </div>
 }
+
+const deliveryOptions={
+  webp:{label:'阅读版 WebP（推荐）',hint:'仅导出一份，宽度最多 1280 像素。只复制画面，去掉内嵌信息，动画只保留一帧。'},
+  dual:{label:'双画质 WebP',hint:'同时制作阅读版和 840 像素宽以内的省流版。只复制画面，动画只保留一帧。需要发布两个包。'},
+  original:{label:'保留原文件',hint:'保留动画和原画质，也会保留原文件中内嵌的提示词、位置等信息。'},
+  png:{label:'导出为静态 PNG',hint:'只复制画面，动画变成单帧，体积可能增大。'},
+} as const
 
 const extras = [
   ['cover','使用原封面'], ['chapterTitles','保留章节名'], ['intro','简介和标签'],
@@ -67,11 +75,12 @@ export function PublishDialog({book, close}: {book: Book; close: () => void}) {
   const [author, setAuthor] = useState('')
   const [profiles,setProfiles] = useState<SupportLinks>({})
   const support=supportFromFields(profiles)
-  const [options,setOptions] = useState<ReleaseOptions>({})
+  const [options,setOptions] = useState<ReleaseOptions>({format:'webp'})
   const [volume,setVolume] = useState<Volume>()
   const [error, setError] = useState('')
   const [progress, setProgress] = useState('')
-  const [finished, setFinished] = useState(false)
+  const [finished, setFinished] = useState<{main:Blob;lite?:Blob}>()
+  const fileName=title.trim().replace(/[<>:"/\\|?*\r\n]/g,'-').slice(0,75)
   const task = useRef<AbortController | null>(null)
   const start = useRef<HTMLDivElement>(null)
   useEffect(() => () => task.current?.abort(), [])
@@ -110,10 +119,10 @@ export function PublishDialog({book, close}: {book: Book; close: () => void}) {
     setError('')
     try {
       setProgress('正在准备图片…')
-      const blob = await createArchive(bundle, aborter.signal, n => setProgress(`正在打包 ${n} / ${bundle.images.size}`))
+      const result = await createPackages(bundle, aborter.signal, n => setProgress(`正在处理 ${n} / ${bundle.images.size}`))
       if (!aborter.signal.aborted) {
-        downloadBlob(blob, title.trim().replace(/[<>:"/\\|?*\r\n]/g,'-').slice(0,75)+'.zip')
-        setFinished(true)
+        downloadBlob(result.main,fileName+'.zip')
+        setFinished(result)
       }
     } catch (e) {
       if (!aborter.signal.aborted) setError(message(e))
@@ -128,7 +137,18 @@ export function PublishDialog({book, close}: {book: Book; close: () => void}) {
         <p><ShieldCheck size={17}/>{volume?'确认以下内容都可以公开，再下载。':'只打包你选中的内容，原文件留在本机。'}</p>}
     </div>
     {finished ? <>
-      <p>请把 ZIP 解压到一个新的空文件夹，检查后只将清单和成稿放入独立的 GitHub 公开仓库。保留私有创作库，不要复制它的 Git 历史。</p>
+      <h3>下一步 · 发布到你的 GitHub 仓库</h3>
+      <p>下载的作品包约 {byteLabel(finished.main.size)}，所选源图共 {byteLabel(volume!.bytes)}。把 ZIP 解压到空目录，检查后由你或你授权的 AI 发布到自己的公开仓库。原稿和创作历史留在本地。</p>
+      {finished.lite && <div className="second-zip">
+        <h3>还需要下载省流包 · {byteLabel(finished.lite.size)}</h3>
+        <p>先将省流包中的 lite.json 和 images/ 发布到同一仓库的 aimanpost-lite 分支，保持作品目录相同。核对后再将常规包发布到主分支。请勿把两个包混在同一目录。</p>
+        <button className="primary" onClick={()=>downloadBlob(finished.lite!,fileName+'-lite.zip')}><Download size={17}/>下载省流包</button>
+      </div>}
+      <div className="guide-buttons">
+        <button className="link" onClick={()=>downloadBlob(finished.main,fileName+'.zip')}>重新下载作品包</button>
+        <a className="link" href="./kit/LITE_PROMPT.txt" target="_blank" rel="noreferrer">交给 AI 发布到仓库</a>
+        <a className="link" href={PROJECT_URL+'/blob/main/docs/compression.md'} target="_blank" rel="noreferrer">查看发布步骤</a>
+      </div>
       <div className="modal-actions">
         <a className="secondary" href={'?view=check&release=1'+(comic.trailer?'&trailer=1':'')} target="_blank" rel="noreferrer"><ClipboardCheck size={17}/>检查发布目录</a>
         <button className="primary" onClick={close}>完成</button>
@@ -203,10 +223,13 @@ export function PublishDialog({book, close}: {book: Book; close: () => void}) {
         <summary>支持作者（可选）<span>{support.problem?'请检查地址':support.links?'已填写':'爱发电 / Ko-fi'}</span></summary>
         <SupportFields fields={profiles} change={setProfiles} original={comic.support}/>
       </details>
-      <div className="release-format">
-        <label><input type="checkbox" checked={!!options.staticPng} onChange={e=>setOptions({...options,staticPng:e.target.checked})}/>导出为静态 PNG</label>
-        <p>{options.staticPng?'只复制画面，动画变成单帧，体积可能增大。':'原格式会保留图片内嵌的提示词、位置等信息。选中后只复制画面。'}</p>
-      </div>
+      <fieldset className="release-format">
+        <legend>发布画质</legend>
+        <div>{(Object.keys(deliveryOptions) as OutputFormat[]).map(format=>
+          <label key={format}><input type="radio" name="delivery" value={format} checked={options.format===format}
+            onChange={()=>setOptions({...options,format})}/>{deliveryOptions[format].label}</label>)}</div>
+        <p>{deliveryOptions[options.format!].hint} 导出不上传文件，核对后再发布到你自己的公开仓库。</p>
+      </fieldset>
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="modal-actions">
         <button className="secondary" onClick={close}>取消</button>

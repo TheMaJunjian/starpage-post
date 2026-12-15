@@ -1,7 +1,9 @@
 import { imagePaths, MAX_MANIFEST, parseManifest, serialize, type Book, type Comic, type Page, type Translation } from './model.ts'
 import { readSupport, type SupportLinks } from './support.ts'
+import { assetName, digest, identity, liteProfile, parseLite, webProfile } from './lite.ts'
 
 export type TranslationSelection = { text?: boolean; images?: boolean }
+export type OutputFormat = 'webp'|'dual'|'original'|'png'
 export type ReleaseOptions = {
   ranges?: readonly string[]
   cover?: boolean
@@ -11,10 +13,10 @@ export type ReleaseOptions = {
   transcripts?: boolean
   descriptions?: boolean
   languages?: Record<string,TranslationSelection>
-  staticPng?: boolean
+  format?: OutputFormat
   support?: SupportLinks
 }
-export type Volume = { data:string; images:Map<string,File>; comic:Comic; staticPng:boolean; bytes:number }
+export type Volume = { data:string; images:Map<string,File>; comic:Comic; format:OutputFormat; bytes:number }
 
 // A blank range means the whole checked chapter. Never silently widen an invalid range.
 export function pageIndices(input: string, count:number): number[] {
@@ -41,6 +43,7 @@ export function pageIndices(input: string, count:number): number[] {
 // Selection is a positive list. Never spread source metadata into a public release.
 export function prepareVolume(book: Book, selected: boolean[], title: string, author: string, options:ReleaseOptions={}):Volume {
   const { comic, localFile } = book
+  const format=options.format??'original'
   if (!localFile || book.source.kind !== 'local') throw new Error('仅能导出已选择的本地文件。')
   if (comic.trailer && !options.trailer) throw new Error('请先核对并确认公开漫画预告资料，保留 AI 与广告声明。')
   const support=readSupport(options.support)
@@ -53,7 +56,7 @@ export function prepareVolume(book: Book, selected: boolean[], title: string, au
     const file = localFile(src)
     if (!file) throw new Error(`无法读取 ${src}，请检查是否漏了图片或取消对应选项。`)
     if (!file.size) throw new Error('图片是空文件，请检查 '+src+'。')
-    const name = stem + (options.staticPng ? '.png' : src.slice(src.lastIndexOf('.')).toLowerCase())
+    const name = stem + (format==='original' ? src.slice(src.lastIndexOf('.')).toLowerCase():format==='png'?'.png':'.webp')
     names.set(src,name)
     images.set(name, file)
     return name
@@ -90,6 +93,7 @@ export function prepareVolume(book: Book, selected: boolean[], title: string, au
   const cover = options.cover ? (fromPages ? names.get(comic.cover) : add(comic.cover,'cover')) : undefined
   const output=parseManifest({
     title,author,chapters,cover,language:comic.language,mode:comic.mode,direction:comic.direction,support:support.links,
+    ...(format==='dual' && {lite:true}),
     ...(options.trailer && comic.trailer ? {
       description:comic.description,tags:comic.tags,trailer:comic.trailer,
     } : {description:options.intro?comic.description:'',tags:options.intro?comic.tags:[]}),
@@ -99,71 +103,152 @@ export function prepareVolume(book: Book, selected: boolean[], title: string, au
   const paths=imagePaths(output)
   if (paths.length!==images.size || paths.some(p=>!images.has(p))) throw new Error('清单与图片列表不一致，请重新选择。')
   const bytes = Array.from(images.values()).reduce((n, file) => n + file.size, 0)
-  if ((!options.staticPng && bytes>4_200_000_000) || images.size>=65534) throw new Error('已超出 ZIP 容量，请分卷导出。')
-  return {data,images,comic:output,staticPng:!!options.staticPng,bytes}
+  if ((format==='original' && bytes>4_200_000_000) || images.size>=65534) throw new Error('已超出 ZIP 容量，请分卷导出。')
+  return {data,images,comic:output,format,bytes}
 }
 
-// Copy only decoded pixels. Do not fall back to the original file if the user chose this option.
-async function staticCopy(file:File, path:string, signal:AbortSignal):Promise<Blob> {
-  const image=new Image()
-  const canvas=document.createElement('canvas')
-  const url=URL.createObjectURL(file)
-  try {
-    image.src=url
-    await image.decode()
-    signal.throwIfAborted()
-    canvas.width=image.naturalWidth
-    canvas.height=image.naturalHeight
-    const context=canvas.getContext('2d')
-    if (!context || !canvas.width || !canvas.height) throw new Error()
-    context.drawImage(image,0,0)
-    return await new Promise<Blob>((ok,fail)=>canvas.toBlob(blob=>blob?.size?ok(blob):fail(),'image/png'))
-  } catch {
-    signal.throwIfAborted()
-    throw new Error('无法生成 '+path+' 的静态副本。请检查图片格式或尺寸，未导出原文件。')
-  } finally {
-    canvas.width=canvas.height=0
-    image.removeAttribute('src')
-    URL.revokeObjectURL(url)
-  }
-}
-
-export async function createArchive(volume: Volume, signal: AbortSignal, report: (n: number) => void) {
-  const { Zip, ZipPassThrough } = await import('fflate')
-  const parts: Blob[] = []
-  let complete = false
-  const zip = new Zip((error, bytes, final) => {
-    if (error) throw error
-    if (bytes.length) parts.push(new Blob([bytes]))
-    if (final) complete = true
-  })
-  const json = new ZipPassThrough('comic.json')
-  zip.add(json)
-  json.push(new TextEncoder().encode(volume.data), true)
-  const chunkSize = 1024 * 1024
-  let count = 0
-  let size = 0
-  try {
-    for (const [path, original] of volume.images) {
+// Reuse a local worker on browsers whose canvas silently returns PNG for image/webp.
+function encoder(signal:AbortSignal) {
+  let worker:Worker|undefined
+  async function render(canvas:HTMLCanvasElement, context:CanvasRenderingContext2D, quality:number) {
+    const type=quality?'image/webp':'image/png'
+    if (!worker || !quality) {
+      const blob=await new Promise<Blob|null>(ok=>canvas.toBlob(ok,type,quality/100))
       signal.throwIfAborted()
-      const file=volume.staticPng?await staticCopy(original,path,signal):original
+      if (blob?.size && blob.type===type) return blob
+      if (!quality) throw new Error()
+    }
+    const pixels=context.getImageData(0,0,canvas.width,canvas.height)
+    const job=worker??=new Worker(new URL('./encode.worker.ts',import.meta.url),{type:'module'})
+    return new Promise<Blob>((resolve,reject)=>{
+      const stop=()=>{clean();reject(new Error())}
+      const clean=()=>{
+        job.onmessage=null
+        job.onerror=null
+        signal.removeEventListener('abort',stop)
+      }
+      job.onerror=stop
+      job.onmessage=({data})=>{
+        clean()
+        if (!(data instanceof ArrayBuffer) || !data.byteLength) reject(new Error())
+        else resolve(new Blob([data],{type}))
+      }
+      signal.addEventListener('abort',stop,{once:true})
+      job.postMessage({pixels,quality},[pixels.data.buffer])
+    })
+  }
+  async function encode(file:File, path:string, format:OutputFormat):Promise<{main:Blob;lite?:Blob}> {
+    if (format==='original') return {main:file}
+    const image=new Image()
+    const canvas=document.createElement('canvas')
+    const url=URL.createObjectURL(file)
+    try {
+      image.src=url
+      await image.decode()
+      signal.throwIfAborted()
+      const paint=async ({width,quality}:{width:number;quality:number})=>{
+        const factor=Math.min(1,width/image.naturalWidth)
+        canvas.width=Math.max(1,Math.round(image.naturalWidth*factor))
+        canvas.height=Math.max(1,Math.round(image.naturalHeight*factor))
+        if (quality && canvas.height>16383) throw new Error()
+        const context=canvas.getContext('2d')
+        if (!context || !image.naturalWidth || !image.naturalHeight) throw new Error()
+        context.imageSmoothingEnabled=true
+        context.imageSmoothingQuality='high'
+        context.drawImage(image,0,0,canvas.width,canvas.height)
+        return render(canvas,context,quality)
+      }
+      const main=await paint(format==='png'?{width:image.naturalWidth,quality:0}:webProfile)
+      signal.throwIfAborted()
+      if (format!=='dual') return {main}
+      const lite=await paint(liteProfile)
+      return {main,lite:main.size<=lite.size && image.naturalWidth<=liteProfile.width?main:lite}
+    } catch {
+      signal.throwIfAborted()
+      throw new Error('无法生成 '+path+' 的静态副本。请检查图片格式或尺寸，超长条漫可先拆页。未导出原文件。')
+    } finally {
+      canvas.width=canvas.height=0
+      image.removeAttribute('src')
+      URL.revokeObjectURL(url)
+    }
+  }
+  return {encode,close:()=>worker?.terminate()}
+}
+
+async function packer(signal:AbortSignal) {
+  const {Zip,ZipPassThrough}=await import('fflate')
+  const parts:Blob[]=[]
+  let complete=false, size=0
+  const zip=new Zip((error,bytes,final)=>{
+    if(error) throw error
+    if(bytes.length) parts.push(new Blob([bytes]))
+    if(final) complete=true
+  })
+  return {
+    async add(path:string,file:Blob) {
       signal.throwIfAborted()
       size+=file.size
       if (size>4_200_000_000) throw new Error('发布包过大，请分卷导出。')
-      const entry = new ZipPassThrough(path)
+      const entry=new ZipPassThrough(path)
       zip.add(entry)
-      for (let offset = 0; offset < file.size; offset += chunkSize) {
-        const chunk = await file.slice(offset, offset + chunkSize).arrayBuffer()
+      const chunkSize=1024*1024
+      for (let offset=0;offset<file.size;offset+=chunkSize) {
+        const chunk=await file.slice(offset,offset+chunkSize).arrayBuffer()
         signal.throwIfAborted()
-        entry.push(new Uint8Array(chunk), offset + chunkSize >= file.size)
+        entry.push(new Uint8Array(chunk),offset+chunkSize>=file.size)
+      }
+    },
+    finish() {
+      signal.throwIfAborted()
+      zip.end()
+      if (!complete) throw new Error('未能生成完整的发布包，请分卷重试。')
+      return new Blob(parts,{type:'application/zip'})
+    },
+    stop:()=>zip.terminate(),
+  }
+}
+
+// Hold back both downloads until every chosen page and translation has been encoded.
+export async function createPackages(volume:Volume, signal:AbortSignal, report:(n:number)=>void) {
+  const main=await packer(signal)
+  const lite=volume.format==='dual'?await packer(signal):undefined
+  const codec=encoder(signal)
+  const table:[string,number,number][]=[]
+  const originals:string[]=[]
+  const seen=new Set<string>()
+  let count=0
+  try {
+    await main.add('comic.json',new Blob([volume.data]))
+    for (const path of imagePaths(volume.comic)) {
+      signal.throwIfAborted()
+      const result=await codec.encode(volume.images.get(path)!,path,volume.format)
+      await main.add(path,result.main)
+      if (lite && result.lite) {
+        const id=(await digest(await result.lite.arrayBuffer())).slice(0,32)
+        originals.push((await digest(await result.main.arrayBuffer())).slice(0,32))
+        table.push([id,result.main.size,result.lite.size])
+        if (!seen.has(id)) await lite.add(assetName(id),result.lite)
+        seen.add(id)
       }
       report(++count)
     }
-    zip.end()
-    if (!complete) throw new Error('未能生成完整的发布包，请分卷重试。')
-    return new Blob(parts, {type:'application/zip'})
-  } catch (e) {
-    zip.terminate()
+    if (lite) {
+      const index={version:1,source:await digest(identity(volume.comic)),images:table,originals}
+      await parseLite(index,volume.comic,name=>name)
+      const file=new Blob([JSON.stringify(index)+'\n'])
+      if (file.size>MAX_MANIFEST) throw new Error('省流版图片索引过大，请分卷导出。')
+      await lite.add('lite.json',file)
+    }
+    return {main:main.finish(),lite:lite?.finish()}
+  } catch(e) {
+    main.stop()
+    lite?.stop()
     throw e
+  } finally {
+    codec.close()
   }
+}
+
+export async function createArchive(volume: Volume, signal: AbortSignal, report: (n:number) => void) {
+  return (await createPackages(volume,signal,report)).main
 }

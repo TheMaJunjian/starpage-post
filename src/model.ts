@@ -13,6 +13,7 @@ export type Page = { src: string; alt?: string; text?: string; translations?: Re
 export type Chapter = { title: string; pages: Page[] }
 export type Comic = {
   title: string
+  lite?: boolean
   language?: string
   support?: SupportLinks
   trailer?: Trailer
@@ -45,6 +46,8 @@ export type Entry = {
   cover: string
   tags: string[]
   count: number
+  volumes?: number
+  extras?: number
   preview?: boolean
   ad?: boolean
   pages: number
@@ -62,11 +65,16 @@ export function sourceKey(source: Source): string {
     case 'github': return [source.repo.toLowerCase(), source.ref, source.path].map(encodeURIComponent).join('|')
   }
 }
-export function describe(book: Book): Entry {
+export function volumeInfo(c:Comic) {
+  const volumes=c.chapters.filter(ch=>/^第\s*[\d一二三四五六七八九十百千零两]+\s*卷/.test(ch.title)).length
+  const extras=c.chapters.filter(ch=>/^(?:番外|附录|特别篇)/.test(ch.title)).length
+  return volumes && volumes+extras===c.chapters.length ? {volumes,extras} : {}
+}
+export function describe(book: Pick<Book,'comic'|'key'|'source'>): Entry {
   const { comic: c } = book
   return {
     key: book.key, source: book.source, title: c.title, author: c.author,
-    cover: c.cover, tags: c.tags, count: c.chapters.length,
+    cover: c.cover, tags: c.tags, count: c.chapters.length, ...volumeInfo(c),
     ...(c.trailer && {preview:true,ad:c.trailer.ad}),
     pages: c.chapters.reduce((n, ch) => n + ch.pages.length, 0),
   }
@@ -138,6 +146,9 @@ export function parseManifest(data: unknown): Comic {
   if (data.version !== undefined && data.version !== 1) throw new Error('目前支持 comic.json 的 version 1。')
   const title = label(data.title, 'title', 120)
   if (!title) throw new Error('请在 comic.json 里填写作品名 title。')
+  if (data.lite!==undefined && typeof data.lite!=='boolean') {
+    throw new Error('lite 应填写布尔值。仅在同一公开仓库的省流版就绪后设为 true。')
+  }
   if (!Array.isArray(data.chapters) || !data.chapters.length || data.chapters.length > MAX_CHAPTERS) {
     throw new Error(`chapters 应包含 1 到 ${MAX_CHAPTERS} 个章节。`)
   }
@@ -169,6 +180,7 @@ export function parseManifest(data: unknown): Comic {
   }
   return {
     title,
+    ...(data.lite!==undefined && {lite:data.lite}),
     ...(support && {support}),
     ...(data.language !== undefined && { language: languageCode(data.language, 'language') }),
     ...summary,

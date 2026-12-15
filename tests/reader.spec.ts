@@ -6,6 +6,7 @@ import { unzipSync } from 'fflate'
 const button = (page: Page, name: string) => page.getByRole('button', {name, exact: true})
 const start = async (page: Page) => {
   await page.goto('./')
+  await button(page,'查看推荐「风的来信」').click()
   await button(page, '开始阅读').click()
   await expect(page.locator('.sheet.ok')).toBeVisible()
 }
@@ -43,11 +44,12 @@ test('browse demos, navigate with keyboard, restore progress and clear history',
   await page.reload()
   await expect(page.locator('.sheet.ok')).toBeVisible()
   await expect(page.getByLabel('跳转页码')).toHaveValue('2')
-  await button(page, '返回书架').click()
+  await button(page, '返回书城').click()
+  await button(page,'查看推荐「风的来信」').click()
   await expect(button(page,'继续阅读')).toBeVisible()
   await button(page,'继续阅读').click()
   await expect(page).toHaveURL(/ch=2&page=2/)
-  await button(page,'返回书架').click()
+  await button(page,'返回书城').click()
   await button(page,'阅读历史').click()
   await expect(page.locator('.book')).toHaveCount(1)
   await button(page,'清空历史').click()
@@ -82,20 +84,24 @@ test('reading direction, scroll position, zoom and end-of-book behavior', async 
 })
 test('desktop and mobile-sized bookshelf controls, favorites, search, dark mode and slide assets', async ({page})=>{
   await page.goto('./')
-  for (const title of ['风的来信','霓虹失眠','狸猫食堂','白昼行星','山海拾遗']) {
+  for (const title of ['我与白龙娘的深夜对话','风的来信','霓虹失眠','狸猫食堂','白昼行星','山海拾遗']) {
     await expect(page.locator('h1')).toHaveText(title)
     await expect.poll(()=>page.locator('.hero-art').evaluate((i: HTMLImageElement)=>i.naturalWidth)).toBeGreaterThan(1000)
     await button(page,'下一部推荐').click()
   }
+  await button(page,'查看推荐「风的来信」').click()
   await button(page,'收藏漫画').click()
+  await button(page,'书架').click()
   await button(page,'收藏').click()
   await expect(page.locator('.book')).toHaveCount(1)
   await button(page,'列表视图').click()
   await button(page,'切换深色模式').click()
   await page.reload()
   await expect(page.locator('html')).toHaveAttribute('data-theme','dark')
-  await expect(page.locator('.list .book')).toHaveCount(5)
-  await page.getByRole('searchbox').fill('奇幻')
+  await expect(page.locator('.list .book')).toHaveCount(1)
+  await button(page,'书城').click()
+  await expect(page.locator('.list .book')).toHaveCount(7)
+  await page.getByRole('searchbox').fill('风的来信')
   await expect(page.locator('.book')).toHaveCount(1)
   await button(page,'风的来信 详情').click()
   await expect(page.getByRole('dialog')).toContainText('6 页')
@@ -103,7 +109,7 @@ test('desktop and mobile-sized bookshelf controls, favorites, search, dark mode 
   await button(page,'关闭').click()
   await page.setViewportSize({width:360,height:740})
   await button(page,'清除搜索').click()
-  await expect(page.locator('.book')).toHaveCount(5)
+  await expect(page.locator('.book')).toHaveCount(7)
   await expect(page.locator('body')).toHaveCSS('overflow','visible')
 })
 test('deep link, reading and chapter share URLs', async ({page})=>{
@@ -116,7 +122,7 @@ test('deep link, reading and chapter share URLs', async ({page})=>{
   await expect(link).toHaveValue(/ch=1&page=1$/)
   await button(page,'关闭').click()
   await page.keyboard.press('Escape')
-  await expect(page.locator('.book')).toHaveCount(5)
+  await expect(page.locator('.book')).toHaveCount(1)
 })
 test('local preview verifies and renders pictures without sending content or persisting filenames',async ({page})=>{
   const external: string[] = []
@@ -135,6 +141,7 @@ test('local preview verifies and renders pictures without sending content or per
   expect(JSON.parse(readFileSync(await download.path(),'utf8')).chapters).toHaveLength(3)
   await button(page,'导出发布包').click()
   await page.getByLabel('作品名', { exact:true }).fill('测试发布')
+  await page.getByRole('radio',{name:'保留原文件'}).check()
   await page.getByLabel('作者（可选）').fill('测试员')
   await expect(button(page,'核对发布内容')).toBeDisabled()
   await page.getByRole('checkbox',{name:/灯塔之夜/}).check()
@@ -162,12 +169,12 @@ test('local preview verifies and renders pictures without sending content or per
   expect(Buffer.from(entries['ch01/001.webp']).equals(readFileSync('public/samples/wind/ch02/001.webp'))).toBeTruthy()
   await button(page,'完成').click()
   await button(page,'返回书架').click()
-  await expect(page.locator('.book')).toHaveCount(6)
+  await expect(page.locator('.book')).toHaveCount(1)
   await expect(page.locator('body')).toHaveCSS('overflow','visible')
   expect(await page.evaluate(()=>JSON.stringify(localStorage))).not.toContain('local/')
   expect(external).toEqual([])
   await page.reload()
-  await expect(page.locator('.book')).toHaveCount(5)
+  await expect(page.locator('.book')).toHaveCount(0)
 })
 test('creator guide, sample download, AI prompt and link builder',async ({page})=>{
   await page.goto('./?view=guide')
@@ -214,14 +221,14 @@ test('a shared long chapter loads only nearby pages and can be removed after goi
   await expect(page.locator('.sheet.ok[data-page="250"] img')).toBeInViewport()
   await expect(page).toHaveURL(/page=251$/)
   await button(page,'返回书架').click()
-  await expect(page.locator('.book')).toHaveCount(6)
+  await expect(page.locator('.book')).toHaveCount(1)
   online = false
   await page.reload()
   await button(page,'连载漫画 详情').click()
   await expect(page.getByRole('dialog')).toContainText('暂时无法打开作品')
   await button(page,'移出书架').click()
   await button(page,'移除作品').click()
-  await expect(page.locator('.book')).toHaveCount(5)
+  await expect(page.locator('.book')).toHaveCount(0)
 })
 test('GitHub manifest, private error, multi-directory selection, and retrying unavailable images', async ({page})=>{
   let fail = true
@@ -258,7 +265,7 @@ test('GitHub manifest, private error, multi-directory selection, and retrying un
   await button(page,'选中的漫画 详情').click()
   await button(page,'移出书架').click()
   await button(page,'移除作品').click()
-  await expect(page.locator('.book')).toHaveCount(5)
+  await expect(page.locator('.book')).toHaveCount(0)
 })
 
 test.describe('phone',()=>{
@@ -282,7 +289,7 @@ test.describe('phone',()=>{
       view.dispatchEvent(Object.assign(new Event('touchend',{bubbles:true}),{touches:[],changedTouches:[end]}))
     })
     await expect(page).toHaveURL(/ch=3&page=2/)
-    await button(page,'返回书架').click()
+    await button(page,'返回书城').click()
     for(const width of [320,360,390,430,520,700,960,1280]){
       await page.setViewportSize({width,height:800})
       await expect.poll(()=>page.locator('body').evaluate(el=>el.scrollWidth)).toBeLessThanOrEqual(width)

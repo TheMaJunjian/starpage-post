@@ -4,10 +4,12 @@ import {
   Columns2, Download, ExternalLink, GalleryVertical, ImageOff, Languages, List, Maximize, Minimize, Minus,
   Plus, RefreshCw, Settings2, Share2, X,
 } from 'lucide-react'
-import { adjacent, clamp, serialize, type Book, type Edition, type Position } from './model.ts'
+import { adjacent, clamp, describe, serialize, type Book, type Edition, type Position } from './model.ts'
 import { availableLanguages, displayPage } from './editions.ts'
+import { useQuality } from './useQuality.ts'
+import { byteLabel, type LiteImages } from './lite.ts'
 import { Caption, TranslationChoices } from './Translations.tsx'
-import { chapterLabel, download, type Preferences } from './library.ts'
+import { chapterLabel, download, lengthLabel, type Preferences } from './library.ts'
 import { introductionLink, readerLink, sourcePage } from './sources.ts'
 import { IconButton, Modal, Share, Spinner } from './ui.tsx'
 import { PublishDialog } from './PublishDialog.tsx'
@@ -17,6 +19,7 @@ import { trailerLabel, trailerPitch } from './trailer.ts'
 
 type ReaderProps = {
   book: Book
+  backToStore?: boolean
   pos: Position
   edition: Edition
   prefs: Preferences
@@ -39,7 +42,8 @@ function stripPosition(view: HTMLElement, item: HTMLElement) {
   return {item, top, height, width, viewportHeight: view.clientHeight, fraction}
 }
 
-const Sheet = memo(function Sheet({book, chapter, page, strip, edition, broken, failedArt}: {
+const Sheet = memo(function Sheet({book, chapter, page, strip, edition, broken, failedArt, lite, images, original}: {
+  lite:boolean; images?:LiteImages; original:()=>void
   book: Book; chapter: number; page: number; strip: boolean
   edition: Edition; broken: ReadonlySet<string>; failedArt: (path:string) => void
 }) {
@@ -54,11 +58,11 @@ const Sheet = memo(function Sheet({book, chapter, page, strip, edition, broken, 
     if (!strip || typeof IntersectionObserver === 'undefined') { setVisible(true); return }
     const observer = new IntersectionObserver(([entry]) => {
       setVisible(entry.isIntersecting)
-    }, { root: frame.current?.closest('.viewport'), rootMargin: '110% 0px' })
+    }, { root: frame.current?.closest('.viewport'), rootMargin: lite?'8% 0px':'110% 0px' })
     observer.observe(frame.current!)
     return () => observer.disconnect()
-  }, [strip])
-  const src = visible ? book.image(item.src) : ''
+  }, [strip,lite])
+  const src = visible ? (lite ? images?.get(item.src)?.url : book.image(item.src)) || '' : ''
   const url = retry > 0 && !src.startsWith('blob:') ? src + '?retry=' + retry : src
   useEffect(() => {
     if (state !== 'loading' || !visible) return
@@ -67,7 +71,7 @@ const Sheet = memo(function Sheet({book, chapter, page, strip, edition, broken, 
   }, [state, visible, retry])
   const reload = () => { setSlow(false); setState('loading'); setRetry(n => n+1) }
   return <div ref={frame} className={'sheet ' + state} data-page={page} style={strip ? {aspectRatio: ratio} : {}}>
-    {visible && state !== 'error' && <img key={retry} src={url} alt={item.alt || `第 ${page + 1} 页`}
+    {src && state !== 'error' && <img key={retry} src={url} alt={item.alt || `第 ${page + 1} 页`}
       lang={item.translated ? edition.language : book.comic.language}
       draggable={false} decoding="async" referrerPolicy="no-referrer" fetchPriority={strip ? 'auto' : 'high'}
       onLoad={e => {
@@ -75,7 +79,8 @@ const Sheet = memo(function Sheet({book, chapter, page, strip, edition, broken, 
         if (strip) setRatio(img.naturalWidth + ' / ' + img.naturalHeight)
         else {
           const next = adjacent(book.comic,{chapter, page},1)
-          if (next) {
+          // External repositories can contain multi-megabyte PNGs. Fetch only the requested page.
+          if (next && !lite && book.source.kind==='sample') {
             const ahead = new Image()
             ahead.referrerPolicy = 'no-referrer'
             ahead.fetchPriority = 'low'
@@ -95,13 +100,18 @@ const Sheet = memo(function Sheet({book, chapter, page, strip, edition, broken, 
       <ImageOff size={34}/>
       <strong>第 {page + 1} 页加载失败</strong>
       <code>{item.src}</code>
+      {lite && <button onClick={original}>切换到原图</button>}
       <span>请检查网络、图片路径和格式，或继续阅读下一页。</span>
       <button onClick={reload}><RefreshCw size={16}/>重新加载</button>
     </div>}
   </div>
 })
 
-export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved, favorite}: ReaderProps) {
+export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved, favorite, backToStore}: ReaderProps) {
+  const quality=useQuality(book,prefs,setPrefs)
+  const {lite,images}=quality
+  const entry=useMemo(()=>describe(book),[book])
+  const original=useCallback(()=>quality.choose(false),[quality.choose])
   const [panel, setPanel] = useState<Panel>()
   const [immersive, setImmersive] = useState(false)
   const [full, setFull] = useState(!!document.fullscreenElement)
@@ -127,7 +137,9 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
   const ch = book.comic.chapters[c]
   const page = ch.pages[p]
   const current = displayPage(page, edition, broken)
-  const sheetProps = {book, chapter:c, edition, broken, failedArt}
+  const sheetProps = {book, chapter:c, edition, broken, failedArt,lite,images,original}
+  const asset=images?.get(current.src)
+  const artKey=lite?'lite:':'original:'
   const total = ch.pages.length
   const strip = (prefs.mode ?? book.comic.mode) === 'scroll'
   const width = prefs.fit === 'width'
@@ -137,7 +149,7 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
   const direct = book.source.kind !== 'local'
   const trailer=book.comic.trailer
   const intro=trailer && direct ? introductionLink(book.source,location.href) : undefined
-  const back=trailer?'返回电影简介':'返回书架'
+  const back=trailer?'返回电影简介':backToStore?'返回书城':'返回书架'
   const close = () => setPanel(undefined)
   function changeEdition(next: Edition) {
     cancelAnimationFrame(scrollFrame.current)
@@ -203,7 +215,7 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
       view.scrollLeft = (view.scrollWidth - view.clientWidth) / 2
       if (zoom === 100) view.scrollTop = 0
     }
-  }, [zoom, width, strip, edition.language, edition.images, broken, restorePosition])
+  }, [zoom, width, strip, edition.language, edition.images, broken, lite, images, restorePosition])
   useLayoutEffect(() => () => cancelAnimationFrame(scrollFrame.current), [])
   useEffect(() => {
     const changed = () => setFull(!!document.fullscreenElement)
@@ -321,6 +333,9 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
         </button>
       </div>
       <div className="reader-tools">
+        {quality.supported && (lite || quality.available) && <button className="quality-toggle"
+          title={lite?'当前为省流版，切换至原图':'当前为原图，切换至省流版'}
+          aria-label={lite?'省流中，切换到原画质':'原画质，切换到省流版'} onClick={()=>quality.choose(!lite)}>{lite?'省流':'原画质'}</button>}
         <IconButton label={modeLabel} className="mode-switch" onClick={toggleMode}>
           {strip ? <Columns2/> : <GalleryVertical/>}<span>{strip ? '翻页' : '条漫'}</span>
         </IconButton>
@@ -345,17 +360,20 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
         onClick={tapped} onScroll={scrolled}
         onTouchStart={e => { pointer.current = e.touches.length === 1 ? {x:e.touches[0].clientX, y:e.touches[0].clientY} : undefined }}
         onTouchEnd={swiped} onTouchCancel={() => { pointer.current = undefined }}>
-        {strip ? <>
+        {quality.error && lite ? <div className="quality-error" role="alert" onClick={e=>e.stopPropagation()}>
+          <ImageOff size={32}/><strong>省流版暂时无法打开</strong><p>{quality.error}</p>
+          <div><button onClick={quality.retry}>重试</button><button onClick={original}>使用原图阅读</button></div>
+        </div>:strip ? <>
           <div className="strips" key={'ch'+c} ref={content}>
-            {ch.pages.map((entry,i) => <Sheet key={i+':'+displayPage(entry,edition,broken).src} {...sheetProps} page={i} strip/>)}
+            {ch.pages.map((entry,i) => <Sheet key={artKey+i+':'+displayPage(entry,edition,broken).src} {...sheetProps} page={i} strip/>)}
           </div>
           <div className="strip-end">
-            {c > 0 && <button onClick={() => jump({chapter: c-1, page:0})}><ChevronLeft size={17}/>上一话</button>}
+            {c > 0 && <button onClick={() => jump({chapter: c-1, page:0})}><ChevronLeft size={17}/>{entry.volumes?'上一卷':'上一话'}</button>}
             <button onClick={() => c + 1 < book.comic.chapters.length ? jump({chapter:c+1,page:0}) : setPanel('finish')}>
-              {c + 1 < book.comic.chapters.length ? '下一话' : trailer ? '预告结束' : '阅读完成'}<ChevronRight size={17}/>
+              {c + 1 < book.comic.chapters.length ? entry.volumes ? c+1>=entry.volumes?'读番外':'下一卷':'下一话' : trailer ? '预告结束' : '阅读完成'}<ChevronRight size={17}/>
             </button>
           </div>
-        </> : <Sheet key={c+':'+p+':'+current.src} {...sheetProps} page={p} strip={false}/>}
+        </> : <Sheet key={artKey+c+':'+p+':'+current.src} {...sheetProps} page={p} strip={false}/>}
       </div>
       {!strip && zoom <= 100 && !immersive && <div className="stage-turns">
         <IconButton className="turn-left" label={rtl ? '向左翻到下一页' : '向左翻到上一页'}
@@ -396,7 +414,7 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
     </footer>
 
     {panel === 'chapters' && <Modal title="章节目录" close={close} variant="reader-panel chapter-dialog">
-      <p>{book.comic.title} · 共 {book.comic.chapters.length} 话</p>
+      <p>{book.comic.title} · {lengthLabel(entry)} · {entry.pages} 页</p>
       <div className="chapter-list">
         {book.comic.chapters.map((item,i) => <button key={i} className={i === c ? 'selected' : ''} aria-current={i === c ? 'true' : undefined}
           ref={el => { if (el && i === c) requestAnimationFrame(() => el.scrollIntoView({block:'nearest'})) }}
@@ -408,6 +426,15 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
     </Modal>}
     {panel === 'settings' && <Modal title="阅读设置" close={close} variant="reader-panel">
       <div className="settings">
+        {quality.supported && <>
+          <div><span>图片质量</span><div className="segments">
+            <button aria-pressed={!lite} className={!lite?'active':''} onClick={original}>原画质</button>
+            <button aria-pressed={lite} className={lite?'active':''} onClick={()=>quality.choose(true)}>省流版</button>
+          </div></div>
+          <p className="quality-note">{lite ? asset ? '本页 '+byteLabel(asset.bytes)+'，原图 '+byteLabel(asset.original)+'。翻页时不预载下一页。' :
+            quality.error || '正在读取省流版…' : quality.available ?
+              '选择省流版可减少下载量。你的选择会保存在此浏览器中。' : '可尝试加载作者在同一仓库发布的省流版。'}</p>
+        </>}
         <div><span>阅读模式</span><div className="segments">
           <button className={!strip ? 'active':''} aria-pressed={!strip} onClick={() => strip && toggleMode()}>翻页</button>
           <button className={strip ? 'active':''} aria-pressed={strip} onClick={() => !strip && toggleMode()}>条漫</button>
@@ -448,15 +475,15 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
     {panel === 'languages' && <TranslationChoices languages={languages} original={book.comic.language}
       edition={edition} change={changeEdition} close={close}/>}
     {panel === 'share' && <Share close={close} pitch={trailerPitch(book.comic)}
-      url={intro ?? readerLink(book.source,pos,location.href,edition)}
-      first={intro ?? readerLink(book.source,{chapter:0,page:0},location.href,edition)}/>}
+      url={intro ?? readerLink(book.source,pos,location.href,edition,!!asset)}
+      first={intro ?? readerLink(book.source,{chapter:0,page:0},location.href,edition,!!asset)}/>}
     {panel === 'finish' && <Modal title={trailer?'漫画预告结束':'已读至最后一页'} close={close} variant="reader-panel">
       {trailer ? <>
         <p>《{book.comic.title}》 · {trailerLabel(trailer)}</p>
         {trailer.kind==='fictional' && <p className="hint">这是一部虚构电影的概念预告，暂无正片。</p>}
         <FilmDestination trailer={trailer}/>
         {direct && <button className="link film-send" onClick={()=>setPanel('share')}><Share2 size={16}/>分享漫画预告</button>}
-      </> : <p>《{book.comic.title}》共 {book.comic.chapters.length} 话。</p>}
+      </> : <p>《{book.comic.title}》{lengthLabel(entry)}，共 {entry.pages} 页。</p>}
       <SupportPanel book={book}/>
       <div className="modal-actions">
         <button className="secondary" onClick={() => jump({chapter:0,page:0})}><BookOpen size={17}/>再读一次</button>

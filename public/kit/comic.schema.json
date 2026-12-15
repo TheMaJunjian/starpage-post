@@ -22,6 +22,10 @@
       "type": "string",
       "maxLength": 100
     },
+    "lite": {
+      "type": "boolean",
+      "description": "同仓库 aimanpost-lite 分支的相同作品目录已有可用的 lite.json。"
+    },
     "support": {
       "type": "object",
       "description": "作者自愿提供的公开赞助主页。无主页时省略整个字段。",

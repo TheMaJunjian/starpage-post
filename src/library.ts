@@ -1,20 +1,25 @@
-import { isObject, parseManifest, sourceKey, type Book, type Entry, type Marks, type Source } from './model.ts'
+import { describe, isObject, parseManifest, sourceKey, type Book, type Entry, type Marks, type Source } from './model.ts'
+import type { Listing } from './catalog.ts'
 import { rawUrl, repoSource } from './sources.ts'
 
 declare const __SAMPLES__: Record<string, unknown>
-const catalog: Book[] = Object.entries(__SAMPLES__).map(([id, data]) => {
+declare const __CATALOG__: Listing[]
+export const catalog: Listing[] = __CATALOG__
+export const listedByKey = new Map(catalog.map(e=>[e.key,e]))
+const demos: Book[] = Object.entries(__SAMPLES__).map(([id, data]) => {
   const source = { kind: 'sample' as const, id }
   return {
     key: sourceKey(source), source, comic: parseManifest(data),
     image: file => './samples/' + id + '/' + file,
   }
 })
-export const samples = catalog.filter(b => !b.comic.trailer)
-export const sampleByKey = new Map(catalog.map(b => [b.key, b]))
+export const samples = demos.filter(b => !b.comic.trailer)
+export const sampleByKey = new Map(demos.map(b => [b.key, b]))
 export const trailerDemo = sampleByKey.get('sample/fog')!
 
 export type Preferences = {
   dark: boolean
+  quality?: 'lite' | 'original'
   layout: 'grid' | 'list'
   mode?: 'paged' | 'scroll'
   fit?: 'page' | 'width'
@@ -39,6 +44,7 @@ export function loadPreferences(): Preferences {
   const v = isObject(data) ? data : {}
   return {
     dark: v.dark === true,
+    quality: v.quality==='lite' || v.quality==='original' ? v.quality : undefined,
     layout: v.layout === 'list' ? 'list' : 'grid',
     mode: v.mode === 'paged' || v.mode === 'scroll' ? v.mode : undefined,
     fit: v.fit === 'width' ? 'width' : 'page',
@@ -53,6 +59,11 @@ export function loadShelf(): ShelfData {
   if (Array.isArray(data.entries)) for (const item of data.entries) {
     try {
       const s = item?.source
+      if (s?.kind==='sample') {
+        const book=sampleByKey.get(item.key)
+        if (book) entries.push(describe(book))
+        continue
+      }
       if (s?.kind !== 'github' || !Array.isArray(item.tags) || item.tags.some((t: unknown) => typeof t !== 'string') ||
           typeof item.title !== 'string' || typeof item.author !== 'string' ||
           typeof item.cover !== 'string' || !Number.isSafeInteger(item.count) || !Number.isSafeInteger(item.pages)) continue
@@ -61,7 +72,7 @@ export function loadShelf(): ShelfData {
       if (sourceKey(source) === item.key) entries.push({ ...item, source })
     } catch { /* A damaged bookmark should not prevent opening other books. */ }
   }
-  const keys = new Set([...entries.map(e => e.key), ...sampleByKey.keys()])
+  const keys = new Set([...entries.map(e => e.key), ...listedByKey.keys()])
   const marks: Marks = {}
   if (isObject(data.marks)) for (const [key, item] of Object.entries(data.marks)) {
     if (keys.has(key) && isObject(item) && Number.isSafeInteger(item.chapter) && Number.isSafeInteger(item.page) &&
@@ -79,12 +90,20 @@ export function saveShelf(data: ShelfData) {
     marks: Object.fromEntries(Object.entries(data.marks).filter(([k]) => !k.startsWith('local/'))),
   })
 }
-export function coverUrl(entry: Entry, cache: Map<string, Book>) {
+export function coverUrl(entry: Entry, cache: Map<string, Book>, small=false) {
+  const info=listedByKey.get(entry.key)
+  const preview=(small && info?.coverSmall) || info?.coverPreview
+  if (preview) return './'+preview
   const s: Source = entry.source
   return s.kind === 'github' ? rawUrl(s, entry.cover) : cache.get(entry.key)?.image(entry.cover)
 }
 
 export const chaptersLabel = (count: number) => count === 1 ? '短篇' : `全 ${count} 话`
+export function lengthLabel(entry:Pick<Entry,'volumes'|'extras'|'count'|'preview'>) {
+  if (entry.preview) return '漫画预告'
+  if (entry.volumes) return entry.volumes+' 卷'+(entry.extras?' + 番外':'')
+  return chaptersLabel(entry.count)
+}
 export function chapterLabel(title: string, index: number) {
   if (/^(?:第.+[话回卷章集]|正篇|番外|序章|ch(?:apter)?[\s._-]*\d)/i.test(title)) return title
   return `第 ${index + 1} 话　${title}`
@@ -106,4 +125,10 @@ export function downloadBlob(blob: Blob, name: string) {
   a.download = name
   a.click()
   setTimeout(() => URL.revokeObjectURL(url), 30_000)
+}
+
+export function prefersLite(quality:Preferences['quality'], pages:number) {
+  if (quality) return quality==='lite'
+  const connection=(navigator as Navigator & {connection?:{saveData?:boolean}}).connection
+  return !!connection?.saveData || pages>=100
 }

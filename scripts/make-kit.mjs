@@ -4,6 +4,9 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { zipSync } from 'fflate'
 import { imagePaths, parseManifest, serialize } from '../src/model.ts'
 import { PUBLIC_URL } from '../src/sources.ts'
+import { writeCatalog } from './catalog.mjs'
+
+writeCatalog()
 
 // The distributed CLI and the web reader use the very same parser. No npm install for authors.
 const built=await build({
@@ -22,10 +25,21 @@ const hash=createHash('sha256').update(program).digest('hex')+'  check-comic.mjs
 writeFileSync('public/kit/check-comic.mjs',program)
 writeFileSync('public/kit/check-comic.mjs.sha256',hash)
 
+// The optional offline encoder uses Sharp. Keep native dependencies out of the reader and checker.
+const encoder=await build({
+  configFile:false,publicDir:false,logLevel:'error',
+  build:{ssr:'scripts/compress-comic.mjs',target:'node24',write:false,minify:false,
+    rolldownOptions:{external:['sharp'],output:{format:'es',entryFileNames:'compress-comic.mjs'}}},
+})
+const [chunk]=encoder.output
+if (encoder.output.length!==1 || chunk.type!=='chunk') throw new Error('Unexpected compression tool bundle')
+writeFileSync('public/kit/compress-comic.mjs',chunk.code)
+writeFileSync('public/kit/compress-comic.mjs.sha256',createHash('sha256').update(chunk.code).digest('hex')+'  compress-comic.mjs\n')
+
 // Ship the same pictures the reader shows. The tools/ directory can be left out when publishing.
 const root='public/samples/wind/'
 const template=parseManifest(JSON.parse(readFileSync(root+'comic.json','utf8')))
-const tools=['AI_PROMPT.txt','TRANSLATE_PROMPT.txt','comic.schema.json','check-comic.mjs','check-comic.mjs.sha256']
+const tools=['AI_PROMPT.txt','LITE_PROMPT.txt','TRANSLATE_PROMPT.txt','comic.schema.json','check-comic.mjs','check-comic.mjs.sha256']
 writeFileSync('public/kit/manga-template.zip',zipSync({
   'comic.json':Buffer.from(serialize(template)),
   'README.md':readFileSync('docs/template.md'),

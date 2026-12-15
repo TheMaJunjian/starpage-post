@@ -71,7 +71,7 @@ export function sourceFromQuery(q: URLSearchParams): Source | undefined {
   if (q.has('sample')) return { kind: 'sample', id: q.get('sample')! }
   if (q.has('local')) return { kind: 'local', id: q.get('local')!, title: '本地漫画' }
 }
-export function readerLink(source: Source, pos?: Position, base = PUBLIC_URL, edition?: Edition) {
+export function readerLink(source: Source, pos?: Position, base = PUBLIC_URL, edition?: Edition, lite=false) {
   const url = new URL(base)
   url.search = url.hash = ''
   const q = url.searchParams
@@ -88,6 +88,7 @@ export function readerLink(source: Source, pos?: Position, base = PUBLIC_URL, ed
     q.set('lang', edition.language)
     q.set('images', edition.images ? '1' : '0')
   }
+  if (lite && source.kind!=='local') q.set('quality','lite')
   return url.href.replaceAll('%2F', '/')
 }
 export function introductionLink(source:Source,base=PUBLIC_URL) {

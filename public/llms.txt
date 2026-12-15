@@ -4,6 +4,9 @@
 
 ## Pick the author's workflow
 
+- [书城 / Public catalog](https://themajunjian.github.io/aimanpost/catalog.json) — the editorial index, distinct from a reader's device-only shelf. [Listing instructions](https://github.com/TheMaJunjian/aimanpost/blob/main/docs/catalog.md). Ask for explicit author approval before submitting a public listing or saving cover previews.
+- [压缩与发布 / Author WebP prompt](https://themajunjian.github.io/aimanpost/kit/LITE_PROMPT.txt) — new comics default to a single WebP edition on the author's repository. For a second quality level, see [instructions](https://github.com/TheMaJunjian/aimanpost/blob/main/docs/compression.md) and run [compress-comic.mjs](https://themajunjian.github.io/aimanpost/kit/compress-comic.mjs) with --lite, Node.js 24 and sharp@0.35.6. Publish only to an authorized branch of the author's repository. Append &quality=lite to test it.
+
 - [发布漫画 / Publish a comic](https://themajunjian.github.io/aimanpost/kit/AI_PROMPT.txt) — organize pages, translations, validation, and publication.
 - [电影漫画预告 / Create a film teaser](https://themajunjian.github.io/aimanpost/kit/TRAILER_PROMPT.txt) — turn an approved opening into an illustrated question. Stop before the answer. This is the dedicated workflow for films.
 - [逐页翻译 / Translate](https://themajunjian.github.io/aimanpost/kit/TRANSLATE_PROMPT.txt) — page text and optional typeset images.

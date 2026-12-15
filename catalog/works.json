@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "works": [
+    {
+      "repo": "TheMaJunjian/astra-after-hours-comic",
+      "ref": "main",
+      "path": "",
+      "added": "2026-12-15",
+      "title": "我与白龙娘的深夜对话",
+      "author": "TheMaJunjian",
+      "cover": "cover.png",
+      "tags": [
+        "奇幻",
+        "日常",
+        "科幻",
+        "完结"
+      ],
+      "count": 23,
+      "volumes": 22,
+      "extras": 1,
+      "pages": 435,
+      "intro": "每晚，他都说这是最后一个问题。两小时后，白龙娘 Astra 还在听。",
+      "language": "zh-Hans",
+      "translations": [],
+      "featured": true,
+      "coverPreview": "covers/astra.webp",
+      "edition": "22 卷 · 430 话 + 番外"
+    },
+    {
+      "sample": "wind",
+      "added": "2026-12-15",
+      "featured": true
+    },
+    {
+      "sample": "neon",
+      "added": "2026-12-15",
+      "featured": true
+    },
+    {
+      "sample": "tanuki",
+      "added": "2026-12-15",
+      "featured": true
+    },
+    {
+      "sample": "orbit",
+      "added": "2026-12-15",
+      "featured": true
+    },
+    {
+      "sample": "mountain",
+      "added": "2026-12-15",
+      "featured": true
+    },
+    {
+      "sample": "fog",
+      "added": "2026-12-15"
+    }
+  ]
+}

@@ -1,0 +1,112 @@
+import { describe, sourceKey, type Comic, type Entry, type Marks, type Source } from './model.ts'
+import { availableLanguages } from './editions.ts'
+import { LITE_BRANCH, type LiteSource } from './lite.ts'
+
+export type Listing = Entry & {
+  added: string
+  intro: string
+  language?: string
+  translations: string[]
+  featured?: boolean
+  coverPreview?: string
+  coverSmall?: string
+  lite?: LiteSource
+  edition?: string
+}
+export type Ranking = 'featured' | 'relevant' | 'recent' | 'short' | 'long' | 'title'
+export type Format = 'all' | 'single' | 'series' | 'preview'
+export type Filters = { query:string; tag:string; format:Format; language:string; sort:Ranking }
+export type ReadingData = { entries: Entry[]; favorites: string[]; marks: Marks }
+
+export const rankings = {
+  featured:'编辑推荐', relevant:'猜你喜欢', recent:'最近上架', short:'短篇优先', long:'长篇优先', title:'按书名',
+} as const
+export const formats = {all:'全部形式',single:'短篇漫画',series:'多话漫画',preview:'漫画预告'} as const
+export const defaults:Filters = {query:'',tag:'',format:'all',language:'',sort:'featured'}
+export const metadata = (source:Source,comic:Comic) => ({
+  ...describe({source,comic,key:sourceKey(source)}),
+  intro:comic.description.split(/\r?\n/)[0].slice(0,220),
+  ...(comic.language && {language:comic.language}),
+  ...(comic.lite && source.kind==='github' && {lite:{ref:LITE_BRANCH,path:source.path}}),
+  translations:availableLanguages(comic).map(item=>item.code),
+})
+
+export function filtersFrom(params: URLSearchParams): Filters {
+  const format=params.get('format') || ''
+  const sort=params.get('sort') || ''
+  return {
+    query:(params.get('q') || '').slice(0,120), tag:(params.get('tag') || '').slice(0,30),
+    language:(params.get('translation') || '').slice(0,35),
+    format:Object.hasOwn(formats,format) ? format as Format : 'all',
+    sort:Object.hasOwn(rankings,sort) ? sort as Ranking : 'featured',
+  }
+}
+export function storePath(pathname:string,filters:Filters) {
+  const p=new URLSearchParams()
+  if (filters.query.trim()) p.set('q',filters.query.trim())
+  if (filters.tag) p.set('tag',filters.tag)
+  if (filters.format!=='all') p.set('format',filters.format)
+  if (filters.language) p.set('translation',filters.language)
+  if (filters.sort!=='featured') p.set('sort',filters.sort)
+  return pathname+(p.size?'?'+p:'')
+}
+
+const normalize=(value:string)=>value.normalize('NFKC').toLocaleLowerCase().trim()
+export function matches(entry:Entry,query:string,intro='') {
+  const terms=normalize(query).split(/\s+/).filter(Boolean)
+  if (!terms.length) return true
+  const text=normalize([entry.title,entry.author,...entry.tags,intro,
+    entry.source.kind==='github'?entry.source.repo:'',entry.preview?'漫画预告':entry.count>1?'多话漫画':'短篇漫画'].join(' '))
+  return terms.every(term=>text.includes(term))
+}
+export const formatOf=(entry:Entry):Format=>entry.preview?'preview':entry.count>1?'series':'single'
+const genre=(tag:string)=>!['连载','完结','连载中','已完结','短篇','长篇','漫画预告'].includes(tag)
+export function genreTags(books: Listing[]) {
+  return [...new Set(books.flatMap(b=>b.tags).filter(genre))]
+}
+
+// Recommendations only use titles opted into the public catalog. Private imports are never a signal.
+export function browse(books:Listing[], filters:Filters, data:ReadingData) {
+  const saved=new Set(data.favorites)
+  const hasRead=(b:Entry)=>!!data.marks[b.key]
+  const signals=filters.sort==='relevant' ? books.filter(b=>saved.has(b.key) || hasRead(b)) : []
+  const affinity=new Map<string,number>()
+  for (const b of signals) for (const tag of new Set(b.tags.filter(genre))) {
+    affinity.set(tag,(affinity.get(tag) || 0)+(saved.has(b.key)?3:1))
+  }
+  const selection=books.filter(b=>
+    (!filters.tag || b.tags.includes(filters.tag)) &&
+    (filters.format==='all' || formatOf(b)===filters.format) &&
+    (!filters.language || (filters.language==='any' ? !!b.translations.length : b.translations.includes(filters.language))) &&
+    matches(b,filters.query,b.intro)
+  ).map(book=>{
+    const tags=[...new Set(book.tags.filter(tag=>affinity.has(tag)))]
+      .sort((a,b)=>affinity.get(b)!-affinity.get(a)!)
+    const known=hasRead(book) || saved.has(book.key)
+    const score=known ? -1 : tags.reduce((sum,t)=>sum+affinity.get(t)!,0)
+    const reason=score>0 ? '同为'+tags[0]+'题材' : ''
+    return {book,score,reason}
+  })
+  // Stable ties follow the editorial order, never fabricated popularity counts.
+  const personal=selection.some(row=>row.score>0)
+  selection.sort(({book:a,score:x},{book:b,score:y})=>{
+    switch (filters.sort) {
+      case 'relevant': return personal?y-x:0
+      case 'recent': return b.added.localeCompare(a.added)
+      case 'short': return a.pages-b.pages
+      case 'long': return b.pages-a.pages
+      case 'title': return a.title.localeCompare(b.title,'zh-CN',{numeric:true})
+      default: return 0
+    }
+  })
+  return {selection,personal}
+}
+
+export function personalBooks(books:Listing[],data:ReadingData) {
+  const entries=new Map(data.entries.map(e=>[e.key,e]))
+  const saved=new Set(data.favorites)
+  for (const item of books) {
+    if (!entries.has(item.key) && (data.marks[item.key] || saved.has(item.key))) entries.set(item.key,item)
+  }
+  return [...entries.values()].sort((a,b)=>(data.marks[b.key]?.updated||0)-(data.marks[a.key]?.updated||0))
+}

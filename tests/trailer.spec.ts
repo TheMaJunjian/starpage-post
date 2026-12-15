@@ -100,7 +100,7 @@ test('creator prompt, kit, link builder, strict trailer requirement and web chec
   await click(page,'书架')
   await expect(page.locator('.book').first()).toContainText(film.title)
   await page.reload()
-  await expect(page.locator('.book')).toHaveCount(5)
+  await expect(page.locator('.book')).toHaveCount(0)
 })
 
 test('public GitHub subdirectories, optional film links, ad visibility and removal use the same preview', async({page})=>{
@@ -135,7 +135,7 @@ test('public GitHub subdirectories, optional film links, ad visibility and remov
   await page.getByRole('dialog').getByRole('button',{name:'返回电影简介'}).click()
   await click(page,'移出书架')
   await click(page,'移除作品')
-  await expect(page.locator('.book')).toHaveCount(5)
+  await expect(page.locator('.book')).toHaveCount(0)
   expect(requests.some(url=>url.startsWith('https://www.imdb.com'))).toBe(false)
 })
 
@@ -208,7 +208,7 @@ test('the film share entry includes film-specific social tags and opens the intr
   await expect(page).toHaveURL(/\?sample=fog$/)
   await expect(title(page)).toBeVisible()
   await click(page,'书架')
-  await expect(page.locator('.book')).toHaveCount(5)
+  await expect(page.locator('.book')).toHaveCount(0)
 })
 
 test('the sample and studio fit narrow and intermediate screens in both color modes', async({page})=>{

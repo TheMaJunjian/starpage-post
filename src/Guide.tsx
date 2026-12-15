@@ -8,6 +8,7 @@ import { downloadBlob } from './library.ts'
 import { message, type RepoSource } from './model.ts'
 
 declare const __PROMPT__: string
+declare const __LITE_PROMPT__: string
 declare const __TRANSLATE_PROMPT__: string
 const manifest = JSON.stringify({
   version: 1,
@@ -73,6 +74,7 @@ export function Guide({add, read, check}: {add: () => void; read: (s: RepoSource
         supportBox.current.open=true
         supportBox.current.scrollIntoView({block:'start'})
       }
+      if (location.hash==='#catalog') document.getElementById('catalog')?.scrollIntoView({block:'start'})
     }
     reveal()
     window.addEventListener('hashchange',reveal)
@@ -198,7 +200,7 @@ export function Guide({add, read, check}: {add: () => void; read: (s: RepoSource
             <p>只放选定的成稿和新清单。任何人都能查看和下载公开库里的文件，包括清单没有列出的内容。请勿公开原仓库或复制它的 Git 历史。</p>
           </section>
         </div>
-        <p>在本地试读时，打开「阅读设置 → 导出发布包」。选好章节、页码和要公开的译文或译图，核对画面和清单，再下载 ZIP。原格式可能含生成提示词等元数据，可选静态 PNG 只复制画面。</p>
+        <p>本地试读时，打开「阅读设置 → 导出发布包」。选好章节、页码和要公开的译文或译图，核对后下载 ZIP。默认只做一份适合阅读的 WebP，原稿留在本地。需要让读者切换画质时，选「双画质 WebP」并下载两个包。</p>
         <p>把 ZIP 解压到新空目录，用<a className="link" href="?view=check&release=1">发布目录检查</a>核对多余文件、缺图和翻译。确认后，把解压出的文件放入<a className="link" href="https://github.com/new" target="_blank" rel="noreferrer">另建的公开仓库<ArrowUpRight size={14}/></a>，无需为它启用 Pages。</p>
         <div className="guide-buttons">
           <button className="primary" onClick={check}><ClipboardCheck size={17}/>检查漫画</button>
@@ -213,6 +215,26 @@ export function Guide({add, read, check}: {add: () => void; read: (s: RepoSource
         <h2><Link2 size={23}/>生成阅读链接</h2>
         <p>粘贴仓库、子目录或清单的 GitHub 地址。想分享某一页，可以在阅读器里点「分享」。</p>
         <LinkBuilder read={read}/>
+      </div>
+    </article>
+    <article className="guide-step" id="catalog">
+      <div className="step-num">04</div>
+      <div>
+        <h2>让 AI 压缩并发布到你的仓库</h2>
+        <p>把下面的提示词交给创作会话，告诉它作品位置和允许发布的范围。新作默认一份 WebP。已发布原图的作品可以只补充省流分支。爱漫邮局不会写入你的仓库。</p>
+        <div className="guide-buttons">
+          <CopyButton text={__LITE_PROMPT__} label="复制压缩发布提示词" className="ink-button"/>
+          <a className="link" href="./kit/LITE_PROMPT.txt" target="_blank" rel="noreferrer">查看完整压缩提示词<ArrowUpRight size={16}/></a>
+          <a className="secondary" href="./kit/compress-comic.mjs" download><Download size={16}/>下载压缩工具</a>
+          <a className="link" href={PROJECT_URL+'/blob/main/docs/compression.md'} target="_blank" rel="noreferrer">省流版教程<ArrowUpRight size={15}/></a>
+        </div>
+        <h3>申请上架书城</h3>
+        <p>阅读链接可以直接分享。希望让新读者从书城发现你的作品，可以再申请收录。在公开清单中写好署名、题材和一句无剧透的介绍。</p>
+        <p>正文保留在你的公开仓库。你可以单独授权爱漫邮局保存封面预览。</p>
+        <div className="guide-buttons">
+          <a className="primary" href={PROJECT_URL+'/issues/new?template=listing.yml'} target="_blank" rel="noreferrer">申请上架<ArrowUpRight size={16}/></a>
+          <a className="link" href={PROJECT_URL+'/blob/main/docs/catalog.md'} target="_blank" rel="noreferrer">收录与下架说明<ArrowUpRight size={15}/></a>
+        </div>
       </div>
     </article>
   </main>

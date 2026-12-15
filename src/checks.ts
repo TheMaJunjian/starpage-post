@@ -106,7 +106,7 @@ function explainInvalid(data: unknown, reason: unknown, add: Add) {
   // Reuse the reader parsers to isolate independent mistakes instead of stopping at the first bad page.
   if (isObject(data)) {
     const stub = { title:'示例', chapters:[{pages:['1.png']}] }
-    for (const field of ['version','title','author','description','language','cover','tags','mode','direction']) {
+    for (const field of ['version','title','author','description','language','cover','tags','mode','direction','lite']) {
       try { parseManifest({...stub,[field]:data[field]}) } catch(e) { fail(field,message(e)) }
     }
     if (!Array.isArray(data.chapters) || !data.chapters.length || data.chapters.length > MAX_CHAPTERS) {
@@ -136,7 +136,7 @@ function explainInvalid(data: unknown, reason: unknown, add: Add) {
 function extraFields(data:unknown) {
   const unexpected=(obj:unknown, fields:string[])=>isObject(obj) && Object.keys(obj).some(key=>!fields.includes(key))
   if (!isObject(data) || !Array.isArray(data.chapters)) return true
-  if (unexpected(data,['version','title','author','description','language','tags','cover','direction','mode','chapters','support','trailer'])) return true
+  if (unexpected(data,['version','title','author','description','language','tags','cover','direction','mode','chapters','support','trailer','lite'])) return true
   for (const ch of data.chapters) {
     if (unexpected(ch,['title','pages'])) return true
     for (const page of ch.pages) {

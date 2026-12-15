@@ -8,6 +8,14 @@
 
 **交给 AI 发布漫画**　[复制完整提示词](https://themajunjian.github.io/aimanpost/kit/AI_PROMPT.txt) · [单独补充翻译](https://themajunjian.github.io/aimanpost/kit/TRANSLATE_PROMPT.txt) · [发布前检查](https://themajunjian.github.io/aimanpost/?view=check) · [检查工具说明](docs/check.md)
 
+## 在书城发现作品
+
+[书城](https://themajunjian.github.io/aimanpost/) · [个人书架](https://themajunjian.github.io/aimanpost/?view=shelf) · [试读《我与白龙娘的深夜对话》](https://themajunjian.github.io/aimanpost/?repo=TheMaJunjian/astra-after-hours-comic&ref=main) · [申请上架](docs/catalog.md) · [制作省流版](docs/compression.md)
+
+书城展示已收录的公开作品。读者可以按题材、作品形式和翻译语言筛选，或根据自己在本机的阅读和收藏记录找相似作品。个人书架只显示自己收藏、读过或导入的作品。分享阅读链接不会自动上架。
+
+有省流版的作品支持在阅读设置中切换画质。创作者可用[压缩工具](https://themajunjian.github.io/aimanpost/kit/compress-comic.mjs)在本机准备 WebP 图片，正文和译图由作者仓库提供。书城可在作者授权后存放封面展示副本。
+
 [![风的来信 · 爱漫邮局原创示例，点击试读](public/samples/wind/banner.webp)](https://themajunjian.github.io/aimanpost/?sample=wind)
 
 ## 我想用几页漫画介绍电影
@@ -77,7 +85,7 @@ node tools/check-comic.mjs . --json --require-lang en,ja --require-images en
 
 1. 将私有作品下载或克隆到本机。在爱漫邮局「打开仓库 → 本地文件夹」中试读，打开「阅读设置 → 导出发布包」。
 2. 填写公开书名，勾选章节和页码，例如 `1-3,5`。各语言的译文和译图可分开选择。署名、原封面、章节名、简介、标签、原文及图片说明默认不带入。核对将要公开的图片和清单后下载 ZIP。
-3. 原格式会保留内嵌的提示词等信息。可选「导出为静态 PNG」只复制画面，动画会变为单帧，文件可能变大。仍需核对画面中的可见信息。
+3. 默认只导出一套阅读版 WebP。需要两种画质可选「双画质 WebP」，下载作品包后再下载省流包。WebP 和静态 PNG 只复制画面，动画变为单帧。「保留原文件」会保留动画和图片内嵌信息。请对照[发布教程](docs/compression.md)或使用[作者专用提示词](https://themajunjian.github.io/aimanpost/kit/LITE_PROMPT.txt)。
 4. 将 ZIP 解压到新的空目录，运行[发布目录检查](https://themajunjian.github.io/aimanpost/?view=check&release=1)。只将确认过的清单和图片传到独立公开仓库。已有公开作品更新时，先合并已发布章节，核对路径和提交内容，避免覆盖原有章节。
 
 AI 可以在两者的上级目录运行 `node check-comic.mjs ./public-copy --release --json`。将工具放在成稿目录 `public-copy` 外。创作指南中可分别指定 AI 的处理范围与允许公开的内容。[选择和检查细节](docs/format.md#由本地素材生成发布包)
@@ -151,4 +159,8 @@ node scripts/check-comic.mjs /path/to/my-comic --infer
 
 ## 示例与素材
 
+《我与白龙娘的深夜对话》的作品信息与封面来自 [TheMaJunjian 的公开漫画仓库](https://github.com/TheMaJunjian/astra-after-hours-comic)。本站只保存该作品的书目信息与封面预览。
+
 五部漫画和一部虚构电影的[漫画预告](docs/trailer-art-prompts.json)为此阅读器创作，由 OpenAI 内置图片生成工具辅助绘制。[记录的画面提示词](docs/art-prompts.json)包含各页脚本与参考图路径。标题字体为 Ma Shan Zheng 的精简字集，采用 [SIL Open Font License 1.1](public/fonts/OFL.txt)。界面图标使用 [Lucide](https://lucide.dev/)。
+
+网页优先使用浏览器的 WebP 编码器。在不支持 WebP 导出的浏览器上，按需加载本站提供的 [@jsquash/webp](public/licenses/jsquash-webp.txt)、[libwebp](public/licenses/libwebp.txt) 和 [wasm-feature-detect](public/licenses/wasm-feature-detect.txt)。作者的图片只在本机编码。

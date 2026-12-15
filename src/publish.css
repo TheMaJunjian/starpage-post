@@ -34,7 +34,17 @@
 .release-languages .release-text { grid-column: 2; }
 .release-languages .release-images { grid-column: 3; }
 .publish-dialog .hint { margin-top: 4px; font-size: 12px; }
-.release-format { margin-top: 14px; padding-top: 8px; border-top: 1px solid var(--line); }
+.release-format { margin:18px 0 0; padding:0; border:0; min-width:0; }
+.release-format legend { padding:0; font-weight:650; font-size:14px; margin-bottom:4px; }
+.release-format > div { display:grid; grid-template-columns:1fr 1fr; gap:5px; }
+.release-format > div label { background:var(--soft); border-radius:9px; padding:6px 9px; }
+.release-format label:has(input:checked) { background:var(--tint); box-shadow:inset 0 0 0 1px var(--accent); }
+.release-format input { accent-color:var(--red); margin:0; flex:none; width:16px; height:16px; }
+.release-format p { margin:7px 0; }
+.second-zip { margin:16px 0; padding:12px 15px; border-radius:12px; background:var(--soft); }
+.second-zip h3 { margin-top:0; }
+.second-zip button { margin-top:10px; }
+@media(max-width:440px) { .release-format > div { grid-template-columns:1fr; } }
 .release-format label { font-weight: 600; }
 .release-format p { font-size: 12px; }
 .publish-dialog .modal-actions { flex-wrap: wrap; margin-top: 19px; }

@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useSta
 import { BookOpen, Bookmark, Check, ChevronRight, ExternalLink, Languages, Share2, Trash2 } from 'lucide-react'
 import { describe, message, positionFor, resumePosition, sourceKey, type Book, type Edition, type Entry, type Position, type RepoSource, type Source } from './model.ts'
 import { availableLanguages, resolveEdition } from './editions.ts'
-import { chapterLabel, chaptersLabel, loadPreferences, loadShelf, sampleByKey, saveShelf, trailerDemo, writeSaved } from './library.ts'
+import { chapterLabel, coverUrl, lengthLabel, listedByKey, loadPreferences, loadShelf, sampleByKey, saveShelf, trailerDemo, writeSaved } from './library.ts'
 import { introductionLink, loadRepo, PickDirectory, readerLink, sourceFromQuery, sourcePage } from './sources.ts'
 import { trailerPitch } from './trailer.ts'
 import { Footer, Header, Shelf, type View } from './Shelf.tsx'
@@ -21,10 +21,10 @@ type Dialog = {type: 'import'; state?: ImportState} | {type: 'info'; book: Book}
 const CheckPage = lazy(()=>import('./CheckPage.tsx'))
 const TrailerStudio = lazy(()=>import('./TrailerStudio.tsx'))
 const start = {chapter: 0, page: 0}
-const homeLink = (view: View) => window.location.pathname + (view === 'shelf' ? '' : '?view=' + view)
+const homeLink = (view: View) => window.location.pathname + (view === 'store' ? '' : '?view=' + view)
 function viewName(params: URLSearchParams): View {
   const view = params.get('view')
-  return view === 'history' || view === 'guide' || view === 'check' || view === 'studio' ? view : 'shelf'
+  return view === 'history' || view === 'guide' || view === 'check' || view === 'studio' || view === 'shelf' ? view : 'store'
 }
 
 export function App() {
@@ -32,6 +32,7 @@ export function App() {
   const [data, setData] = useState(loadShelf)
   const [view, setView] = useState<View>(() => viewName(new URLSearchParams(location.search)))
   const [reading, setReading] = useState<Reading>()
+  const [storeKey,setStoreKey]=useState(0)
   const [preview, setPreview] = useState<Book>()
   const [dialog, setDialog] = useState<Dialog>()
   const [loading, setLoading] = useState(false)
@@ -54,7 +55,7 @@ export function App() {
     const book = reading?.book ?? preview
     const title = book?.source.kind === 'local' ? '本地试读' :
       book ? book.comic.title + (book.comic.trailer ? ' · 漫画预告' : '') :
-      view === 'studio' ? '制作漫画预告' : view === 'guide' ? '创作指南' : view === 'check' ? '发布前检查' : view === 'history' ? '阅读历史' : ''
+      view === 'studio' ? '制作漫画预告' : view === 'guide' ? '创作指南' : view === 'check' ? '发布前检查' : view === 'history' ? '阅读历史' : view === 'shelf' ? '我的书架' : ''
     document.title = title ? title + ' · 爱漫邮局' : '爱漫邮局 AimanPost · AI 漫画发布与阅读'
   }, [reading?.book, preview, view])
   useEffect(() => {
@@ -75,6 +76,7 @@ export function App() {
     cancel()
     if (next === 'trailer') { showPreview(trailerDemo); return }
     dismiss(); setHomeReady(true); setReading(undefined); setPreview(undefined); setView(next)
+    if (next==='store') setStoreKey(n=>n+1)
     if (location.pathname + location.search !== homeLink(next)) history.pushState(null, '', homeLink(next))
     shelfTop.current = 0
     window.scrollTo(0, 0)
@@ -85,7 +87,7 @@ export function App() {
   }
   function remove(b: Entry) {
     cache.current.get(b.key)?.release?.()
-    cache.current.delete(b.key)
+    if (b.source.kind!=='sample') cache.current.delete(b.key)
     setData(d => {
       const marks = { ...d.marks }
       delete marks[b.key]
@@ -105,7 +107,9 @@ export function App() {
     const {chapter, page} = pos
     const ch = book.comic.chapters[chapter]
     const finished = chapter === book.comic.chapters.length - 1 && page === ch.pages.length - 1
-    setData(d => ({...d, marks: {...d.marks, [book.key]: { ...pos, edition, updated: Date.now(), finished,
+    setData(d => ({...d,
+      entries:book.source.kind==='sample' && !d.entries.some(e=>e.key===book.key)?[describe(book),...d.entries]:d.entries,
+      marks: {...d.marks, [book.key]: { ...pos, edition, updated: Date.now(), finished,
       src: ch.pages[page].src, chapterTitle: ch.title }}}))
   }, [])
   // Opening an introduction must not mark a page as read or share a late reveal.
@@ -129,8 +133,8 @@ export function App() {
     const url = readerLink(book.source, pos, location.href, edition)
     if (!fromUrl) {
       shelfTop.current = window.scrollY
-      history.pushState({fromShelf: true}, '', url)
-    } else history.replaceState(history.state, '', url)
+      history.pushState({fromShelf: true, fromStore:view==='store' && !preview && listedByKey.has(book.key)}, '', url)
+    } else history.replaceState(query.get('quality')==='lite'?{...history.state,lite:true}:history.state, '', url)
     setReading({book, pos, edition})
     record(book, pos, edition)
   }
@@ -174,8 +178,10 @@ export function App() {
     } catch (e) {
       if (job.signal.aborted) return
       setHomeReady(true)
-      if (options.fromUrl) history.replaceState(null, '', homeLink('shelf'))
-      const entry = latest.current.entries.find(item => item.key === sourceKey(source))
+      if (options.fromUrl) { history.replaceState(null, '', homeLink('shelf')); setView('shelf') }
+      const key=sourceKey(source)
+      const entry = latest.current.entries.find(item => item.key===key) ||
+        (latest.current.favorites.includes(key) ? listedByKey.get(key):undefined)
       if (options.info && entry) {
         setDialog({type:'unavailable', entry, error: message(e)})
         return
@@ -207,7 +213,7 @@ export function App() {
           setHomeReady(true)
           setReading(undefined)
           setView(viewName(q))
-          if (viewName(q)!=='guide' || location.hash!=='#support') {
+          if (viewName(q)!=='guide' || !['#support','#catalog'].includes(location.hash)) {
             requestAnimationFrame(() => window.scrollTo(0, shelfTop.current))
           }
         }
@@ -245,18 +251,22 @@ export function App() {
         </Suspense> : view === 'check' ? <Suspense fallback={<div className="shell" role="status"><Spinner/> 正在加载检查工具…</div>}>
         <CheckPage guide={()=>go('guide')} open={book=>enter(book)}/>
       </Suspense> : view === 'guide' ? <Guide add={addLocal} read={open} check={()=>go('check')}/> :
-        <Shelf key={view} data={data} cache={cache.current} isHistory={view === 'history'} layout={prefs.layout}
+        <Shelf key={view+storeKey} data={data} cache={cache.current} view={view} layout={prefs.layout}
+          quality={prefs.quality} setQuality={quality=>setPrefs({...prefs,quality})}
           setLayout={layout => setPrefs({...prefs, layout})} go={go} read={open} add={add}
           clear={() => setDialog({type: 'clear'})} favorite={favorite}
           details={(entry: Entry) => void open(entry.source, {info: true})} />}
       <Footer go={go}/>
     </div>}
-    {reading && <Reader key={reading.book.key} {...reading} prefs={prefs} setPrefs={setPrefs} leave={leave}
+    {reading && <Reader key={reading.book.key} {...reading} backToStore={history.state?.fromStore} prefs={prefs} setPrefs={setPrefs} leave={leave}
       move={move} saved={data.favorites.includes(reading.book.key)} favorite={() => favorite(reading.book.key)}/>}
-    {dialog?.type === 'import' && <ImportDialog initial={dialog.state} close={dismiss} opened={b => enter(b)} guide={() => go('guide')}/>}
+    {dialog?.type === 'import' && <ImportDialog initial={dialog.state} close={dismiss} opened={b => {
+      if (!b.comic.trailer && view==='store' && !listedByKey.has(b.key)) go('shelf')
+      enter(b)
+    }} guide={() => go('guide')}/>}
     {loading && <Modal title="正在读取漫画" close={() => {
       cancel(); setHomeReady(true)
-      if (location.search.includes('repo=')) history.replaceState(null, '', homeLink('shelf'))
+      if (location.search.includes('repo=')) {history.replaceState(null, '', homeLink('shelf'));setView('shelf')}
     }} variant="pending"><p><Spinner/>连接 GitHub 仓库…</p></Modal>}
     {dialog?.type === 'clear' && <Modal title="清空阅读历史？" close={dismiss}>
       <p>所有漫画的阅读进度都会重置，书架和收藏会保留。</p>
@@ -282,10 +292,10 @@ export function App() {
     </Modal>}
     {details && <Modal key={details.key} title="作品详情" close={dismiss} variant="info-dialog">
       <div className="info-main">
-        <div className="info-cover"><Cover url={details.image(details.comic.cover)} title={details.comic.title}/></div>
+        <div className="info-cover"><Cover url={coverUrl(describe(details),cache.current,true)} title={details.comic.title}/></div>
         <div>
           <h3>{details.comic.title}</h3>
-          <p>{[details.comic.author, chaptersLabel(details.comic.chapters.length), describe(details).pages + ' 页'].filter(Boolean).join(' · ')}</p>
+          <p>{[details.comic.author, lengthLabel(describe(details)), describe(details).pages + ' 页'].filter(Boolean).join(' · ')}</p>
           <div className="info-tags">{details.comic.tags.map((tag,i) => <span key={i}>{tag}</span>)}</div>
           <div className="info-actions">
             <button className="primary" onClick={() => enter(details)}>
@@ -315,7 +325,8 @@ export function App() {
       </div>
       <div className="info-bottom">
         {details.source.kind === 'github' && <a href={sourcePage(details.source)} target="_blank" rel="noreferrer"><ExternalLink size={15}/>原仓库</a>}
-        {details.source.kind === 'sample' ? <span>爱漫邮局原创示例 · AI 辅助绘制</span> :
+        {details.source.kind === 'sample' && <span>爱漫邮局原创示例 · AI 辅助绘制</span>}
+        {(saved || mark || data.entries.some(e=>e.key===details.key)) &&
           <button onClick={() => setDialog({type:'remove', entry:describe(details)})}><Trash2 size={15}/>移出书架</button>}
       </div>
     </Modal>}

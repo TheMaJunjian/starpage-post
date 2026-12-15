@@ -1,11 +1,14 @@
 node_modules/
 dist/
 /fog.html
+public/catalog.json
 .local/
 public/kit/manga-template.zip
 public/kit/trailer-template.zip
 public/kit/check-comic.mjs
 public/kit/check-comic.mjs.sha256
+public/kit/compress-comic.mjs
+public/kit/compress-comic.mjs.sha256
 test-results/
 playwright-report/
 coverage/

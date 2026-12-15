@@ -1,0 +1,55 @@
+name: 书城上架、更新或下架
+description: 申请在爱漫邮局展示你的公开漫画或电影漫画预告，也可以更新、撤回已有条目。
+title: "[书城] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        这里的内容所有人可见。只填写公开成稿地址，请勿粘贴私人联系方式、令牌、未公开页或私有仓库地址。
+        [收录说明](https://github.com/TheMaJunjian/aimanpost/blob/main/docs/catalog.md) · [发布前检查](https://themajunjian.github.io/aimanpost/?view=check)
+  - type: dropdown
+    id: action
+    attributes:
+      label: 申请类型
+      options:
+        - 新作品上架
+        - 更新已有作品
+        - 下架作品或撤回封面授权
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: 公开作品的 GitHub 目录链接或已上架的读者链接
+      placeholder: https://github.com/OWNER/REPO/tree/main/my-book
+    validations:
+      required: true
+  - type: textarea
+    id: work
+    attributes:
+      label: 作品名、署名和申请内容
+      description: 上架请提供一句无剧透简介、题材、创作方式、内容提醒和可选的翻译语言。更新或撤回请说明涉及的项目。
+    validations:
+      required: true
+  - type: dropdown
+    id: cover
+    attributes:
+      label: 是否允许爱漫邮局在其公开仓库和网站存放封面压缩副本，用于书城卡片和推荐展示？
+      options:
+        - 只链接作者仓库中的封面
+        - 允许压缩并保存封面展示副本
+        - 撤回授权或不适用
+    validations:
+      required: true
+  - type: input
+    id: lite
+    attributes:
+      label: 可选的省流版
+      description: 已发布时可提供同一仓库中 lite.json 的公开链接。请先检查省流图片和译图。
+  - type: checkboxes
+    id: permission
+    attributes:
+      label: 确认
+      options:
+        - label: 我是作品发布者或已获授权。上架或更新时，我同意公开展示所提交的书目信息并链接公开作品。
+          required: true

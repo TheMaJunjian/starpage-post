@@ -28,7 +28,7 @@ node tools/check-comic.mjs . --json --require-lang en,ja --require-images en
 
 保留原库的私有权限。私有库中完整的作品、提示词和提交历史都留在原处。公开版本放在另一个独立仓库，所有人都能查看公开库的文件。
 
-在爱漫邮局本地试读时，打开「阅读设置 → 导出发布包」。选择章节和页码，分别勾选已校对的译文和译图，核对封面、画面和清单。若原图片有不希望公开的元数据，可选静态 PNG 只复制画面，动画会变成单帧。
+在爱漫邮局本地试读时，打开「阅读设置 → 导出发布包」。选择章节和页码，分别勾选已校对的译文和译图，核对封面、画面和清单。默认只导出一套 WebP，原稿留在本地。可选双画质，或保留原文件与动画。使用 `tools/LITE_PROMPT.txt` 可让创作会话帮你压缩、检查并在获授权后发布到你自己的公开仓库。
 
 把 ZIP 解压到新的空文件夹 `public-copy`，使用[发布目录检查](https://themajunjian.github.io/aimanpost/?view=check&release=1)复查。也可以在样例目录旁建立 `public-copy`，从本样例目录运行 `node tools/check-comic.mjs ../public-copy --release --json`。此模式会拒绝清单外的文件和多余字段，请勿直接拿含工具的样例目录作发布目录。
 
