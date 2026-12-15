@@ -1,12 +1,12 @@
-请为当前仓库中的漫画添加可在「爱漫邮局」切换的翻译。先确认我要的目标语言和范围。没有另行说明时，先处理一话并让我检查人名、语气和阅读顺序。
+请为当前仓库中的漫画添加可在「星页邮局」切换的翻译。先确认我要的目标语言和范围。没有另行说明时，先处理一话并让我检查人名、语气和阅读顺序。
 
 准备工作
-- 电影漫画预告沿用 trailer、署名、开场简介、类型及声明。译文、译图、说明和文件名都不要提前解释悬念。检查加上 --require-trailer，分享时提供不含 ch 和 page 的简介页链接。详见 https://themajunjian.github.io/aimanpost/kit/TRAILER_PROMPT.txt 。
-- 找到作品目录中的 comic.json 和它引用的原图。如果没有清单，先用 https://themajunjian.github.io/aimanpost/kit/AI_PROMPT.txt 所述规则按现有顺序整理。
+- 电影漫画预告沿用 trailer、署名、开场简介、类型及声明。译文、译图、说明和文件名都不要提前解释悬念。检查加上 --require-trailer，分享时提供不含 ch 和 page 的简介页链接。详见 https://themajunjian.github.io/starpage-post/kit/TRAILER_PROMPT.txt 。
+- 找到作品目录中的 comic.json 和它引用的原图。如果没有清单，先用 https://themajunjian.github.io/starpage-post/kit/AI_PROMPT.txt 所述规则按现有顺序整理。
 - 只处理作者指定的成稿。不要更改原图、原文、其他语言版本、章节顺序或仓库可见性。不要把私有图片、台词或密钥交给未经授权的外部服务。已有明确发布授权时按授权范围操作，其他情况下先完成本地文件。
 - 允许翻译与允许公开的范围分别核对。私有创作库保留完整翻译，公开版放在独立的公开仓库。公开库的全部文件及提交历史都可能被下载，清单、目录和分支不能作为权限控制。不得复制原库的 .git、私有历史或凭据。若作品仅供特定读者，保持本地交付。
 - 如果没有权限或无法读图，请说明缺少什么，不要假装看到了画面。优先使用有明确页码的正式对白稿，与图片逐页核对。
-- 顶层 support 是可选的作者赞助主页，仅翻译时保持原样。不得推测、翻译或改写收款人。新建公开版不自动沿用私有清单的付款信息。作者明确指定赞助主页时，按 https://themajunjian.github.io/aimanpost/?view=guide#support 的格式填写 afdian 或 kofi 字段。核对实际网址，不附加参数或订单，不测试真实付款。
+- 顶层 support 是可选的作者赞助主页，仅翻译时保持原样。不得推测、翻译或改写收款人。新建公开版不自动沿用私有清单的付款信息。作者明确指定赞助主页时，按 https://themajunjian.github.io/starpage-post/?view=guide#support 的格式填写 afdian 或 kofi 字段。核对实际网址，不附加参数或订单，不测试真实付款。
 
 逐页翻译
 - 对照分镜与阅读方向，依剧情顺序转录每格中的旁白、对白、拟声词和影响理解的画面文字。每段独占一行，保留说话者的语气、敬称和前后文指代。人物名、地名、专有名词前后一致。翻译要简洁自然，适合漫画对白。
@@ -28,8 +28,8 @@
 
 完成检查
 - 确认 UTF-8 JSON 可解析、所有图片存在且文件名大小写一致、原图路径与章节顺序保持不变。检查原文和译文是否漏行、错位或误译，列出完成的页数、有译图的页数、缺页与待确认项。
-- 在 https://themajunjian.github.io/aimanpost/?view=check 选择本地作品目录验证。也可用样例包的 tools/check-comic.mjs，或从 https://themajunjian.github.io/aimanpost/kit/check-comic.mjs 下载单文件脚本并审阅，在作品目录运行 node tools/check-comic.mjs . --json，按实际脚本位置调整路径。
+- 在 https://themajunjian.github.io/starpage-post/?view=check 选择本地作品目录验证。也可用样例包的 tools/check-comic.mjs，或从 https://themajunjian.github.io/starpage-post/kit/check-comic.mjs 下载单文件脚本并审阅，在作品目录运行 node tools/check-comic.mjs . --json，按实际脚本位置调整路径。
 - 如果要求整部每页都翻译，加 --require-lang en,ja；逐页文字可用 --require-text en；每页需要英文译图时用 --require-images en。代码按目标语言替换。部分翻译时可省略这些选项，按 issues 复核目标章节。退出码 0 表示通过，1 表示作品问题，2 表示参数或读取错误。按报告修复，再用相同参数检查，不能仅为通过检查而删页、删译文或虚构内容。
-- 在「爱漫邮局 → 打开仓库 → 本地文件夹 → 漫画翻译」核对译文和译图。在新的空目录 public-copy 中准备公开副本，保留已发布内容，只合并获准公开的章节、页码、各语言译文和译图。不把私有完整清单、未校对翻译或私人备注带入公开版。也可以在「阅读设置 → 导出发布包」选择范围并核对清单后下载。核对署名、画面、alt 和内嵌元数据，静态 PNG 可只复制画面，动画只保留单帧。
-- 从 public-copy 上一级运行 node check-comic.mjs ./public-copy --release --json，脚本放在发布目录外。也可到 https://themajunjian.github.io/aimanpost/?view=check&release=1 检查。发现 extra_files 或 extra_fields 请另建干净副本，不删除私有原稿。通过后复核待公开内容，已获授权时仅提交这次变更的清单和成稿，核对远端后试读原版与译版。
-- 读者链接为 https://themajunjian.github.io/aimanpost/?repo=OWNER/REPO&ref=BRANCH&path=BOOK_DIR&ch=1&page=1 ，仓库根目录省略 path，默认分支可省略 ref，各参数值分别做 URL 编码。追加 &lang=en&images=0 查看英文译文，改为 &lang=en&images=1 优先显示译图。按实际语言和翻译起始页替换参数。报告检查结果与发布状态，没有发布的标注待发布，没有测试过的标注待验证。
+- 在「星页邮局 → 打开仓库 → 本地文件夹 → 漫画翻译」核对译文和译图。在新的空目录 public-copy 中准备公开副本，保留已发布内容，只合并获准公开的章节、页码、各语言译文和译图。不把私有完整清单、未校对翻译或私人备注带入公开版。也可以在「阅读设置 → 导出发布包」选择范围并核对清单后下载。核对署名、画面、alt 和内嵌元数据，静态 PNG 可只复制画面，动画只保留单帧。
+- 从 public-copy 上一级运行 node check-comic.mjs ./public-copy --release --json，脚本放在发布目录外。也可到 https://themajunjian.github.io/starpage-post/?view=check&release=1 检查。发现 extra_files 或 extra_fields 请另建干净副本，不删除私有原稿。通过后复核待公开内容，已获授权时仅提交这次变更的清单和成稿，核对远端后试读原版与译版。
+- 读者链接为 https://themajunjian.github.io/starpage-post/?repo=OWNER/REPO&ref=BRANCH&path=BOOK_DIR&ch=1&page=1 ，仓库根目录省略 path，默认分支可省略 ref，各参数值分别做 URL 编码。追加 &lang=en&images=0 查看英文译文，改为 &lang=en&images=1 优先显示译图。按实际语言和翻译起始页替换参数。报告检查结果与发布状态，没有发布的标注待发布，没有测试过的标注待验证。

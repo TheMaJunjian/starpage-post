@@ -1,7 +1,7 @@
 import {imagePaths, isObject, type Comic, type Source} from './model.ts'
 import {rawUrl, repoSource, requestText} from './sources.ts'
 
-export const LITE_BRANCH = 'aimanpost-lite'
+export const LITE_BRANCH = 'starpage-lite'
 declare const __SAMPLE_EDITIONS__: Record<string,unknown>
 export const webProfile = {width:1280, quality:84}
 export const liteProfile = {width:840, quality:74}

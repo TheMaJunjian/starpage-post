@@ -10,7 +10,7 @@ const load=path=>JSON.parse(readFileSync(path,'utf8'))
 const source=load('catalog/works.json')
 const {works}=buildCatalog()
 const empty={entries:[],favorites:[],marks:{}}
-const [first,wind,neon,tanuki,orbit,mountain,film]=works
+const [first,wind,stars,neon,tanuki,orbit,mountain,film,story]=works
 const find=(filters={},data=empty)=>browse(works,{...defaults,...filters},data).selection.map(x=>x.book)
 test('public directory publishes only reviewed fields and the approved book is featured first',()=>{
   assert.deepEqual(load('public/catalog.json'),buildCatalog())
@@ -21,8 +21,11 @@ test('public directory publishes only reviewed fields and the approved book is f
   assert.equal(first.pages,435)
   assert.equal(first.extras,1)
   assert.ok(first.coverSmall)
-  assert.equal(works.length,7)
+  assert.equal(works.length,9)
   assert.equal(film.preview,true)
+  assert.equal(stars.novel,true)
+  assert.equal(story.novel,true)
+  assert.equal(first.lite.ref,'aimanpost-lite')
   assert.ok(works.every(b=>!('chapters' in b || 'marks' in b || 'support' in b) && b.source.kind!=='local'))
   const modified={...source.works[0],pagesData:'unapproved',token:'private',support:{anything:'unsafe'}}
   assert.deepEqual(buildCatalog({version:1,works:[modified]}).works[0],first)
@@ -59,12 +62,15 @@ test('title, description, genre, translation and format filters combine and can 
   assert.deepEqual(find({format:'preview'}),[film])
   assert.deepEqual(find({format:'series'}),[first,wind])
   assert.deepEqual(find({language:'ja'}),[wind])
-  assert.equal(find({language:'any'}).length,6)
+  assert.equal(find({language:'any'}).length,7)
+  assert.deepEqual(find({format:'novel'}),[stars,story])
+  assert.deepEqual(find({format:'novel',language:'en'}),[story])
+  assert.deepEqual(find({format:'comic'}),[first,wind,neon,tanuki,orbit,mountain,film])
   assert.deepEqual(find({tag:'科幻',language:'en',format:'single'}),[neon,orbit])
   const filter={...defaults,query:'夜 & 夏',tag:'日常',format:'series',language:'ja',sort:'recent'}
-  const url=new URL(storePath('/aimanpost/',filter),'https://example.com')
+  const url=new URL(storePath('/starpage-post/',filter),'https://example.com')
   assert.deepEqual(filtersFrom(url.searchParams),filter)
-  assert.equal(storePath('/aimanpost/',defaults),'/aimanpost/')
+  assert.equal(storePath('/starpage-post/',defaults),'/starpage-post/')
   assert.deepEqual(filtersFrom(new URLSearchParams('sort=constructor&format=__proto__')),defaults)
   assert.equal(find({sort:'short'})[0].pages,2)
   assert.equal(find({sort:'long'})[0],first)

@@ -1,0 +1,150 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://themajunjian.github.io/starpage-post/kit/novel.schema.json",
+  "title": "星页邮局 Starpage Post · 小说清单 v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "title",
+    "chapters"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "pattern": "\\S"
+    },
+    "author": {
+      "type": "string",
+      "maxLength": 120
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 4000
+    },
+    "cover": {
+      "type": "string",
+      "maxLength": 1024,
+      "pattern": "^(?!/)(?!.*(?:^|/)\\.{1,2}(?:/|$))(?!.*//)[^:\\\\\\u0000-\\u001f\\u007f\\u202a-\\u202e\\u2066-\\u2069]+\\.(?:[Jj][Pp][Ee]?[Gg]|[Pp][Nn][Gg]|[Ww][Ee][Bb][Pp]|[Gg][Ii][Ff]|[Aa][Vv][Ii][Ff])$"
+    },
+    "tags": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+        "type": "string",
+        "maxLength": 30
+      }
+    },
+    "language": {
+      "$ref": "#/$defs/locale"
+    },
+    "status": {
+      "enum": [
+        "ongoing",
+        "completed"
+      ]
+    },
+    "support": {
+      "type": "object",
+      "description": "作者自愿提供的公开赞助主页。无主页时省略整个字段。",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "afdian": {
+          "type": "string",
+          "pattern": "^https://afdian\\.com/a/[A-Za-z0-9_-]{1,64}/?$"
+        },
+        "kofi": {
+          "type": "string",
+          "pattern": "^https://ko-fi\\.com/[A-Za-z0-9_-]{1,64}/?$"
+        }
+      }
+    },
+    "chapters": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 10000,
+      "items": {
+        "oneOf": [
+          {
+            "$ref": "#/$defs/source"
+          },
+          {
+            "$ref": "#/$defs/chapter"
+          }
+        ]
+      }
+    }
+  },
+  "$defs": {
+    "locale": {
+      "type": "string",
+      "maxLength": 35,
+      "pattern": "^[a-zA-Z]{2,3}(?:-[a-zA-Z0-9]{2,8}){0,3}$"
+    },
+    "source": {
+      "type": "string",
+      "maxLength": 1024,
+      "pattern": "^(?!/)(?!.*(?:^|/)\\.{1,2}(?:/|$))(?!.*//)[^:\\\\\\u0000-\\u001f\\u007f\\u202a-\\u202e\\u2066-\\u2069]+\\.(?:[Mm][Dd]|[Tt][Xx][Tt]|[Mm][Aa][Rr][Kk][Dd][Oo][Ww][Nn])$"
+    },
+    "translation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "src"
+      ],
+      "properties": {
+        "src": {
+          "$ref": "#/$defs/source"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 160
+        }
+      }
+    },
+    "chapter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "src"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^(?=.*\\S)[^\\r\\n\\t]+$",
+          "description": "全书唯一的稳定标识。省略时使用正文路径。"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "src": {
+          "$ref": "#/$defs/source"
+        },
+        "translations": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/locale"
+          },
+          "additionalProperties": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/source"
+              },
+              {
+                "$ref": "#/$defs/translation"
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,15 +1,15 @@
 import { useId, useState } from 'react'
 import { ArrowUpRight, ChevronDown, Heart } from 'lucide-react'
-import type { Book } from './model.ts'
+import type { Work } from './novel.ts'
 import { providers, readSupport, supportFromFields, type SupportLinks } from './support.ts'
 import './support.css'
 
 // No provider scripts, redirects, payment data or requests on page load.
 // Only render external links after a reader chooses to inspect the recipients.
-export function SupportPanel({book}: {book:Book}) {
+export function SupportPanel({book}: {book:Work}) {
   const [expanded,setExpanded]=useState(false)
   const id=useId()
-  const links=readSupport(book.comic.support).links
+  const links=readSupport('novel' in book ? book.novel.support : book.comic.support).links
   if (!links) return null
   const options=providers.filter(p=>links[p.key])
   return <div className="patron">
@@ -20,13 +20,13 @@ export function SupportPanel({book}: {book:Book}) {
     <div id={id} hidden={!expanded}>
       {expanded && <>
         <p>{book.source.kind==='github' ? <>主页由作品仓库 <bdi>{book.source.repo}</bdi> 提供。</> : '主页由作品清单提供。'}
-          爱漫邮局未核实收款人身份，请在外部平台确认作者、金额和赞助周期。</p>
+          星页邮局未核实收款人身份，请在外部平台确认作者、金额和赞助周期。</p>
         {options.map(p=><a href={links[p.key]} key={p.key} target="_blank" rel="noopener noreferrer nofollow"
           referrerPolicy="no-referrer">
           <span><strong>前往{p.name}</strong><bdi dir="ltr">{links[p.key]}</bdi></span>
           <ArrowUpRight size={18}/>
         </a>)}
-        <p>赞助完全自愿。爱漫邮局不经手资金、不抽成。手续费和到账时间以外部平台为准。</p>
+        <p>赞助完全自愿。星页邮局不经手资金、不抽成。手续费和到账时间以外部平台为准。</p>
       </>}
     </div>
   </div>
@@ -55,6 +55,6 @@ export function SupportSummary({links}:{links:SupportLinks}) {
   return <div className="patron-summary">
     <strong><Heart size={15}/>将公开以下赞助主页</strong>
     {providers.map(p=>links[p.key] && <bdi key={p.key} dir="ltr">{links[p.key]}</bdi>)}
-    <p>请核对每个地址对应的作者。爱漫邮局只检查格式。</p>
+    <p>请核对每个地址对应的作者。星页邮局只检查格式。</p>
   </div>
 }

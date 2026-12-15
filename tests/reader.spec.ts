@@ -10,13 +10,13 @@ const start = async (page: Page) => {
   await button(page, '开始阅读').click()
   await expect(page.locator('.sheet.ok')).toBeVisible()
 }
-test('AimanPost header, social preview and repository link match the published project',async({page})=>{
+test('Starpage Post header, social preview and repository link match the published project',async({page})=>{
   await page.goto('./')
-  await expect(page).toHaveTitle(/爱漫邮局 AimanPost/)
+  await expect(page).toHaveTitle(/星页邮局 Starpage Post/)
   await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content',
-    'https://themajunjian.github.io/aimanpost/samples/wind/banner.webp')
-  await expect(page.locator('.site-footer a')).toHaveAttribute('href','https://github.com/TheMaJunjian/aimanpost')
-  const home=button(page,'爱漫邮局 AimanPost 首页')
+    'https://themajunjian.github.io/starpage-post/samples/stars/banner.webp')
+  await expect(page.locator('.site-footer a')).toHaveAttribute('href','https://github.com/TheMaJunjian/starpage-post')
+  const home=button(page,'星页邮局 Starpage Post 首页')
   await expect(home).toBeVisible()
   await page.evaluate(()=>document.fonts.ready)
   for(const width of [320,375,641,781,1280]){
@@ -84,7 +84,7 @@ test('reading direction, scroll position, zoom and end-of-book behavior', async 
 })
 test('desktop and mobile-sized bookshelf controls, favorites, search, dark mode and slide assets', async ({page})=>{
   await page.goto('./')
-  for (const title of ['我与白龙娘的深夜对话','风的来信','霓虹失眠','狸猫食堂','白昼行星','山海拾遗']) {
+  for (const title of ['我与白龙娘的深夜对话','风的来信','借星人','霓虹失眠','狸猫食堂','白昼行星','山海拾遗']) {
     await expect(page.locator('h1')).toHaveText(title)
     await expect.poll(()=>page.locator('.hero-art').evaluate((i: HTMLImageElement)=>i.naturalWidth)).toBeGreaterThan(1000)
     await button(page,'下一部推荐').click()
@@ -100,16 +100,17 @@ test('desktop and mobile-sized bookshelf controls, favorites, search, dark mode 
   await expect(page.locator('html')).toHaveAttribute('data-theme','dark')
   await expect(page.locator('.list .book')).toHaveCount(1)
   await button(page,'书城').click()
-  await expect(page.locator('.list .book')).toHaveCount(7)
+  await expect(page.locator('.list .book')).toHaveCount(9)
   await page.getByRole('searchbox').fill('风的来信')
-  await expect(page.locator('.book')).toHaveCount(1)
+  await expect(page.locator('.book')).toHaveCount(2)
+  await expect(button(page,'风的来信 · 小说版 详情')).toBeVisible()
   await button(page,'风的来信 详情').click()
   await expect(page.getByRole('dialog')).toContainText('6 页')
   await page.getByRole('dialog').getByRole('button', { name: '取消收藏' }).click()
   await button(page,'关闭').click()
   await page.setViewportSize({width:360,height:740})
   await button(page,'清除搜索').click()
-  await expect(page.locator('.book')).toHaveCount(7)
+  await expect(page.locator('.book')).toHaveCount(9)
   await expect(page.locator('body')).toHaveCSS('overflow','visible')
 })
 test('deep link, reading and chapter share URLs', async ({page})=>{
@@ -130,7 +131,7 @@ test('local preview verifies and renders pictures without sending content or per
   await button(page,'打开仓库').click()
   await button(page,'本地文件夹').click()
   page.on('request',r=>{ if (r.method() !== 'GET' || /githubusercontent\.com|api\.github\.com/.test(r.url())) external.push(r.url()) })
-  await page.locator('input[type=file]').setInputFiles(resolve('public/samples/wind'))
+  await page.locator('input[type=file][webkitdirectory]').setInputFiles(resolve('public/samples/wind'))
   await expect(page.locator('.sheet.ok')).toBeVisible()
   await expect(page).toHaveURL(/local=/)
   await expect(button(page,'分享漫画')).toHaveCount(0)
@@ -188,7 +189,7 @@ test('creator guide, sample download, AI prompt and link builder',async ({page})
   await expect(page.getByRole('link',{name:'试读中英对照版'})).toHaveAttribute('href',/lang=en/)
   await button(page,'整理仓库').click()
   await page.getByText('用《风的来信》试一试').click()
-  await expect(page.getByLabel('读者链接')).toHaveValue(/repo=TheMaJunjian\/aimanpost&ref=main&path=public\/samples\/wind$/)
+  await expect(page.getByLabel('读者链接')).toHaveValue(/repo=TheMaJunjian\/starpage-post&ref=main&path=public\/samples\/wind$/)
   const [download] = await Promise.all([page.waitForEvent('download'),page.getByText('下载样例包').click()])
   const archive = unzipSync(readFileSync(await download.path()))
   expect(JSON.parse(new TextDecoder().decode(archive['comic.json'])).chapters.length).toBe(3)

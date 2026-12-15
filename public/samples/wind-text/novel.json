@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "title": "风的来信",
+  "author": "星页邮局编辑部",
+  "language": "zh-Hans",
+  "status": "completed",
+  "tags": [
+    "奇幻",
+    "治愈"
+  ],
+  "cover": "cover.webp",
+  "description": "海岛邮差小满收到了一封十年后寄来的信。信上是她自己的字迹，只有一个请求，今晚，请点亮灯塔。",
+  "chapters": [
+    {
+      "id": "letter",
+      "title": "海风邮局",
+      "src": "chapters/01.txt",
+      "translations": {
+        "en": {
+          "title": "The Seaside Post Office",
+          "src": "en/01.txt"
+        }
+      }
+    },
+    {
+      "id": "beacon",
+      "title": "灯塔之夜",
+      "src": "chapters/02.txt",
+      "translations": {
+        "en": {
+          "title": "A Night at the Lighthouse",
+          "src": "en/02.txt"
+        }
+      }
+    },
+    {
+      "id": "wind",
+      "title": "寄往昨天",
+      "src": "chapters/03.txt",
+      "translations": {
+        "en": {
+          "title": "A Letter to Yesterday",
+          "src": "en/03.txt"
+        }
+      }
+    }
+  ]
+}

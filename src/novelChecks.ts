@@ -1,0 +1,108 @@
+import { beginCheck, type Input, type Problem, type Report } from './checks.ts'
+import { isObject, message } from './model.ts'
+import { blocksOf, decodeText, MAX_TEXT, parseNovel, type Novel } from './novel.ts'
+
+export function looksLikeNovel(text:string) {
+  try {
+    const data=JSON.parse(text.replace(/^\uFEFF/,''))
+    const first=data?.chapters?.[0]
+    return typeof first==='string' || (isObject(first) && 'src' in first && !('pages' in first)) || 'status' in (isObject(data)?data:{})
+  } catch {return false}
+}
+
+export function chapterProblem(size:number,bytes?:ArrayBuffer,file='',title=''):Problem|undefined {
+  if (!size) return {code:'empty_text',message:'正文是空文件。请补充这一章。'}
+  if (size>MAX_TEXT) return {code:'text_too_large',message:'章节超过 2 MiB，请拆分成多个章节。'}
+  if (!bytes) return
+  try {blocksOf(decodeText(bytes),file,title)}
+  catch (e) {return {code:'invalid_text',message:message(e)}}
+}
+export function chapterTitles(novel:Novel) {
+  const titles=new Map<string,string>()
+  for (const c of novel.chapters) {
+    titles.set(c.src,c.title)
+    for (const tr of Object.values(c.translations || {})) titles.set(tr.src,tr.title || c.title)
+  }
+  return titles
+}
+function extraFields(data:unknown) {
+  const extra=(obj:unknown,fields:string[])=>isObject(obj) && Object.keys(obj).some(k=>!fields.includes(k))
+  if (!isObject(data) || !Array.isArray(data.chapters) || extra(data,['version','title','author','description','language','tags','status','cover','chapters','support'])) return true
+  for (const ch of data.chapters) {
+    if (extra(ch,['id','title','src','translations'])) return true
+    if (isObject(ch?.translations) && Object.values(ch.translations).some(t=>extra(t,['title','src']))) return true
+  }
+  return false
+}
+export function inspectNovel(input:Input):{report:Report;novel?:Novel} {
+  const checked=beginCheck(input,true)
+  if (!('add' in checked)) return {report:checked.report}
+  const {report,data,add,bad}=checked
+  const {files,strict=false,release=false,required=[]}=input
+  let novel:Novel
+  try {novel=parseNovel(data)}
+  catch (e) {return bad({code:'invalid_novel',message:message(e)})}
+  if (input.requireTrailer) bad({code:'missing_trailer',message:'小说不能用作漫画预告，请关闭预告要求或选择正确的目录。'})
+  const s=report.summary
+  s.title=novel.title
+  s.chapters=novel.chapters.length
+  s.images=novel.cover?1:0
+  const norm=(path:string)=>path.normalize('NFC').toLowerCase()
+  const actual=new Map<string,string>()
+  if (files) for (const path of files) actual.set(norm(path),path)
+  const paths=new Set<string>()
+  const counts=new Map<string,number>()
+  function check(path:string,field:string,chapter?:number,language?:string) {
+    const where={path,field,chapter,language}
+    if (paths.has(path)) {
+      s.duplicates++
+      add({...where,code:'reused_text',message:'多处引用同一份正文，请核对语言与章节。',severity:'warning'})
+      return
+    }
+    paths.add(path)
+    if (!files) return
+    if (!files.has(path)) {
+      const suggestion=actual.get(norm(path))
+      if (suggestion) bad({code:'path_case',message:'路径大小写或字符形式与实际文件不一致。'},{...where,suggestion})
+      else bad({code:chapter?'missing_text_file':'missing_image',message:'找不到清单引用的'+(chapter?language?'译文。':'正文。':'封面。')},where)
+      return
+    }
+    s.checkedFiles++
+    const issue=input.inspect?.(path)
+    if (issue) bad(issue,where)
+  }
+  if (novel.cover) check(novel.cover,'cover')
+  for (const [i,ch] of novel.chapters.entries()) {
+    const field='chapters['+i+']'
+    check(ch.src,field+'.src',i+1)
+    for (const [code,value] of Object.entries(ch.translations || {})) {
+      counts.set(code,(counts.get(code)||0)+1)
+      check(value.src,field+'.translations.'+code,i+1,code)
+    }
+  }
+  if (release && files) {
+    let extra=input.excludedEntries ?? 0
+    for (const path of files) if (path!=='novel.json' && !paths.has(path)) extra++
+    if (extra) bad({code:'extra_files',message:'发布目录中有 '+extra+' 项不在清单内。请在空目录中单独准备 novel.json、公开正文、译文与封面。'},{field:'发布目录'})
+  }
+  if (extraFields(data)) add({severity:release?'error':'warning',code:'extra_fields',message:'清单含有未使用字段。请核对拼写，并从发布副本中移除笔记等多余内容。'})
+  if (counts.size && !novel.language) add({severity:'warning',field:'language',code:'missing_original_language',message:'有译文但未声明原文语言，请在顶层填写 language。'})
+  for (const {code,kind} of required) {
+    if (kind==='images') bad({code:'novel_no_images',message:'小说按章提供译文，请将翻译要求改为「必须有译文」。'})
+    if (!counts.has(code)) counts.set(code,0)
+  }
+  for (const [code,covered] of counts) {
+    const missing=s.chapters-covered
+    report.languages.push({code,covered,missing,textPages:covered,imagePages:0})
+    if (!missing) continue
+    const positions=[]
+    for (const [i,ch] of novel.chapters.entries()) {
+      if (!ch.translations?.[code]) positions.push({chapter:i+1,page:0})
+      if (positions.length===100) break
+    }
+    add({severity:required.some(r=>r.code===code)?'error':'warning',code:'translation_gap',language:code,missing,positions,
+      message:'有 '+missing+' 章缺少译文。阅读器会在这些章节显示原文。'})
+  }
+  report.ok=s.errors===0 && (!strict || !s.warnings)
+  return {report,novel}
+}

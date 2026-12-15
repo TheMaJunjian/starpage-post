@@ -35,7 +35,7 @@ export function Spinner() {
 export function Cover({url, title, eager = false}: {url?: string; title: string; eager?: boolean}) {
   const [bad, setBad] = useState(false)
   if (bad || !url) return <div className="missing-cover"><BookOpen /><span>{title}</span></div>
-  const responsive = url.startsWith('./samples/') && url.endsWith('/cover.webp')
+  const responsive = url.startsWith('./samples/') && !url.includes('/wind-text/') && url.endsWith('/cover.webp')
   return <img className="cover" src={url} alt={title + ' 封面'} loading={eager ? 'eager' : 'lazy'} fetchPriority="low"
     srcSet={responsive ? url.replace('/cover.webp','/thumb.webp') + ' 320w, ' + url + ' 500w' : undefined}
     sizes={responsive ? '(max-width: 515px) 46vw, (max-width: 640px) 30vw, (max-width: 780px) 22vw, (max-width: 1340px) 17vw, 216px' : undefined}
@@ -66,15 +66,15 @@ export function CopyButton({text, label = '复制链接', className = 'primary',
     <span aria-live="polite">{copied ? '已复制' : error ? '请手动复制' : label}</span>
   </button>
 }
-export function Share({url, first, close, pitch}: {url: string; first: string; close: () => void; pitch?:string}) {
+export function Share({url, first, close, pitch, novel}: {novel?:boolean; url: string; first: string; close: () => void; pitch?:string}) {
   const [start, setStart] = useState(false)
   const input = useRef<HTMLInputElement>(null)
   const text = useRef<HTMLTextAreaElement>(null)
   const value = start ? first : url
   const invitation=pitch ? pitch+'\n'+value : ''
-  return <Modal title={pitch ? '分享漫画预告' : '分享漫画'} close={close} variant="share-dialog">
+  return <Modal title={novel ? '分享小说' : pitch ? '分享漫画预告' : '分享漫画'} close={close} variant="share-dialog">
     {url !== first && <div className="segments">
-      <button className={!start ? 'active' : ''} aria-pressed={!start} onClick={() => setStart(false)}>当前页</button>
+      <button className={!start ? 'active' : ''} aria-pressed={!start} onClick={() => setStart(false)}>{novel ? '当前位置' : '当前页'}</button>
       <button className={start ? 'active' : ''} aria-pressed={start} onClick={() => setStart(true)}>从头阅读</button>
     </div>}
     <label className="field">阅读链接

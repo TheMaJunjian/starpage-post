@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://themajunjian.github.io/aimanpost/kit/comic.schema.json",
-  "title": "爱漫邮局 AimanPost · 漫画清单 v1",
+  "$id": "https://themajunjian.github.io/starpage-post/kit/comic.schema.json",
+  "title": "星页邮局 Starpage Post · 漫画清单 v1",
   "type": "object",
   "required": [
     "title",
@@ -24,7 +24,7 @@
     },
     "lite": {
       "type": "boolean",
-      "description": "同仓库 aimanpost-lite 分支的相同作品目录已有可用的 lite.json。"
+      "description": "同仓库 starpage-lite 分支的相同作品目录已有可用的 lite.json。"
     },
     "support": {
       "type": "object",

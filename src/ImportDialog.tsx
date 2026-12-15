@@ -1,25 +1,27 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ArrowRight, ChevronDown, ChevronRight, FolderOpen, ShieldCheck, Sparkles } from 'lucide-react'
-import { message, type Book, type RepoSource } from './model.ts'
-import { example, loadLocal, loadRepo, parseRepo, PickDirectory, repoSource } from './sources.ts'
+import { message, type RepoSource } from './model.ts'
+import type { Work } from './novel.ts'
+import { example, novelExample, sourcePath, loadLocal, loadRepo, parseRepo, PickDirectory, repoSource } from './sources.ts'
 import { GitHub, Modal, Spinner } from './ui.tsx'
 
 export function ImportDialog({close, opened, guide, initial}: {
   close: () => void
-  opened: (b: Book) => void
+  opened: (b: Work) => void
   guide: () => void
   initial?: { source?: RepoSource; error?: string; choices?: string[]; local?: boolean }
 }) {
   const [tab, setTab] = useState<'github' | 'local'>(initial?.local ? 'local' : 'github')
   const [address, setAddress] = useState(initial?.source?.repo ?? '')
   const [ref, setRef] = useState(initial?.source?.ref === 'HEAD' ? '' : initial?.source?.ref ?? '')
-  const [path, setPath] = useState(initial?.source?.path ?? '')
+  const [path, setPath] = useState(initial?.source ? sourcePath(initial.source) : '')
   const [advanced, setAdvanced] = useState(!!ref || !!path)
   const [error, setError] = useState(initial?.error ?? '')
   const [busy, setBusy] = useState(false)
   const [choices, setChoices] = useState<string[]>(initial?.choices ?? [])
   const files = useRef<File[]>([])
   const picker = useRef<HTMLInputElement>(null)
+  const textPicker = useRef<HTMLInputElement>(null)
   const link = useRef<HTMLInputElement>(null)
   const task = useRef<AbortController | null>(null)
 
@@ -39,7 +41,7 @@ export function ImportDialog({close, opened, guide, initial}: {
     task.current = aborter
     setError(''); setBusy(true)
     try {
-      let book: Book
+      let book: Work
       if (tab === 'github') {
         const source = parseRepo(address, ref, path)
         book = await loadRepo(directory ? repoSource(source.repo, source.ref, [source.path, directory].filter(Boolean).join('/')) :
@@ -60,7 +62,7 @@ export function ImportDialog({close, opened, guide, initial}: {
     e.preventDefault()
     if (!busy) void load()
   }
-  return <Modal title="打开漫画" close={close} variant="import-dialog">
+  return <Modal title="打开漫画或小说" close={close} variant="import-dialog">
     <div className="segments">
       <button className={tab === 'github' ? 'active' : ''} aria-pressed={tab === 'github'} onClick={() => switchTab('github')}>
         <GitHub size={18}/> GitHub 仓库
@@ -76,12 +78,16 @@ export function ImportDialog({close, opened, guide, initial}: {
             onChange={e => { setAddress(e.target.value); reset() }}
             placeholder="https://github.com/用户名/仓库名" required maxLength={2300} />
         </label>
-        <div className="form-note">
+        <div className="form-note import-examples">
           <span>也可输入「用户名/仓库名」</span>
           <button type="button" className="link" disabled={busy} onClick={() => {
+            setAddress(novelExample); setRef(''); setPath(''); setAdvanced(false); reset(); link.current?.focus()
+          }}>小说示例</button>
+          <button type="button" className="link" disabled={busy} onClick={() => {
             setAddress(example); setRef(''); setPath(''); setAdvanced(false); reset(); link.current?.focus()
-          }}>填入示例</button>
+          }}>漫画示例</button>
         </div>
+        <p className="hint import-formats">支持漫画和小说目录，也可粘贴 GitHub 上的 novel.json、TXT 或 Markdown 链接。</p>
         <button type="button" className="advanced-toggle" aria-expanded={advanced} onClick={() => setAdvanced(!advanced)}>
           <ChevronDown size={15}/> 分支与子目录{!advanced && (ref || path) ? '（已指定）' : '（可选）'}
         </button>
@@ -103,11 +109,17 @@ export function ImportDialog({close, opened, guide, initial}: {
           if (files.current.length) { reset(); void load() }
         }}/>
         <FolderOpen size={40} strokeWidth={1.5}/>
-        <strong>选择包含漫画图片的文件夹</strong>
-        <p>可打开私有仓库的本地副本。试读后，在阅读设置中选择成稿，导出发布包。</p>
+        <strong>打开漫画或小说</strong>
+        <p>选择含图片、comic.json 或 novel.json 的文件夹。也可直接试读 UTF-8 的 TXT 或 Markdown 文件。</p>
         <button type="button" disabled={busy} className="primary" onClick={() => picker.current?.click()}>
           {busy ? <><Spinner/> 正在读取…</> : '选择文件夹'}
         </button>
+        <input type="file" hidden accept=".txt,.md,.markdown" ref={textPicker} onChange={e=>{
+          files.current=Array.from(e.currentTarget.files || [])
+          e.currentTarget.value=''
+          if (files.current.length) { reset(); void load() }
+        }}/>
+        <button type="button" disabled={busy} className="link single-story" onClick={()=>textPicker.current?.click()}>打开单本 TXT / Markdown</button>
       </div>}
     {choices.length > 0 && <div className="choices"><strong>发现多部作品，选择一个目录</strong>
       <div>{choices.map(dir => <button key={dir} disabled={busy} onClick={() => void load(dir)}>
@@ -119,6 +131,6 @@ export function ImportDialog({close, opened, guide, initial}: {
     <p className="privacy"><ShieldCheck size={16}/>{tab === 'github' ?
       '仅访问公开内容，书架和进度保存在此浏览器。' :
       '文件仅在此页面读取，不会上传，刷新后需重新选择。'}</p>
-    <footer><button className="link" onClick={guide}><Sparkles size={16}/> 用 AI 整理漫画仓库 <ChevronRight size={15}/></button></footer>
+    <footer><button className="link" onClick={guide}><Sparkles size={16}/> 用 AI 发布漫画或小说 <ChevronRight size={15}/></button></footer>
   </Modal>
 }

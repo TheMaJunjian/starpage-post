@@ -5,6 +5,9 @@ import { existsSync, readFileSync } from 'node:fs'
 const samples = Object.fromEntries(['wind', 'neon', 'tanuki', 'orbit', 'mountain', 'fog'].map(id => [
   id, JSON.parse(readFileSync(`public/samples/${id}/comic.json`, 'utf8')),
 ]))
+const novels = Object.fromEntries(['stars','wind-text'].map(id=>[
+  id,JSON.parse(readFileSync('public/samples/'+id+'/novel.json','utf8')),
+]))
 // Avoid an extra network round trip before displaying the first lightweight page.
 const sampleEditions=Object.fromEntries(Object.keys(samples)
   .filter(id=>existsSync(`public/lite/${id}/lite.json`))
@@ -15,8 +18,10 @@ export default defineConfig({
   worker: {format:'es'},
   define: {
     __CATALOG__: JSON.stringify(JSON.parse(readFileSync('public/catalog.json','utf8')).works),
+    __NOVELS__: JSON.stringify(novels),
     __SAMPLES__: JSON.stringify(samples),
     __SAMPLE_EDITIONS__: JSON.stringify(sampleEditions),
+    __NOVEL_PROMPT__: JSON.stringify(readFileSync('public/kit/NOVEL_PROMPT.txt', 'utf8')),
     __TRAILER_PROMPT__: JSON.stringify(readFileSync('public/kit/TRAILER_PROMPT.txt', 'utf8')),
     __PROMPT__: JSON.stringify(readFileSync('public/kit/AI_PROMPT.txt', 'utf8')),
     __LITE_PROMPT__: JSON.stringify(readFileSync('public/kit/LITE_PROMPT.txt', 'utf8')),

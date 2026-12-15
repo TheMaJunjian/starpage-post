@@ -1,0 +1,108 @@
+# 在星页邮局发布小说
+
+一章一个文件，作者在自己的公开仓库连载，读者打开链接就能看。星页邮局按需读取当前章，无需创建账号。正在创作的内容可保留在本地或另一个私有仓库。
+
+[小说书城](https://themajunjian.github.io/starpage-post/?format=novel) · [创作指南](https://themajunjian.github.io/starpage-post/?view=guide#novel) · [中英示例包](https://themajunjian.github.io/starpage-post/kit/novel-template.zip) · [给 AI 的提示词](https://themajunjian.github.io/starpage-post/kit/NOVEL_PROMPT.txt) · [发布前检查](https://themajunjian.github.io/starpage-post/?view=check)
+
+## 先读一部
+
+- [《借星人》](https://themajunjian.github.io/starpage-post/?sample=stars) 采用 Markdown。正文中的引文和分隔符可以直接排版。
+- [《风的来信》小说版](https://themajunjian.github.io/starpage-post/?sample=wind-text) 采用 TXT。选择工具栏上的译文按钮可以切换到 [English](https://themajunjian.github.io/starpage-post/?sample=wind-text&lang=en)，目录还可跳转到[漫画版](https://themajunjian.github.io/starpage-post/?sample=wind)。
+- [从公开仓库读取同一部作品](https://themajunjian.github.io/starpage-post/?repo=TheMaJunjian/starpage-post&ref=main&path=public/samples/wind-text&format=novel)。查看[原始清单](https://github.com/TheMaJunjian/starpage-post/blob/main/public/samples/wind-text/novel.json)。
+
+阅读时，轻点正文收起或显示工具栏。可调字号、字体、行距、纸色和桌面行宽。键盘左右键切章，C 打开目录，Esc 返回。分享时可选「当前位置」或「从头阅读」。公开作品的书架、收藏、阅读位置与设置保存在当前浏览器。清空浏览器站点数据会丢失这些记录。
+
+## 只有一个文件
+
+打开「打开仓库」，粘贴 GitHub 的公开 TXT 或 Markdown 文件链接。也可切到「本地文件夹」，选择「打开单本 TXT / Markdown」。输入为 UTF-8，最大 8 MiB。单文件会一次性读取，按独立的「第一章 初见」「Chapter 1」或 Markdown 一、二级标题尝试分章，分章结果请先预览。独立文件的阅读地址也可以直接分享，例 [《借星人》第一章](https://themajunjian.github.io/starpage-post/?repo=TheMaJunjian/starpage-post&ref=main&path=public/samples/stars/chapters/01.md&format=novel)。
+
+本地选择的文件仅供当前页面试读，刷新后需重新选择。地址中的临时标识无法分享给别人。长篇、翻译和连载建议使用下方清单。
+
+## 让另一个 AI 接手
+
+把下面这段话连同作品位置和允许公开的章节范围发给创作会话。
+
+> 请按 https://themajunjian.github.io/starpage-post/kit/NOVEL_PROMPT.txt 将我指定的网文定稿整理为星页邮局小说，保留原文、已有译文与稳定章节编号。先在独立 release 目录运行检查并试读。仅在我授权的公开仓库、分支和范围内发布，最后交付可点击的阅读链接和检查结果。
+
+## 手工准备连载
+
+解压示例包，以 `release/` 为独立发布目录。只有这个目录里的小说文件需要放进作者的公开作品仓库。将脚本、提示词和草稿留在外面。也可以在创作指南里选取定稿，在本机生成发布包。
+
+```text
+release/
+  novel.json
+  cover.webp
+  chapters/
+    01.txt
+    02.md
+  en/
+    01.txt
+```
+
+最小的 `novel.json` 只需要书名与正文路径列表。
+
+```json
+{"title":"山城来信","chapters":["chapters/01.txt","chapters/02.md"]}
+```
+
+连载示例中，第一章提供英文译文，第二章暂时只有中文。读者选择英文后，缺译章节会提示并显示原文，下一章有英文时自动恢复。
+
+```json
+{
+  "version": 1,
+  "title": "山城来信",
+  "author": "笔名",
+  "description": "每晚最后一班缆车上，总有一封没有收件人的信。",
+  "cover": "cover.webp",
+  "language": "zh-Hans",
+  "status": "ongoing",
+  "tags": ["悬疑", "都市"],
+  "chapters": [
+    {
+      "id": "first-letter",
+      "title": "末班车",
+      "src": "chapters/01.txt",
+      "translations": {
+        "en": {"title":"The Last Car","src":"en/01.txt"}
+      }
+    },
+    {"id":"station","title":"无人站","src":"chapters/02.md"}
+  ]
+}
+```
+
+| 字段 | 约定 |
+| --- | --- |
+| title、author、description | 书名必填，至多 120 字符。署名至多 120 字符，简介至多 4000 字符。书城取首行作为短简介。 |
+| cover、tags | 封面可省略，支持 JPG、PNG、WebP、GIF、AVIF。最多 10 个标签，每个至多 30 字符。 |
+| language、status | 用 zh-Hans、en、ja 等语言代码。ongoing 表示连载，completed 表示已完结。 |
+| chapters | 按数组顺序阅读，1 至 10000 章。可以直接填路径，也可用对象。 |
+| id、title、src | 章节 id 全书唯一，至多 128 字符。省略时使用 src。章名至多 160 字符。src 必填，使用独立的 UTF-8 文本文件。 |
+| translations | 每章按语言代码配置，值可为译文文件路径或含 src、title 的对象。省略译名时用原章名。 |
+| support | 可选。只填作者确认的爱发电或 Ko-fi 主页，读者直接支持作者。参考[赞助说明](https://themajunjian.github.io/starpage-post/?view=guide#support)。 |
+
+文件路径以清单所在目录为起点，大小写必须吻合，只用正斜杠。请勿引用外部 URL、上级目录、Git LFS 指针或未授权作品。清单最大 4 MiB，每份正文和译文最大 2 MiB，最多 20000 个排版段落。格式见 [JSON Schema](https://themajunjian.github.io/starpage-post/kit/novel.schema.json)。
+
+每行一段，空行可选。`.txt` 保留纯文字。`.md` 和 `.markdown` 另支持标题、引用、双星号加粗和整行分隔线。未支持的语法按文字显示。HTML、脚本、图片地址不会被解释成页面内容或远程请求。清单已写标题时，建议正文直接从第一段开始。
+
+## 检查与分享
+
+用浏览器的[发布前检查](https://themajunjian.github.io/starpage-post/?view=check)选择解压后的 release 文件夹。也可下载 [check-novel.mjs](https://themajunjian.github.io/starpage-post/kit/check-novel.mjs) 和 [SHA-256](https://themajunjian.github.io/starpage-post/kit/check-novel.mjs.sha256) 校验脚本，在示例包目录用 Node.js 24 运行。
+
+```sh
+node tools/check-novel.mjs ./release --release --json
+node tools/check-novel.mjs ./release --release --require-text en --strict
+```
+
+第一条检查清单、正文、封面、译文与多余文件。第二条还要求全书英文译文齐全，任何提醒都会让严格模式不通过。工具只读文件，不联网。粘贴清单时只能检查声明，公开仓库检查只对照文件树、路径与大小，不下载各章。发送报告给 AI 前请先核对其中的文件名。
+
+确认没有未来章节、私密批注、隐藏文件、封面隐私信息或未授权内容。只将核准的文件推送到公开仓库。所有公开文件及其 Git 历史都可被访问，清单外的文件也一样。不要把私稿放进公开仓库的其他分支。星页邮局不索取令牌。
+
+```text
+https://themajunjian.github.io/starpage-post/?repo=OWNER/REPO&format=novel
+https://themajunjian.github.io/starpage-post/?repo=OWNER/REPO&ref=main&path=books/my-story&format=novel
+```
+
+在[创作指南](https://themajunjian.github.io/starpage-post/?view=guide#novel)粘贴真实仓库地址，生成读者链接并试读。以后追加章节时沿用已有 id。读者追到最新章后，再次打开会从新章开始。链接中 ch 和 p 分别是从 1 开始的章节与段落，id 优先于 ch，lang 可指定已有译文。插入或调整章节后，稳定的 id 可继续指向同一章。正文重排后段落位置可能变化。
+
+链接打开即读，无需先申请收录。希望在书城公开展示时，补齐署名、题材与一句简介，再按[上架说明](https://github.com/TheMaJunjian/starpage-post/blob/main/docs/catalog.md)提交。

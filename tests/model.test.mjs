@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync, readdirSync } from 'node:fs'
+import { readFileSync, readdirSync, existsSync } from 'node:fs'
 import { adjacent, inferComic, parseManifest, parseVolumes, positionFor, resumePosition, serialize, sourceKey } from '../src/model.ts'
 import { loadLocal, loadRepo, parseRepo, PickDirectory, rawUrl, readerLink, repoSource, sourceFromQuery } from '../src/sources.ts'
 import { checkComic } from '../scripts/check-comic.mjs'
@@ -9,7 +9,7 @@ const wind = JSON.parse(readFileSync('public/samples/wind/comic.json', 'utf8'))
 const book = parseManifest(wind)
 const stable = { chapter: 0, page: 0 }
 test('all demo manifests, covers and page signatures', () => {
-  const samples = readdirSync('public/samples')
+  const samples = readdirSync('public/samples').filter(id=>existsSync('public/samples/'+id+'/comic.json'))
   assert.deepEqual(samples.sort(), ['fog','mountain','neon','orbit','tanuki','wind'])
   for (const id of samples) {
     const { comic, count, duplicates } = checkComic('public/samples/' + id)
@@ -136,7 +136,7 @@ test('missing manifest falls back to tree, supports multiple works, refuses trun
   let truncated = false
   const load = () => loadRepo(source, new AbortController().signal)
   t.mock.method(globalThis, 'fetch', async url=>{
-    if (url.endsWith('art/comic.json')) return new Response('',{status:404})
+    if (url.endsWith('art/comic.json') || url.endsWith('art/novel.json')) return new Response('',{status:404})
     if (url.startsWith('https://api.github.com/')) return Response.json({tree:paths.map(path=>({path,type:'blob'})),truncated})
     return Response.json(wind)
   })

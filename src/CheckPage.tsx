@@ -3,13 +3,15 @@ import {
   ArrowLeft, ArrowUpRight, BookOpen, Check, ChevronDown, CircleAlert, CircleCheck, ClipboardCheck, CodeXml,
   Download, FileJson, FolderOpen, Languages, RotateCcw, ShieldCheck, Sparkles, Terminal, TriangleAlert,
 } from 'lucide-react'
+import { inspectNovel, looksLikeNovel } from './novelChecks.ts'
 import { inspectComic, locationOf, requiredLanguages, type Coverage, type Report, type Scope } from './checks.ts'
 import {
   checkTarget, commandFor, folderTarget, repairRequest, repositoryTarget, roots, sourceFor, type Target,
 } from './checkInputs.ts'
 import { example, loadLocal, parseRepo, PROJECT_URL, readerLink } from './sources.ts'
-import { message, serialize, type Book } from './model.ts'
-import { download, samples, trailerDemo } from './library.ts'
+import type { Work } from './novel.ts'
+import { message, serialize } from './model.ts'
+import { download, novels, samples, trailerDemo } from './library.ts'
 import { languageName } from './editions.ts'
 import { CopyButton, GitHub, Spinner } from './ui.tsx'
 import './check.css'
@@ -20,15 +22,17 @@ const choices = [
   {kind:'manifest',name:'粘贴清单',Icon:FileJson},
 ] as const
 const checks = {
-  local:'文件只在当前浏览器内读取，不会上传。检查结束后可预览漫画。',
-  repository:'核对公开仓库的清单、文件名和文件大小。不会下载图片，图片能否解码请在本地检查。',
-  manifest:'仅核对 JSON 格式、页序与翻译声明。请再选择作品目录确认图片文件。',
+  local:'文件只在当前浏览器内读取，不会上传。检查结束后可试读漫画或小说。',
+  repository:'核对公开仓库的清单、文件名和文件大小。不会下载正文或图片。编码和文件内容请在本地检查。',
+  manifest:'仅核对 JSON 格式、章节与翻译声明。核实文件请再选择作品目录。',
 }
 const policyNames: Record<Coverage,string> = {any:'译文或译图',text:'必须有译文',images:'必须有译图'}
 function ReportView({report,scopeNote,preview,previewing,url}:{
   report:Report;scopeNote:string;preview?:()=>void;previewing:boolean;url?:string
 }) {
   const s=report.summary
+  const unit=report.novel?'章':'页'
+  const count=report.novel?s.chapters:s.pages
   const [limit,setLimit]=useState(12)
   const [showPrompt,setShowPrompt]=useState(false)
   const prompt=useRef<HTMLTextAreaElement>(null)
@@ -46,22 +50,22 @@ function ReportView({report,scopeNote,preview,previewing,url}:{
         <p>{s.errors} 个错误　{s.warnings} 个提醒{report.strict && '　严格模式'}{report.release && '　发布目录检查'}</p>
       </div>
       <div className="result-actions">
-        <button className="secondary" onClick={()=>download(JSON.stringify(report,null,2)+'\n','comic-report.json')}>
+        <button className="secondary" onClick={()=>download(JSON.stringify(report,null,2)+'\n',report.novel?'novel-report.json':'comic-report.json')}>
           <Download size={16}/>下载 JSON 报告</button>
         {repair && <CopyButton className="ink-button" label="复制 AI 修复提示词" text={repair} onFail={()=>{
           setShowPrompt(true); requestAnimationFrame(()=>prompt.current?.select())
         }}/>}
         {!s.errors && preview && <button className="primary" disabled={previewing} onClick={preview}>
-          {previewing?<Spinner/>:<BookOpen size={17}/>}预览漫画</button>}
-        {!s.errors && url && <a className="primary" href={url}><BookOpen size={17}/>打开漫画</a>}
+          {previewing?<Spinner/>:<BookOpen size={17}/>}预览{report.novel?'小说':'漫画'}</button>}
+        {!s.errors && url && <a className="primary" href={url}><BookOpen size={17}/>打开{report.novel?'小说':'漫画'}</a>}
       </div>
     </div>
     {showPrompt && <textarea className="review-text" aria-label="AI 修复提示词" ref={prompt} readOnly value={repair}/>}
-    <p className="result-note">{s.pages?scopeNote:'请先修复清单，再核对素材和翻译。'}</p>
+    <p className="result-note">{count?scopeNote:'请先修复清单，再核对素材和翻译。'}</p>
     {s.title && <div className="result-book">
       <h3>{s.title}</h3>
-      <p>{s.chapters} 话 · {s.pages} 页 · {s.transcripts} 页原文 · {s.images} 张引用图片
-        {report.scope!=='manifest' && ' · 找到 '+s.checkedFiles+' 张'}</p>
+      {report.novel?<p>小说 · {s.chapters} 章{report.scope!=='manifest' && ' · 找到 '+s.checkedFiles+' 个文件'}</p>:<p>{s.chapters} 话 · {s.pages} 页 · {s.transcripts} 页原文 · {s.images} 张引用图片
+        {report.scope!=='manifest' && ' · 找到 '+s.checkedFiles+' 张'}</p>}
         {report.trailer && <p>漫画预告 · {report.trailer}。请人工核对授权、片方声明、链接，以及每张画面和译文是否剧透。</p>}
         {report.supportProviders && <p>支持作者 · {report.supportProviders.join('、')}。仅检查地址格式，发布前请打开主页核对收款人。</p>}
     </div>}
@@ -69,12 +73,12 @@ function ReportView({report,scopeNote,preview,previewing,url}:{
       <h3><Languages size={18}/>翻译覆盖情况</h3>
       {report.languages.map(l=><div className="language-stat" key={l.code}>
         <div><strong>{languageName(l.code)} <small>{l.code}</small></strong>
-          <span>{l.covered} / {s.pages} 页 {l.missing ? '· 缺 '+l.missing+' 页' : <Check size={15}/>}</span>
+          <span>{l.covered} / {count} {unit} {l.missing ? '· 缺 '+l.missing+' '+unit : <Check size={15}/>}</span>
         </div>
-        <progress value={l.covered} max={s.pages||1} aria-label={l.code+' 翻译覆盖率'}/>
-        <p>译文 {l.textPages} 页 · 译图 {l.imagePages} 页</p>
+        <progress value={l.covered} max={count||1} aria-label={l.code+' 翻译覆盖率'}/>
+        {!report.novel && <p>译文 {l.textPages} 页 · 译图 {l.imagePages} 页</p>}
       </div>)}
-      <p className="result-note">按清单统计。每页有译文或译图即算覆盖，翻译内容和排字仍需人工校对。</p>
+      <p className="result-note">{report.novel?'按清单统计章节译文，缺译时阅读器显示原文。':'按清单统计。每页有译文或译图即算覆盖，翻译内容和排字仍需人工校对。'}</p>
     </div>}
     {report.issues.length>0 && <div className="findings">
       <div className="findings-head"><h3>检查明细</h3>
@@ -84,20 +88,20 @@ function ReportView({report,scopeNote,preview,previewing,url}:{
       </div>
       <ol>{issues.slice(0,limit).map((item,i)=><li key={i}>
         <div className="finding-title"><span className={'level '+item.severity}>{item.severity==='error'?'错误':'提醒'}</span>
-          <strong>{locationOf(item)||item.field||'作品'}</strong>
+          <strong>{locationOf(item,report.novel)||item.field||'作品'}</strong>
         </div>
         {item.path && <code>{item.path}</code>}
         <p>{item.message}</p>
         {item.suggestion && <p>建议使用 <code>{item.suggestion}</code></p>}
         {item.positions && <p className="finding-meta">
-          {item.positions.slice(0,8).map(locationOf).join('，')}{(item.missing??0)>8 && ' 等'}
+          {item.positions.slice(0,8).map(pos=>locationOf(pos,report.novel)).join('，')}{(item.missing??0)>8 && ' 等'}
         </p>}
-        <p className="finding-meta">{locationOf(item) && item.field ? item.field+' · ':''}{item.code}</p>
+        <p className="finding-meta">{locationOf(item,report.novel) && item.field ? item.field+' · ':''}{item.code}</p>
       </li>)}</ol>
       {!issues.length && <p className="result-note">没有符合条件的问题。</p>}
       {issues.length>limit && <button className="link" onClick={()=>setLimit(n=>n+30)}>查看更多问题<ChevronDown size={16}/></button>}
       {!!report.omitted && <p className="result-note">还有 {report.omitted} 项未列出，修复后请再次检查。</p>}
-      <p className="result-note">修复提示词含前 50 项问题和相关文件名，不含图片或对白。发给 AI 前请确认可以分享。</p>
+      <p className="result-note">修复提示词含前 50 项问题和相关文件名，不含图片、对白或正文。发给 AI 前请确认可以分享。</p>
     </div>}
     {url && !s.errors && <div className="checked-link">
       <label className="field">读者链接<input readOnly value={url} onFocus={e=>e.currentTarget.select()}/></label>
@@ -106,7 +110,7 @@ function ReportView({report,scopeNote,preview,previewing,url}:{
   </section>
 }
 
-type Props = {guide:()=>void; open:(book:Book)=>void}
+type Props = {guide:()=>void; open:(book:Work)=>void}
 export default function CheckPage({guide,open}:Props) {
   const [mode,setMode]=useState<Scope>('local')
   const [target,setTarget]=useState<Target>()
@@ -153,7 +157,7 @@ export default function CheckPage({guide,open}:Props) {
     try {
       const settings={strict,release,requireTrailer,required:requiredLanguages(languages,policy)}
       if (mode==='manifest') {
-        setReport(inspectComic({...settings,scope:'manifest',text}).report)
+        setReport((looksLikeNovel(text)?inspectNovel:inspectComic)({...settings,scope:'manifest',text}).report)
         return
       }
       let source=folder||target
@@ -175,7 +179,7 @@ export default function CheckPage({guide,open}:Props) {
       const report=await checkTarget(source,current,{...settings,signal,decode,progress:(done,total)=>{
         if (signal.aborted) return
         setProgress(done/Math.max(1,total))
-        setBusy('正在检查图片 '+done+' / '+total)
+        setBusy('正在检查文件 '+done+' / '+total)
       }})
       if (!signal.aborted) setReport(report)
     } catch(e) {
@@ -192,25 +196,25 @@ export default function CheckPage({guide,open}:Props) {
     try {
       const book=await loadLocal(target.files,dir)
       if (job.signal.aborted) book.release?.()
-      else if (infer) {download(serialize(book.comic));book.release?.()}
+      else if (infer && 'comic' in book) {download(serialize(book.comic));book.release?.()}
       else open(book)
     } catch(e) {if(!job.signal.aborted) setError(message(e))}
     finally {if(!job.signal.aborted) setPreviewing(false)}
   }
-  const note=mode==='manifest'?'只检查了清单内容，尚未核实图片文件。':mode==='repository'?
-    '依据 GitHub 文件树检查路径和文件大小，未解码图片。':
+  const note=mode==='manifest'?'只检查了清单内容，尚未核实引用文件。':mode==='repository'?
+    '依据 GitHub 文件树检查路径和文件大小，未下载正文或解码图片。': report?.novel?'已在本地检查章节编码、正文内容是否为空、译文路径和封面。':
     '在本地核对清单、路径、文件大小和图片文件头。'+(decode?'同时尝试逐张解码。':'未解码图片。')+
     (release?'已核对浏览器提供的目录文件。请另行确认图片元数据、文字和画面都可以公开。':'')
   const missing=report?.issues.some(item=>item.code==='missing_manifest')
   let command=''
   try {
-    command=commandFor({required:requiredLanguages(languages,policy),strict,release,requireTrailer})
+    command=commandFor({novel:report?.novel,required:requiredLanguages(languages,policy),strict,release,requireTrailer})
   } catch { /* The form displays language errors on submission. Never interpolate unvalidated flags. */ }
   return <main className="shell checker">
     <button className="link check-back" onClick={guide}><ArrowLeft size={16}/>创作指南</button>
     <div className="check-title">
-      <div><h1>发布前检查</h1><p>核对漫画清单、图片路径和各语言的翻译进度。</p></div>
-      <a className="secondary" href="./kit/check-comic.mjs" download><Download size={17}/>下载命令行工具</a>
+      <div><h1>发布前检查</h1><p>核对漫画或小说的清单、文件路径和翻译进度。</p></div>
+      <a className="secondary" href={report?.novel?"./kit/check-novel.mjs":"./kit/check-comic.mjs"} download><Download size={17}/>下载命令行工具</a>
     </div>
     <section className="check-panel check-form" aria-label="选择检查内容">
       <div className="segments check-tabs">
@@ -228,8 +232,8 @@ export default function CheckPage({guide,open}:Props) {
           }}/>
         <div className="local-check">
           <div className="check-symbol" aria-hidden="true"><FolderOpen size={44} strokeWidth={1.5}/><CircleCheck size={21}/></div>
-          <div><h2>{target?.title||'选择漫画作品目录'}</h2>
-            <p>{target?'修改文件后，请重新选择文件夹。':'选择包含 comic.json 和漫画图片的文件夹。'}</p></div>
+          <div><h2>{target?.title||'选择作品目录'}</h2>
+            <p>{target?'修改文件后，请重新选择文件夹。':'选择含 comic.json 或 novel.json 及对应文件的文件夹。'}</p></div>
           <button className={target?'secondary':'primary'} disabled={!!busy} onClick={()=>picker.current?.click()}>
             {target?'重新选择':'选择文件夹'}</button>
         </div>
@@ -243,7 +247,10 @@ export default function CheckPage({guide,open}:Props) {
           onKeyDown={e=>{if(e.key==='Enter' && address.trim() && !busy)void run()}}/>
       </div>}
       {mode==='manifest' && <div className="field">
-        <span><label htmlFor="check-json">comic.json 清单内容</label><button type="button" className="link"
+        <span><label htmlFor="check-json">清单内容</label>
+          {!requireTrailer && <button type="button" className="link" onClick={()=>{
+            reset();setText(JSON.stringify({version:1,...novels[1].novel},null,2))
+          }}>小说示例</button>}<button type="button" className="link"
           onClick={()=>{reset();setText(serialize((requireTrailer ? trailerDemo : samples[0]).comic))}}>
           {requireTrailer?'填入预告示例':'填入翻译示例'}</button></span>
         <textarea className="review-text" id="check-json" value={text} spellCheck={false}
@@ -254,7 +261,7 @@ export default function CheckPage({guide,open}:Props) {
       {mode==='local' && <div className="release-check">
         <label><input type="checkbox" checked={releaseOnly} onChange={e=>{reset();setDir('');setReleaseOnly(e.target.checked)}}/>
           检查独立发布目录</label>
-        <p>{release ? '请选择直接包含 comic.json 的成稿文件夹。多余文件或清单字段会报错。浏览器可能遗漏隐藏文件，完整检查可使用下方命令。' :
+        <p>{release ? '请选择直接包含 comic.json 或 novel.json 的成稿文件夹。多余文件或清单字段会报错。浏览器可能遗漏隐藏文件，完整检查可使用下方命令。' :
           '发布前启用，可发现未写入清单的草稿、笔记等文件。'}</p>
       </div>}
       <div className="release-check">
@@ -282,7 +289,7 @@ export default function CheckPage({guide,open}:Props) {
             </select>
           </label>
         </div>
-        <p>留空时允许分批翻译，会列出已声明语言的缺页。指定语言后，缺页将计为错误。</p>
+        <p>小说按章、漫画按页检查。留空时允许分批翻译。指定语言后，缺译将计为错误。</p>
         {mode==='local' && <label><input type="checkbox" checked={decode} onChange={e=>{reset();setDecode(e.target.checked)}}/>
           在本机逐张解码，检查损坏图片</label>}
         <label><input type="checkbox" checked={strict} onChange={e=>{reset();setStrict(e.target.checked)}}/>
@@ -311,9 +318,10 @@ export default function CheckPage({guide,open}:Props) {
       <p>{release?'将脚本放在发布目录的上一级，在发布目录中运行。':'在作品目录运行下载的单文件脚本。'}命令会跟随上方检查选项更新。脚本只读本地文件，不联网。</p>
       {command?<pre><code>{command}</code></pre>:<p className="form-error">请检查语言代码再生成命令。</p>}
       <div>{command && <CopyButton text={command} className="link" label="复制命令"/>}
-        <a className="link" href="./kit/check-comic.mjs" download><CodeXml size={16}/>下载脚本</a>
+        <a className="link" href={report?.novel?"./kit/check-novel.mjs":"./kit/check-comic.mjs"} download><CodeXml size={16}/>下载脚本</a>
         <a className="link" href={PROJECT_URL+'/blob/main/docs/check.md'} target="_blank" rel="noreferrer">使用说明<ArrowUpRight size={15}/></a>
-        <button className="link" onClick={guide}>获取 AI 提示词<ArrowUpRight size={15}/></button>
+        {report?.novel?<a className="link" href="?view=guide#novel">获取小说提示词<ArrowUpRight size={15}/></a>:
+          <button className="link" onClick={guide}>获取 AI 提示词<ArrowUpRight size={15}/></button>}
       </div>
     </section>
   </main>

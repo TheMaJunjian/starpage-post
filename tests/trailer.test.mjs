@@ -42,7 +42,7 @@ test('trailer metadata and the three translated pages round-trip without affecti
   assert.match(commandFor(report),/--require-trailer/)
   assert.match(repairRequest(report),/TRAILER_PROMPT\.txt/)
   assert.ok(!repairRequest(report).includes(comic.chapters[0].pages[2].text))
-  assert.equal(readerLink(repoSource('author/film','main','movie 1')),'https://themajunjian.github.io/aimanpost/?repo=author/film&ref=main&path=movie+1')
+  assert.equal(readerLink(repoSource('author/film','main','movie 1')),'https://themajunjian.github.io/starpage-post/?repo=author/film&ref=main&path=movie+1')
 })
 
 test('trailer checks identify disclosures, empty or oversized lines, unexpected notes and missing context',()=>{
@@ -105,7 +105,7 @@ test('export requires explicit trailer review and a public credit, keeps declara
 })
 
 test('the offline kit, prompt and downloadable CLI agree on the release folder and English coverage',context=>{
-  const dir=mkdtempSync(join(tmpdir(),'aimanpost-trailer-'))
+  const dir=mkdtempSync(join(tmpdir(),'starpage-post-trailer-'))
   context.after(()=>rmSync(dir,{recursive:true,force:true}))
   const z=unzipSync(readFileSync('public/kit/trailer-template.zip'))
   for (const [name,bytes] of Object.entries(z)) {

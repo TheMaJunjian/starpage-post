@@ -1,11 +1,14 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { ArrowUpRight, BookOpen, Clapperboard, ChevronDown, ClipboardCheck, Download, FolderOpen, Globe2, Heart, Link2, LockKeyhole, Sparkles } from 'lucide-react'
 import { SupportFields } from './SupportPanel.tsx'
 import { supportFromFields, type SupportLinks } from './support.ts'
-import { example, parseRepo, PROJECT_URL, readerLink } from './sources.ts'
+import type { Work } from './novel.ts'
+import { example, novelExample, parseRepo, PROJECT_URL, readerLink } from './sources.ts'
 import { CopyButton } from './ui.tsx'
 import { downloadBlob } from './library.ts'
 import { message, type RepoSource } from './model.ts'
+
+const NovelGuide=lazy(()=>import('./NovelGuide.tsx'))
 
 declare const __PROMPT__: string
 declare const __LITE_PROMPT__: string
@@ -28,13 +31,13 @@ const manifest = JSON.stringify({
     { title: '灯塔之夜', pages: ['ch02/001.webp','ch02/002.webp'] },
   ],
 }, null, 2)
-export function LinkBuilder({read, trailer=false}: {read: (s: RepoSource) => void; trailer?:boolean}) {
+export function LinkBuilder({read, trailer=false, novel=false}: {novel?:boolean; read: (s: RepoSource) => void; trailer?:boolean}) {
   const [address, setAddress] = useState('')
   const [attempt, setAttempt] = useState(false)
   const result = useRef<HTMLInputElement>(null)
   let source: RepoSource | undefined
   let error = ''
-  try { source = parseRepo(address) } catch (e) { error = message(e) }
+  try { source = parseRepo(address); if (novel) source={...source,novel:true} } catch (e) { error = message(e) }
   const link = source && readerLink(source)
   return <div className="guide-builder">
     <label className="field">GitHub 公开仓库或作品目录链接
@@ -44,18 +47,24 @@ export function LinkBuilder({read, trailer=false}: {read: (s: RepoSource) => voi
     {address && attempt && error && <p className="form-error">{error}</p>}
     {link && source ? <>
       <label className="field">读者链接<input ref={result} readOnly value={link} onFocus={e => e.currentTarget.select()}/></label>
-      <p className="hint">链接根据地址生成，请在分享前打开并检查漫画内容。</p>
+      <p className="hint">链接根据地址生成，请在分享前打开并检查作品内容。</p>
       <div className="guide-buttons">
         <button className="secondary" onClick={() => read(source)}><BookOpen size={17}/>试读</button>
         <CopyButton text={link} onFail={() => result.current?.select()}/>
       </div>
-  </> : <button className="link" onClick={() => setAddress(trailer ? PROJECT_URL+'/tree/main/public/samples/fog' : example)}>
-      用《{trailer?'雾里多了一站':'风的来信'}》试一试
+  </> : <button className="link" onClick={() => setAddress(novel ? novelExample : trailer ? PROJECT_URL+'/tree/main/public/samples/fog' : example)}>
+      用《{novel?'借星人':trailer?'雾里多了一站':'风的来信'}》试一试
     </button>}
   </div>
 }
 
-export function Guide({add, read, check}: {add: () => void; read: (s: RepoSource) => void; check:()=>void}) {
+export function Guide({add, read, check, preview}: {preview:(work:Work)=>void; add: () => void; read: (s: RepoSource) => void; check:()=>void}) {
+  const [novel,setNovel]=useState(()=>location.hash==='#novel')
+  function switchFormat(next:boolean) {
+    setNovel(next)
+    history.replaceState(history.state,'',location.pathname+location.search+(next?'#novel':''))
+    window.scrollTo(0,0)
+  }
   const prompt = useRef<HTMLTextAreaElement>(null)
   const expanded = useRef<HTMLDetailsElement>(null)
   const [translate,setTranslate] = useState(false)
@@ -70,6 +79,7 @@ export function Guide({add, read, check}: {add: () => void; read: (s: RepoSource
   const supportBox=useRef<HTMLDetailsElement>(null)
   useEffect(()=>{
     const reveal=()=>{
+      setNovel(location.hash==='#novel')
       if (location.hash==='#support' && supportBox.current) {
         supportBox.current.open=true
         supportBox.current.scrollIntoView({block:'start'})
@@ -91,6 +101,13 @@ export function Guide({add, read, check}: {add: () => void; read: (s: RepoSource
   ].filter(Boolean).join('\n')
   const selected = (settings?settings+'\n\n':'')+(translate ? __TRANSLATE_PROMPT__ : __PROMPT__)
   return <main className="shell guide">
+    <div className="guide-switch segments" role="group" aria-label="发布形式">
+      <button aria-pressed={!novel} className={!novel?'active':''} onClick={()=>switchFormat(false)}>发布漫画</button>
+      <button aria-pressed={novel} className={novel?'active':''} onClick={()=>switchFormat(true)}>发布小说</button>
+    </div>
+    {novel ? <Suspense fallback={<p role="status">正在打开小说发布工具…</p>}>
+      <NovelGuide preview={preview} check={check}><LinkBuilder read={read} novel/></NovelGuide>
+    </Suspense> : <>
     <div className="guide-intro">
       <div>
         <span className="recommend"><Pen/>创作指南</span>
@@ -111,7 +128,7 @@ export function Guide({add, read, check}: {add: () => void; read: (s: RepoSource
       <div className="step-num">01</div>
       <div>
         <h2>整理漫画图片</h2>
-        <p>已有图片？按话分文件夹，按页码命名。爱漫邮局会按数字顺序读取。需要自定义书名、封面或分卷时，在作品目录加一个 <code>comic.json</code>。</p>
+        <p>已有图片？按话分文件夹，按页码命名。星页邮局会按数字顺序读取。需要自定义书名、封面或分卷时，在作品目录加一个 <code>comic.json</code>。</p>
         <section className="prompt-box">
           <div className="segments prompt-tabs">
             <button className={!translate ? 'active':''} aria-pressed={!translate} onClick={()=>setTranslate(false)}>整理仓库</button>
@@ -156,7 +173,7 @@ export function Guide({add, read, check}: {add: () => void; read: (s: RepoSource
         </section>
         <details className="guide-support" id="support" ref={supportBox}>
           <summary><Heart size={17}/>让读者支持作者（可选）<ChevronDown size={16}/></summary>
-          <p>先在爱发电或 Ko-fi 建立并确认自己的赞助主页。读者可在作品详情、章节目录和读完后点「支持作者」，自行前往该平台。爱漫邮局不经手资金、不抽成，费用与结算以相应平台为准。</p>
+          <p>先在爱发电或 Ko-fi 建立并确认自己的赞助主页。读者可在作品详情、章节目录和读完后点「支持作者」，自行前往该平台。星页邮局不经手资金、不抽成，费用与结算以相应平台为准。</p>
           <SupportFields fields={profiles} change={setProfiles}/>
           {links && <>
             <p>以下字段已加入上方 AI 提示词。手动编辑时，把它加到 <code>comic.json</code> 顶层的 <code>title</code> 旁，字段间用英文逗号分隔。</p>
@@ -193,7 +210,7 @@ export function Guide({add, read, check}: {add: () => void; read: (s: RepoSource
         <div className="guide-release">
           <section>
             <h3><LockKeyhole size={17}/>私有创作库</h3>
-            <p>保留原稿、草稿、生成提示词和未校对的翻译。将作品下载或克隆到本机，通过「本地文件夹」试读，无需向爱漫邮局提供令牌。</p>
+            <p>保留原稿、草稿、生成提示词和未校对的翻译。将作品下载或克隆到本机，通过「本地文件夹」试读，无需向星页邮局提供令牌。</p>
           </section>
           <section>
             <h3><Globe2 size={17}/>独立公开库</h3>
@@ -221,7 +238,7 @@ export function Guide({add, read, check}: {add: () => void; read: (s: RepoSource
       <div className="step-num">04</div>
       <div>
         <h2>让 AI 压缩并发布到你的仓库</h2>
-        <p>把下面的提示词交给创作会话，告诉它作品位置和允许发布的范围。新作默认一份 WebP。已发布原图的作品可以只补充省流分支。爱漫邮局不会写入你的仓库。</p>
+        <p>把下面的提示词交给创作会话，告诉它作品位置和允许发布的范围。新作默认一份 WebP。已发布原图的作品可以只补充省流分支。星页邮局不会写入你的仓库。</p>
         <div className="guide-buttons">
           <CopyButton text={__LITE_PROMPT__} label="复制压缩发布提示词" className="ink-button"/>
           <a className="link" href="./kit/LITE_PROMPT.txt" target="_blank" rel="noreferrer">查看完整压缩提示词<ArrowUpRight size={16}/></a>
@@ -230,13 +247,14 @@ export function Guide({add, read, check}: {add: () => void; read: (s: RepoSource
         </div>
         <h3>申请上架书城</h3>
         <p>阅读链接可以直接分享。希望让新读者从书城发现你的作品，可以再申请收录。在公开清单中写好署名、题材和一句无剧透的介绍。</p>
-        <p>正文保留在你的公开仓库。你可以单独授权爱漫邮局保存封面预览。</p>
+        <p>正文保留在你的公开仓库。你可以单独授权星页邮局保存封面预览。</p>
         <div className="guide-buttons">
           <a className="primary" href={PROJECT_URL+'/issues/new?template=listing.yml'} target="_blank" rel="noreferrer">申请上架<ArrowUpRight size={16}/></a>
           <a className="link" href={PROJECT_URL+'/blob/main/docs/catalog.md'} target="_blank" rel="noreferrer">收录与下架说明<ArrowUpRight size={15}/></a>
         </div>
       </div>
     </article>
+    </>}
   </main>
 }
 function Pen() {

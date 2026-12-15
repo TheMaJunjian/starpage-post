@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "title": "借星人",
+  "author": "星页邮局编辑部",
+  "language": "zh-Hans",
+  "status": "completed",
+  "tags": [
+    "奇幻",
+    "治愈",
+    "小城"
+  ],
+  "cover": "cover.webp",
+  "description": "江城的星星可以借一晚。守夜人林夏接班第一天，就有人来还一颗逾期四十七年的星星。",
+  "chapters": [
+    {
+      "id": "overdue",
+      "title": "逾期四十七年",
+      "src": "chapters/01.md"
+    },
+    {
+      "id": "ferry",
+      "title": "一张两毛钱的船票",
+      "src": "chapters/02.md"
+    },
+    {
+      "id": "shore",
+      "title": "对岸的人",
+      "src": "chapters/03.md"
+    }
+  ]
+}

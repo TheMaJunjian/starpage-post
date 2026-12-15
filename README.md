@@ -1,38 +1,56 @@
-# 爱漫邮局 · AimanPost
+# 星页邮局 · Starpage Post
 
-**把画好的漫画，寄到读者手里。**
+**每个星夜，寄你一页。**
 
-爱漫邮局是一款面向 AI 漫画与独立创作者的发布工具和静态阅读器，可从公开的 GitHub 仓库直接读漫画。创作者只需维护图片和一份可选的清单，读者点开一条链接就能翻页、看条漫和切换章节。
+星页邮局是一款静态漫画与网文阅读器。创作者把已完成的章节保存在自己的 GitHub 公开仓库，读者打开链接就能阅读、切换译文、收藏和续读。创作会话可以使用提示词、样例和离线工具整理、检查与发布作品。
 
-[打开阅读器](https://themajunjian.github.io/aimanpost/) · [试读《风的来信》](https://themajunjian.github.io/aimanpost/?sample=wind) · [创作指南](https://themajunjian.github.io/aimanpost/?view=guide) · [下载可用样例](https://themajunjian.github.io/aimanpost/kit/manga-template.zip)
+[打开书城](https://themajunjian.github.io/starpage-post/) · [读小说《借星人》](https://themajunjian.github.io/starpage-post/?sample=stars) · [读漫画《风的来信》](https://themajunjian.github.io/starpage-post/?sample=wind) · [发布前检查](https://themajunjian.github.io/starpage-post/?view=check) · [给 Codex 和其他 AI 的入口](https://themajunjian.github.io/starpage-post/llms.txt)
 
-**交给 AI 发布漫画**　[复制完整提示词](https://themajunjian.github.io/aimanpost/kit/AI_PROMPT.txt) · [单独补充翻译](https://themajunjian.github.io/aimanpost/kit/TRANSLATE_PROMPT.txt) · [发布前检查](https://themajunjian.github.io/aimanpost/?view=check) · [检查工具说明](docs/check.md)
+| 作品 | 发布指南 | 直接交给 AI | 样例包 |
+| --- | --- | --- | --- |
+| 网文小说 | [章节与译文](https://themajunjian.github.io/starpage-post/?view=guide#novel) | [小说发布提示词](https://themajunjian.github.io/starpage-post/kit/NOVEL_PROMPT.txt) | [中英小说](https://themajunjian.github.io/starpage-post/kit/novel-template.zip) |
+| 漫画 | [创作指南](https://themajunjian.github.io/starpage-post/?view=guide) | [整理并发布](https://themajunjian.github.io/starpage-post/kit/AI_PROMPT.txt) · [补充翻译](https://themajunjian.github.io/starpage-post/kit/TRANSLATE_PROMPT.txt) | [多语漫画](https://themajunjian.github.io/starpage-post/kit/manga-template.zip) |
+| 电影漫画预告 | [制作预告](https://themajunjian.github.io/starpage-post/?view=studio) | [漫画预告提示词](https://themajunjian.github.io/starpage-post/kit/TRAILER_PROMPT.txt) | [虚构电影](https://themajunjian.github.io/starpage-post/kit/trailer-template.zip) |
 
 ## 在书城发现作品
 
-[书城](https://themajunjian.github.io/aimanpost/) · [个人书架](https://themajunjian.github.io/aimanpost/?view=shelf) · [试读《我与白龙娘的深夜对话》](https://themajunjian.github.io/aimanpost/?repo=TheMaJunjian/astra-after-hours-comic&ref=main) · [申请上架](docs/catalog.md) · [制作省流版](docs/compression.md)
+[书城](https://themajunjian.github.io/starpage-post/) · [个人书架](https://themajunjian.github.io/starpage-post/?view=shelf) · [试读《我与白龙娘的深夜对话》](https://themajunjian.github.io/starpage-post/?repo=TheMaJunjian/astra-after-hours-comic&ref=main) · [申请上架](docs/catalog.md) · [制作省流版](docs/compression.md)
 
 书城展示已收录的公开作品。读者可以按题材、作品形式和翻译语言筛选，或根据自己在本机的阅读和收藏记录找相似作品。个人书架只显示自己收藏、读过或导入的作品。分享阅读链接不会自动上架。
 
-有省流版的作品支持在阅读设置中切换画质。创作者可用[压缩工具](https://themajunjian.github.io/aimanpost/kit/compress-comic.mjs)在本机准备 WebP 图片，正文和译图由作者仓库提供。书城可在作者授权后存放封面展示副本。
+有省流版的作品支持在阅读设置中切换画质。创作者可用[压缩工具](https://themajunjian.github.io/starpage-post/kit/compress-comic.mjs)在本机准备 WebP 图片，正文和译图由作者仓库提供。书城可在作者授权后存放封面展示副本。
 
-[![风的来信 · 爱漫邮局原创示例，点击试读](public/samples/wind/banner.webp)](https://themajunjian.github.io/aimanpost/?sample=wind)
+[![风的来信 · 星页邮局原创示例，点击试读](public/samples/wind/banner.webp)](https://themajunjian.github.io/starpage-post/?sample=wind)
+
+## 我想读小说或发布网文
+
+[小说书城](https://themajunjian.github.io/starpage-post/?format=novel) · [读《风的来信》小说版](https://themajunjian.github.io/starpage-post/?sample=wind-text) · [Read in English](https://themajunjian.github.io/starpage-post/?sample=wind-text&lang=en) · [直接从 GitHub 读《借星人》](https://themajunjian.github.io/starpage-post/?repo=TheMaJunjian/starpage-post&ref=main&path=public/samples/stars&format=novel)
+
+在「打开仓库」粘贴公开仓库、子目录、`novel.json` 或单个 TXT、Markdown 的 GitHub 文件链接。选择本地文件或目录可私下试读。小说支持按章加载、目录、字体与字号、夜读、译文、按段分享、收藏和自动续读。漫画版与小说版各自记录位置。
+
+单个 UTF-8 文件可以直接阅读。正式连载只需一个清单和每章一个文本文件，按数组排列章节。最小的 `novel.json` 如下。
+
+```json
+{"title":"我的故事","chapters":["chapters/01.md","chapters/02.txt"]}
+```
+
+在[小说发布工具](https://themajunjian.github.io/starpage-post/?view=guide#novel)中选择成稿，确认分章和顺序，试读后导出 ZIP。只将解压出的 `release/` 目录内容放入作者的公开作品库。也可把[这段提示词](public/kit/NOVEL_PROMPT.txt)交给写作会话。详见[小说格式与发布步骤](docs/novel.md)、[JSON Schema](public/kit/novel.schema.json) 和[检查说明](docs/check.md)。
 
 ## 我想用几页漫画介绍电影
 
-[看《雾里多了一站》](https://themajunjian.github.io/aimanpost/fog.html) · [制作漫画预告](https://themajunjian.github.io/aimanpost/?view=studio) · [下载预告样例包](https://themajunjian.github.io/aimanpost/kit/trailer-template.zip) · [预告发布指南](docs/trailer.md) · [给 Codex 等 AI 的入口](https://themajunjian.github.io/aimanpost/llms.txt)
+[看《雾里多了一站》](https://themajunjian.github.io/starpage-post/fog.html) · [制作漫画预告](https://themajunjian.github.io/starpage-post/?view=studio) · [下载预告样例包](https://themajunjian.github.io/starpage-post/kit/trailer-template.zip) · [预告发布指南](docs/trailer.md) · [给 Codex 等 AI 的入口](https://themajunjian.github.io/starpage-post/llms.txt)
 
-爱漫邮局的虚构电影样片用三页漫画讲一张旧船票的故事。读者先看开场、题材、观影氛围和内容提醒，再翻开漫画。分享按钮始终指向预告简介，避免把末页悬念发给别人。
+星页邮局的虚构电影样片用三页漫画讲一张旧船票的故事。读者先看开场、题材、观影氛围和内容提醒，再翻开漫画。分享按钮始终指向预告简介，避免把末页悬念发给别人。
 
 把允许公开的电影梗概和[预告提示词](public/kit/TRAILER_PROMPT.txt)交给你的 AI，制作分镜、封面、漫画页和逐页翻译。沿用漫画清单，加入 [`trailer` 字段](docs/trailer.md#清单格式)，仅发布审过的成稿。授权、广告披露和剧透边界需要发布者确认。
 
 ## 我想读漫画
 
-1. 打开[爱漫邮局](https://themajunjian.github.io/aimanpost/)，选择「打开仓库」。
+1. 打开[星页邮局](https://themajunjian.github.io/starpage-post/)，选择「打开仓库」。
 2. 填入 `用户名/仓库名`，或者粘贴公开仓库、作品子目录、`comic.json` 的 GitHub 链接。也可以选择本地文件夹。
 3. 点击「打开阅读」。阅读时点目录选话，点设置切换条漫、翻页方向、缩放和背景。书架支持搜索、收藏和历史记录。
 
-[从 GitHub 实时读取这部示例漫画](https://themajunjian.github.io/aimanpost/?repo=TheMaJunjian/aimanpost&ref=main&path=public/samples/wind&ch=2&page=1) 会打开第 2 话第 1 页。这里传入的是[作品文件夹](public/samples/wind/)，可以替换成自己的仓库。
+[从 GitHub 实时读取这部示例漫画](https://themajunjian.github.io/starpage-post/?repo=TheMaJunjian/starpage-post&ref=main&path=public/samples/wind&ch=2&page=1) 会打开第 2 话第 1 页。这里传入的是[作品文件夹](public/samples/wind/)，可以替换成自己的仓库。
 
 | 操作 | 触屏与鼠标 | 键盘 |
 | --- | --- | --- |
@@ -47,7 +65,7 @@
 
 ## 我想看翻译
 
-试读《风的来信》的[中英对照](https://themajunjian.github.io/aimanpost/?sample=wind&ch=1&page=1&lang=en)、[英文译图](https://themajunjian.github.io/aimanpost/?sample=wind&ch=1&page=1&lang=en&images=1)或[日文译文](https://themajunjian.github.io/aimanpost/?sample=wind&ch=1&page=1&lang=ja)。
+试读《风的来信》的[中英对照](https://themajunjian.github.io/starpage-post/?sample=wind&ch=1&page=1&lang=en)、[英文译图](https://themajunjian.github.io/starpage-post/?sample=wind&ch=1&page=1&lang=en&images=1)或[日文译文](https://themajunjian.github.io/starpage-post/?sample=wind&ch=1&page=1&lang=ja)。
 
 点「翻译」选择语言。翻页或滚动时，对照栏会跟随当前页。作者提供了译图时，可以在「原图」与「译图」之间切换。缺少译图时仍会显示原图。分享链接会保留当前语言和图片选择。
 
@@ -55,15 +73,15 @@
 
 ## 我想分享自己的漫画
 
-把[完整发布提示词](public/kit/AI_PROMPT.txt)交给能读取作品目录的 AI 助手。它包含目录树、完整的 `comic.json` 示例、逐页翻译规则、检查命令、发布步骤和分享链接格式。可以在[创作指南](https://themajunjian.github.io/aimanpost/?view=guide)一键复制。为帮助助手确定工作范围，可以再补一句自己的要求。
+把[完整发布提示词](public/kit/AI_PROMPT.txt)交给能读取作品目录的 AI 助手。它包含目录树、完整的 `comic.json` 示例、逐页翻译规则、检查命令、发布步骤和分享链接格式。可以在[创作指南](https://themajunjian.github.io/starpage-post/?view=guide)一键复制。为帮助助手确定工作范围，可以再补一句自己的要求。
 
 > 请整理第 1 到 3 话，保留中文原图，补齐英语和日语译文。英文译图放在 translations/en/ 下，只引用已有的成品。检查后给我原版和两种语言的阅读链接。发布目标和权限以我确认的信息为准。
 
 也可以展开「填写翻译需求与发布目标」，输入章节范围、翻译需求和公开仓库地址。这些信息会写进复制或下载的提示词。网页不会提交文件。
 
-**检查成稿**　打开[发布前检查](https://themajunjian.github.io/aimanpost/?view=check)选择本地目录、检查 GitHub 公开作品或粘贴清单。工具会指出具体话数、页码、路径和语言。可直接复制修复提示词或下载 JSON 报告。重新检查通过后再发布。
+**检查成稿**　打开[发布前检查](https://themajunjian.github.io/starpage-post/?view=check)选择本地目录、检查 GitHub 公开作品或粘贴清单。工具会指出具体话数、页码、路径和语言。可直接复制修复提示词或下载 JSON 报告。重新检查通过后再发布。
 
-**给 AI 使用**　[独立检查脚本](https://themajunjian.github.io/aimanpost/kit/check-comic.mjs)可以单独下载，也包含在样例包的 `tools/` 中。以下命令在解压后的样例目录运行，要求每一页都有英语和日语翻译，另要求英语译图齐全。按需省略语言要求。
+**给 AI 使用**　[独立检查脚本](https://themajunjian.github.io/starpage-post/kit/check-comic.mjs)可以单独下载，也包含在样例包的 `tools/` 中。以下命令在解压后的样例目录运行，要求每一页都有英语和日语翻译，另要求英语译图齐全。按需省略语言要求。
 
 ```sh
 node tools/check-comic.mjs . --json --require-lang en,ja --require-images en
@@ -71,22 +89,22 @@ node tools/check-comic.mjs . --json --require-lang en,ja --require-images en
 
 脚本只读取本地文件，不依赖第三方包。退出码 `0` 为通过，`1` 为检查未通过，`2` 为调用或读取错误。[报告与命令行选项](docs/check.md)
 
-也可以[下载样例包](https://themajunjian.github.io/aimanpost/kit/manga-template.zip)，解压并替换图片与清单，再用本地文件夹预览。发布时只需清单、封面和实际引用的图片。只要作品仓库公开，无需为它另开 GitHub Pages，也不用复制阅读器。
+也可以[下载样例包](https://themajunjian.github.io/starpage-post/kit/manga-template.zip)，解压并替换图片与清单，再用本地文件夹预览。发布时只需清单、封面和实际引用的图片。只要作品仓库公开，无需为它另开 GitHub Pages，也不用复制阅读器。
 
 ## 让读者支持作者
 
-在[赞助主页设置](https://themajunjian.github.io/aimanpost/?view=guide#support)填写自己的爱发电或 Ko-fi 主页，复制生成的 `support` 字段或 AI 提示词。也可在本地试读时从「阅读设置 → 导出发布包」中添加。没有填写时，作品中不显示赞助入口。
+在[赞助主页设置](https://themajunjian.github.io/starpage-post/?view=guide#support)填写自己的爱发电或 Ko-fi 主页，复制生成的 `support` 字段或 AI 提示词。也可在本地试读时从「阅读设置 → 导出发布包」中添加。没有填写时，作品中不显示赞助入口。
 
-读者可以在作品详情、目录或全书读完后点「支持作者」，核对来源和主页后再决定是否前往。打赏由对应平台处理，爱漫邮局不抽成、不代收、没有广告。收款人身份须自行核对。[收款方式、第三方费用与分成说明](docs/support.md)
+读者可以在作品详情、目录或全书读完后点「支持作者」，核对来源和主页后再决定是否前往。打赏由对应平台处理，星页邮局不抽成、不代收、没有广告。收款人身份须自行核对。[收款方式、第三方费用与分成说明](docs/support.md)
 
 ## 在私有仓库创作，只公开选中的内容
 
-私有仓库存原稿和创作记录，另建一个独立公开仓库存成稿。爱漫邮局只在线读取[公开可访问的文件](https://docs.github.com/en/rest/repos/contents#get-repository-content)，无需向网页提供访问令牌。**公开仓库的任何文件都能被查看和下载**，即使清单没列出。保留私有库原有权限，不要把它的 Git 历史、草稿或密钥复制到公开库。若只允许特定读者访问，请保持私有。
+私有仓库存原稿和创作记录，另建一个独立公开仓库存成稿。星页邮局只在线读取[公开可访问的文件](https://docs.github.com/en/rest/repos/contents#get-repository-content)，无需向网页提供访问令牌。**公开仓库的任何文件都能被查看和下载**，即使清单没列出。保留私有库原有权限，不要把它的 Git 历史、草稿或密钥复制到公开库。若只允许特定读者访问，请保持私有。
 
-1. 将私有作品下载或克隆到本机。在爱漫邮局「打开仓库 → 本地文件夹」中试读，打开「阅读设置 → 导出发布包」。
+1. 将私有作品下载或克隆到本机。在星页邮局「打开仓库 → 本地文件夹」中试读，打开「阅读设置 → 导出发布包」。
 2. 填写公开书名，勾选章节和页码，例如 `1-3,5`。各语言的译文和译图可分开选择。署名、原封面、章节名、简介、标签、原文及图片说明默认不带入。核对将要公开的图片和清单后下载 ZIP。
-3. 默认只导出一套阅读版 WebP。需要两种画质可选「双画质 WebP」，下载作品包后再下载省流包。WebP 和静态 PNG 只复制画面，动画变为单帧。「保留原文件」会保留动画和图片内嵌信息。请对照[发布教程](docs/compression.md)或使用[作者专用提示词](https://themajunjian.github.io/aimanpost/kit/LITE_PROMPT.txt)。
-4. 将 ZIP 解压到新的空目录，运行[发布目录检查](https://themajunjian.github.io/aimanpost/?view=check&release=1)。只将确认过的清单和图片传到独立公开仓库。已有公开作品更新时，先合并已发布章节，核对路径和提交内容，避免覆盖原有章节。
+3. 默认只导出一套阅读版 WebP。需要两种画质可选「双画质 WebP」，下载作品包后再下载省流包。WebP 和静态 PNG 只复制画面，动画变为单帧。「保留原文件」会保留动画和图片内嵌信息。请对照[发布教程](docs/compression.md)或使用[作者专用提示词](https://themajunjian.github.io/starpage-post/kit/LITE_PROMPT.txt)。
+4. 将 ZIP 解压到新的空目录，运行[发布目录检查](https://themajunjian.github.io/starpage-post/?view=check&release=1)。只将确认过的清单和图片传到独立公开仓库。已有公开作品更新时，先合并已发布章节，核对路径和提交内容，避免覆盖原有章节。
 
 AI 可以在两者的上级目录运行 `node check-comic.mjs ./public-copy --release --json`。将工具放在成稿目录 `public-copy` 外。创作指南中可分别指定 AI 的处理范围与允许公开的内容。[选择和检查细节](docs/format.md#由本地素材生成发布包)
 
@@ -116,18 +134,18 @@ my-comic/
 **分享链接**可以直接从阅读器复制。链接指向整本作品或具体页，`ch` 和 `page` 都从 1 开始。
 
 ```text
-https://themajunjian.github.io/aimanpost/?repo=OWNER/REPO
-https://themajunjian.github.io/aimanpost/?repo=OWNER/REPO&path=comics/book&ref=main&ch=2&page=1
+https://themajunjian.github.io/starpage-post/?repo=OWNER/REPO
+https://themajunjian.github.io/starpage-post/?repo=OWNER/REPO&path=comics/book&ref=main&ch=2&page=1
 ```
 
 多部作品可以放在同一仓库的不同子目录里，各自提供 `comic.json`。不提供清单时，阅读器会尝试按图片目录分话、按数字排页，可在阅读设置里导出识别结果。详见[格式和目录说明](docs/format.md)、[JSON Schema](public/kit/comic.schema.json) 和[完整清单](public/samples/wind/comic.json)。
 
 ## 访问与隐私
 
-- 静态网页，无需注册、服务器或 GitHub 令牌。远程读取仅支持公开仓库，浏览器直接向 GitHub 请求清单和图片。缺少清单时会请求文件树，可能受到 GitHub 的访问频率和网络限制。
+- 静态网页，无需注册、服务器或 GitHub 令牌。远程读取仅支持公开仓库，浏览器直接向 GitHub 请求清单、正文和图片。缺少清单时会请求文件树，可能受到 GitHub 的访问频率和网络限制。
 - 私有作品可以在本机下载或克隆后，选择「打开仓库 → 本地文件夹」。浏览器读取本地副本，不上传文件，不生成公开链接。刷新后需要重新选择。
 - 在线作品的书架、收藏、阅读进度和偏好存放在当前浏览器。清除站点数据会重置这些记录。不同设备不会自动同步。
-- 没有写入 `comic.json` 的文件，在公开仓库中仍然可被访问。请勿把私密草稿、密钥或不宜公开的原稿放入公开仓库。
+- 没有写入 `comic.json` 或 `novel.json` 的文件，在公开仓库中仍然可被访问。请勿把私密草稿、密钥或不宜公开的原稿放入公开仓库。
 
 ## 开发和校验
 
@@ -148,7 +166,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-校验器可独立检查作品清单、文件路径大小写、图片文件头和重复引用。`--infer` 只把识别出的 JSON 输出到终端，方便先检查再保存。
+校验器可独立检查作品清单、文件路径大小写、小说正文、图片文件头和重复引用。小说可用 `npm run check:novel -- public/samples/wind-text --release --require-text en` 试运行。`--infer` 只把识别出的 JSON 输出到终端，方便先检查再保存。
 
 ```sh
 npm run check:comic -- public/samples/wind
@@ -158,6 +176,8 @@ node scripts/check-comic.mjs /path/to/my-comic --infer
 本仓库通过 [GitHub Pages 工作流](.github/workflows/pages.yml)发布。推送到 `main` 后会跑测试、构建并发布 `dist/`。在其他仓库部署时，先在 Settings → Pages 中选择 GitHub Actions，调整 `src/sources.ts`、`index.html` 和文档中的项目地址。[GitHub Pages 官方说明](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages)
 
 ## 示例与素材
+
+《借星人》和《风的来信》小说版是本站的 AI 辅助创作示例。星空书页及《借星人》封面与横图使用 OpenAI ImageGen 生成。[素材路径及提示词](docs/starpage-art-prompts.json)。
 
 《我与白龙娘的深夜对话》的作品信息与封面来自 [TheMaJunjian 的公开漫画仓库](https://github.com/TheMaJunjian/astra-after-hours-comic)。本站只保存该作品的书目信息与封面预览。
 

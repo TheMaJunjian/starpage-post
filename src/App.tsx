@@ -1,9 +1,10 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { BookOpen, Bookmark, Check, ChevronRight, ExternalLink, Languages, Share2, Trash2 } from 'lucide-react'
-import { describe, message, positionFor, resumePosition, sourceKey, type Book, type Edition, type Entry, type Position, type RepoSource, type Source } from './model.ts'
-import { availableLanguages, resolveEdition } from './editions.ts'
+import { describe, message, positionFor, resumePosition, sourceKey, type Book, type Edition, type Entry, type Position, type Progress, type RepoSource, type Source } from './model.ts'
+import { describeWork, initialPlace, novelLanguages, type NovelBook, type Place, type Work } from './novel.ts'
+import { languageName, availableLanguages, resolveEdition } from './editions.ts'
 import { chapterLabel, coverUrl, lengthLabel, listedByKey, loadPreferences, loadShelf, sampleByKey, saveShelf, trailerDemo, writeSaved } from './library.ts'
-import { introductionLink, loadRepo, PickDirectory, readerLink, sourceFromQuery, sourcePage } from './sources.ts'
+import { introductionLink, loadRepo, novelLink, PickDirectory, readerLink, sourceFromQuery, sourcePage } from './sources.ts'
 import { trailerPitch } from './trailer.ts'
 import { Footer, Header, Shelf, type View } from './Shelf.tsx'
 import { SupportPanel } from './SupportPanel.tsx'
@@ -15,9 +16,10 @@ import { Cover, IconButton, Modal, Share, Spinner } from './ui.tsx'
 
 type ImportState = {source?: RepoSource; choices?: string[]; error?: string; local?: boolean}
 type Reading = {book: Book; pos: Position; edition: Edition}
-type Dialog = {type: 'import'; state?: ImportState} | {type: 'info'; book: Book} | {type: 'clear'} |
-  {type: 'share'; url: string; pitch?: string} | {type: 'remove'; entry: Entry} | {type: 'unavailable'; entry: Entry; error: string}
+type Dialog = {type: 'import'; state?: ImportState} | {type: 'info'; book: Work} | {type: 'clear'} |
+  {type: 'share'; url: string; novel?: boolean; pitch?: string} | {type: 'remove'; entry: Entry} | {type: 'unavailable'; entry: Entry; error: string}
 
+const NovelReader = lazy(()=>import('./NovelReader.tsx'))
 const CheckPage = lazy(()=>import('./CheckPage.tsx'))
 const TrailerStudio = lazy(()=>import('./TrailerStudio.tsx'))
 const start = {chapter: 0, page: 0}
@@ -32,6 +34,7 @@ export function App() {
   const [data, setData] = useState(loadShelf)
   const [view, setView] = useState<View>(() => viewName(new URLSearchParams(location.search)))
   const [reading, setReading] = useState<Reading>()
+  const [story,setStory]=useState<{book:NovelBook;initial:Place}>()
   const [storeKey,setStoreKey]=useState(0)
   const [preview, setPreview] = useState<Book>()
   const [dialog, setDialog] = useState<Dialog>()
@@ -53,11 +56,12 @@ export function App() {
   }, [prefs.dark])
   useEffect(() => {
     const book = reading?.book ?? preview
-    const title = book?.source.kind === 'local' ? '本地试读' :
+    const title = (story?.book || book)?.source.kind === 'local' ? '本地试读' :
+      story ? story.book.novel.title+' · 小说' :
       book ? book.comic.title + (book.comic.trailer ? ' · 漫画预告' : '') :
       view === 'studio' ? '制作漫画预告' : view === 'guide' ? '创作指南' : view === 'check' ? '发布前检查' : view === 'history' ? '阅读历史' : view === 'shelf' ? '我的书架' : ''
-    document.title = title ? title + ' · 爱漫邮局' : '爱漫邮局 AimanPost · AI 漫画发布与阅读'
-  }, [reading?.book, preview, view])
+    document.title = title ? title + ' · 星页邮局' : '星页邮局 Starpage Post · 漫画与小说'
+  }, [reading?.book, preview, story?.book, view])
   useEffect(() => {
     if (!saveShelf(data)) setToast('浏览器存储不可用，进度仅在本次阅读中保留。')
   }, [data])
@@ -75,7 +79,7 @@ export function App() {
   function go(next: View) {
     cancel()
     if (next === 'trailer') { showPreview(trailerDemo); return }
-    dismiss(); setHomeReady(true); setReading(undefined); setPreview(undefined); setView(next)
+    dismiss(); setHomeReady(true); setStory(undefined); setReading(undefined); setPreview(undefined); setView(next)
     if (next==='store') setStoreKey(n=>n+1)
     if (location.pathname + location.search !== homeLink(next)) history.pushState(null, '', homeLink(next))
     shelfTop.current = 0
@@ -97,10 +101,10 @@ export function App() {
     if (preview?.key === b.key) go('shelf')
     setToast('已从书架移除')
   }
-  function remember(book: Book) {
+  function remember(book: Work) {
     cache.current.set(book.key, book)
     if (book.source.kind !== 'sample') {
-      setData(d => ({...d, entries: [describe(book), ...d.entries.filter(e => e.key !== book.key)]}))
+      setData(d => ({...d, entries: [describeWork(book), ...d.entries.filter(e => e.key !== book.key)]}))
     }
   }
   const record = useCallback((book: Book, pos: Position, edition: Edition) => {
@@ -112,15 +116,34 @@ export function App() {
       marks: {...d.marks, [book.key]: { ...pos, edition, updated: Date.now(), finished,
       src: ch.pages[page].src, chapterTitle: ch.title }}}))
   }, [])
+  const recordNovel=useCallback((book:NovelBook,progress:Progress)=>{
+    setData(d=>({...d,marks:{...d.marks,[book.key]:progress}}))
+  },[])
   // Opening an introduction must not mark a page as read or share a late reveal.
   function showPreview(book:Book, fromUrl=false) {
     const url = readerLink(book.source, undefined, location.href)
     if (fromUrl) history.replaceState(history.state, '', url)
     else if (url !== location.href) history.pushState(null, '', url)
-    remember(book); dismiss(); setReading(undefined); setHomeReady(true); setPreview(book)
+    remember(book); dismiss(); setStory(undefined); setReading(undefined); setHomeReady(true); setPreview(book)
     window.scrollTo(0,0)
   }
-  function enter(book: Book, target?: Position, fromUrl = false, language?: string) {
+  function enter(book: Work, target?: Position, fromUrl = false, language?: string) {
+    if ('novel' in book) {
+      const params=new URLSearchParams(fromUrl?location.search:'')
+      if (target && !fromUrl) params.set('ch',String(target.chapter+1))
+      if (language) params.set('lang',language)
+      const initial=initialPlace(book.novel,params,latest.current.marks[book.key])
+      remember(book); dismiss(); setReading(undefined); setPreview(undefined)
+      const url=novelLink(book,initial,location.href)
+      if (!fromUrl) {
+        shelfTop.current=window.scrollY
+        history.pushState({fromShelf:true,fromStore:view==='store' && listedByKey.has(book.key)},'',url)
+      } else history.replaceState(history.state,'',url)
+      setStory({book,initial})
+      window.scrollTo(0,0)
+      return
+    }
+    setStory(undefined)
     if (book.comic.trailer && !target) { showPreview(book,fromUrl); return }
     const mark = latest.current.marks[book.key]
     const pos = target ? positionFor(book.comic, target) : resumePosition(book.comic, mark)
@@ -154,6 +177,7 @@ export function App() {
       history.replaceState(null, '', homeLink('shelf'))
       setHomeReady(true)
       setView('shelf')
+      setStory(undefined)
       setReading(undefined)
       window.scrollTo(0,0)
     }
@@ -170,8 +194,8 @@ export function App() {
         book = await loadRepo(source, job.signal)
       }
       if (job.signal.aborted) return
-      if (!book) throw new Error(source.kind === 'local' ? '本地文件只在本次打开时有效，请重新选择文件夹。' : '这部示例漫画不存在。')
-      if (options.info && !book.comic.trailer) {
+      if (!book) throw new Error(source.kind === 'local' ? '本地文件只在本次打开时有效，请重新选择文件夹。' : '这部示例作品不存在。')
+      if (options.info && ('novel' in book || !book.comic.trailer)) {
         cache.current.set(book.key, book)
         setDialog({type: 'info', book})
       } else enter(book, options.target, options.fromUrl)
@@ -200,7 +224,7 @@ export function App() {
     const before = history.scrollRestoration
     history.scrollRestoration = 'manual'
     const display = () => {
-      cancel(); dismiss(); setPreview(undefined)
+      cancel(); dismiss(); setStory(undefined); setPreview(undefined)
       const q = new URLSearchParams(location.search)
       try {
         const source = sourceFromQuery(q)
@@ -234,10 +258,13 @@ export function App() {
   }, [])
 
   const details = dialog?.type === 'info' ? dialog.book : null
-  const languages = details ? availableLanguages(details.comic) : []
+  const info=details && ('novel' in details ? details.novel : details.comic)
+  const isNovel=details && 'novel' in details
+  const entry=details && describeWork(details)
+  const languages = details ? 'novel' in details ? novelLanguages(details.novel).map(code=>({code,name:languageName(code)})) : availableLanguages(details.comic) : []
   const saved = details ? data.favorites.includes(details.key) : false
   const mark = details ? data.marks[details.key] : undefined
-  const showHome = !reading
+  const showHome = !reading && !story
   return <>
     {homeReady && <div hidden={!showHome}>
       <Header view={preview ? 'trailer' : view} go={go} dark={prefs.dark} setDark={() => setPrefs({...prefs, dark: !prefs.dark})} add={add}/>
@@ -250,7 +277,7 @@ export function App() {
           <TrailerStudio go={go} add={addLocal} read={open}/>
         </Suspense> : view === 'check' ? <Suspense fallback={<div className="shell" role="status"><Spinner/> 正在加载检查工具…</div>}>
         <CheckPage guide={()=>go('guide')} open={book=>enter(book)}/>
-      </Suspense> : view === 'guide' ? <Guide add={addLocal} read={open} check={()=>go('check')}/> :
+      </Suspense> : view === 'guide' ? <Guide add={addLocal} read={open} preview={b=>enter(b)} check={()=>go('check')}/> :
         <Shelf key={view+storeKey} data={data} cache={cache.current} view={view} layout={prefs.layout}
           quality={prefs.quality} setQuality={quality=>setPrefs({...prefs,quality})}
           setLayout={layout => setPrefs({...prefs, layout})} go={go} read={open} add={add}
@@ -260,22 +287,26 @@ export function App() {
     </div>}
     {reading && <Reader key={reading.book.key} {...reading} backToStore={history.state?.fromStore} prefs={prefs} setPrefs={setPrefs} leave={leave}
       move={move} saved={data.favorites.includes(reading.book.key)} favorite={() => favorite(reading.book.key)}/>}
+    {story && <Suspense fallback={<div className="shell" role="status"><Spinner/> 正在展开书页…</div>}>
+      <NovelReader key={story.book.key} {...story} dark={prefs.dark} leave={leave} record={recordNovel}
+        saved={data.favorites.includes(story.book.key)} favorite={()=>favorite(story.book.key)}/>
+    </Suspense>}
     {dialog?.type === 'import' && <ImportDialog initial={dialog.state} close={dismiss} opened={b => {
-      if (!b.comic.trailer && view==='store' && !listedByKey.has(b.key)) go('shelf')
+      if (('novel' in b || !b.comic.trailer) && view==='store' && !listedByKey.has(b.key)) go('shelf')
       enter(b)
     }} guide={() => go('guide')}/>}
-    {loading && <Modal title="正在读取漫画" close={() => {
+    {loading && <Modal title="正在读取作品" close={() => {
       cancel(); setHomeReady(true)
       if (location.search.includes('repo=')) {history.replaceState(null, '', homeLink('shelf'));setView('shelf')}
     }} variant="pending"><p><Spinner/>连接 GitHub 仓库…</p></Modal>}
     {dialog?.type === 'clear' && <Modal title="清空阅读历史？" close={dismiss}>
-      <p>所有漫画的阅读进度都会重置，书架和收藏会保留。</p>
+      <p>所有漫画和小说的阅读进度都会重置，书架和收藏会保留。</p>
       <div className="modal-actions">
         <button className="secondary" onClick={dismiss}>取消</button>
         <button className="primary" onClick={() => {setData({...data, marks:{}}); dismiss()}}>确认清空</button>
       </div>
     </Modal>}
-    {dialog?.type === 'share' && <Share close={dismiss} url={dialog.url} first={dialog.url} pitch={dialog.pitch}/>}
+    {dialog?.type === 'share' && <Share close={dismiss} url={dialog.url} first={dialog.url} pitch={dialog.pitch} novel={dialog.novel}/>}
     {dialog?.type === 'unavailable' && <Modal title="暂时无法打开作品" close={dismiss}>
       <p>{dialog.error}</p>
       <div className="modal-actions">
@@ -290,44 +321,47 @@ export function App() {
         <button className="primary" onClick={() => remove(dialog.entry)}>移除作品</button>
       </div>
     </Modal>}
-    {details && <Modal key={details.key} title="作品详情" close={dismiss} variant="info-dialog">
+    {details && info && entry && <Modal key={details.key} title="作品详情" close={dismiss} variant="info-dialog">
       <div className="info-main">
-        <div className="info-cover"><Cover url={coverUrl(describe(details),cache.current,true)} title={details.comic.title}/></div>
+        <div className="info-cover"><Cover url={coverUrl(entry,cache.current,true)} title={info.title}/></div>
         <div>
-          <h3>{details.comic.title}</h3>
-          <p>{[details.comic.author, lengthLabel(describe(details)), describe(details).pages + ' 页'].filter(Boolean).join(' · ')}</p>
-          <div className="info-tags">{details.comic.tags.map((tag,i) => <span key={i}>{tag}</span>)}</div>
+          <h3>{info.title}</h3>
+          <p>{[info.author, lengthLabel(entry), isNovel ? '小说' : entry.pages + ' 页'].filter(Boolean).join(' · ')}</p>
+          <div className="info-tags">{info.tags.map((tag,i) => <span key={i}>{tag}</span>)}</div>
           <div className="info-actions">
             <button className="primary" onClick={() => enter(details)}>
-              <BookOpen size={17}/>{mark?.finished ? '重新阅读' : mark ? '继续阅读' : '开始阅读'}
+              <BookOpen size={17}/>{mark?.finished ? entry.status==='ongoing'?'查看更新':'重新阅读' : mark ? '继续阅读' : '开始阅读'}
             </button>
-            <IconButton label={saved ? '取消收藏' : '收藏漫画'} aria-pressed={saved} onClick={() => favorite(details.key)}>
+            <IconButton label={saved ? '取消收藏' : isNovel?'收藏小说':'收藏漫画'} aria-pressed={saved} onClick={() => favorite(details.key)}>
               <Bookmark fill={saved ? 'currentColor' : 'none'}/>
             </IconButton>
-            {details.source.kind !== 'local' && <IconButton label="分享漫画" onClick={() => setDialog({type: 'share',
-              url: readerLink(details.source, start, location.href)})}><Share2/></IconButton>}
+            {details.source.kind !== 'local' && <IconButton label={isNovel?'分享小说':'分享漫画'} onClick={() => setDialog({type: 'share', novel:!!isNovel,
+              url:'novel' in details?novelLink(details,{chapter:0,paragraph:0,offset:0,language:''},location.href):readerLink(details.source, start, location.href)})}><Share2/></IconButton>}
           </div>
         </div>
       </div>
-      {details.comic.description && <p className="description">{details.comic.description}</p>}
+      {info.description && <p className="description">{info.description}</p>}
       {languages.length > 0 && <div className="info-languages">
         <span><Languages size={16}/>翻译</span>
         {languages.map(l => <button key={l.code} lang={l.code} dir="auto"
           onClick={() => enter(details, undefined, false, l.code)}>{l.name}</button>)}
       </div>}
+      {(entry.key==='sample/wind' || entry.key==='sample/wind-text') &&
+        <button className="link companion" onClick={()=>open({kind:'sample',id:isNovel?'wind':'wind-text'})}>
+          <BookOpen size={16}/>{isNovel?'看漫画版':'读小说版'}<ChevronRight size={15}/></button>}
       <SupportPanel book={details}/>
       <h4>章节目录</h4>
       <div className="chapter-list">
-        {details.comic.chapters.map((ch,i) => <button key={i} onClick={() => enter(details,{chapter:i,page:0})}>
-          <span>{chapterLabel(ch.title,i)}</span><small>{ch.pages.length} 页</small>
+        {info.chapters.map((ch,i) => <button key={i} onClick={() => enter(details,{chapter:i,page:0})}>
+          <span>{isNovel?ch.title:chapterLabel(ch.title,i)}</span><small>{'pages' in ch?ch.pages.length+' 页':'第 '+(i+1)+' 章'}</small>
           {mark?.chapter === i ? <Check className="accent" size={16}/> : <ChevronRight size={16}/>}
         </button>)}
       </div>
       <div className="info-bottom">
         {details.source.kind === 'github' && <a href={sourcePage(details.source)} target="_blank" rel="noreferrer"><ExternalLink size={15}/>原仓库</a>}
-        {details.source.kind === 'sample' && <span>爱漫邮局原创示例 · AI 辅助绘制</span>}
+        {details.source.kind === 'sample' && <span>星页邮局原创示例 · AI 辅助创作</span>}
         {(saved || mark || data.entries.some(e=>e.key===details.key)) &&
-          <button onClick={() => setDialog({type:'remove', entry:describe(details)})}><Trash2 size={15}/>移出书架</button>}
+          <button onClick={() => setDialog({type:'remove', entry:entry})}><Trash2 size={15}/>移出书架</button>}
       </div>
     </Modal>}
     {toast && <div role="status" className="toast">{toast}</div>}

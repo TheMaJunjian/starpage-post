@@ -12,7 +12,7 @@ import {parseManifest, imagePaths} from '../src/model.ts'
 import {buildCatalog} from '../scripts/catalog.mjs'
 
 function temp(t) {
-  const dir=mkdtempSync(join(tmpdir(),'aimanpost-webp-'))
+  const dir=mkdtempSync(join(tmpdir(),'starpage-post-webp-'))
   t.after(()=>rmSync(dir,{recursive:true,force:true}))
   return dir
 }
@@ -83,7 +83,7 @@ test('cover previews are optional, size-specific and never overwrite existing as
   await assert.rejects(()=>coverPreview(src,join(root,'bad.png')),/webp/)
 })
 test('all advertised local lightweight editions including translated art decode and match the public manifests',async()=>{
-  const demos=buildCatalog().works.filter(b=>b.source.kind==='sample')
+  const demos=buildCatalog().works.filter(b=>b.source.kind==='sample' && !b.novel)
   assert.equal(demos.length,6)
   for(const {source,lite} of demos) {
     assert.ok(lite)

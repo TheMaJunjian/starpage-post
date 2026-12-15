@@ -1,8 +1,10 @@
 import {existsSync, readFileSync, writeFileSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'
-import {metadata} from '../src/catalog.ts'
+import {MAX_PARTS,parseNovel} from '../src/novel.ts'
+import {metadata,novelMetadata} from '../src/catalog.ts'
 import {parseManifest, languageCode, sourceKey, relative, IMG, MAX_CHAPTERS, MAX_PAGES} from '../src/model.ts'
 import {parseRepo, rawUrl, repoSource, requestText} from '../src/sources.ts'
+import {inspectNovel} from '../src/novelChecks.ts'
 import {inspectComic} from '../src/checks.ts'
 import {assetName} from '../src/lite.ts'
 
@@ -17,24 +19,40 @@ function line(value,limit) {
 // Publish a small, reviewed snapshot for discovery. Never store the remote manuscript or page list here.
 export function catalogEntry(source,text,added) {
   check(source.kind==='github','只接受公开的 GitHub 作品地址')
-  const {comic,report}=inspectComic({scope:'manifest',text})
-  check(report.ok,report.issues.map(i=>i.message).join(' '))
-  const {key,source:location,...info}=metadata(source,comic)
+  check(!source.file,'书城上架小说请提供 novel.json，单文件可直接分享阅读')
+  let meta
+  if (source.novel) {
+    const {report,novel}=inspectNovel({scope:'manifest',text})
+    check(report.ok,report.issues.map(i=>i.message).join(' '))
+    meta=novelMetadata(source,novel)
+  } else {
+    const {comic,report}=inspectComic({scope:'manifest',text})
+    check(report.ok,report.issues.map(i=>i.message).join(' '))
+    meta=metadata(source,comic)
+  }
+  const {key,source:location,...info}=meta
   check(info.author && info.intro && info.tags.length,'请先补全公开署名、内容简介和题材')
   return {repo:location.repo,ref:location.ref,path:location.path,added,...info}
 }
 function githubEntry(item) {
-  const source=repoSource(item.repo,item.ref,item.path)
+  const source=repoSource(item.repo,item.ref,item.path,item.novel===true)
+  check(!source.file && !!source.novel===!!item.novel,'作品类型与目录不符')
   const count=item.count, pages=item.pages
-  check(Number.isSafeInteger(count)&&count>0&&count<=MAX_CHAPTERS && Number.isSafeInteger(pages)&&pages>=count&&pages<=MAX_PAGES,'页数或章节数无效')
+  if (item.novel) {
+    check(item.novel===true && !item.lite && !item.preview && !item.volumes && Number.isSafeInteger(count) && count>=1 && count<=MAX_PARTS && pages===0,'小说章节数或格式无效')
+    check(!item.status || ['ongoing','completed'].includes(item.status),'小说状态无效')
+  } else check(Number.isSafeInteger(count)&&count>0&&count<=MAX_CHAPTERS && Number.isSafeInteger(pages)&&pages>=count&&pages<=MAX_PAGES,'页数或章节数无效')
   check(Array.isArray(item.tags) && item.tags.length && item.tags.length<=10,'需要 1 至 10 个题材标签')
   check(Array.isArray(item.translations),'translations 应列出可用的翻译语言')
   check(!item.preview || typeof item.ad==='boolean','预告需要声明是否为广告')
-  check(IMG.test(relative(item.cover)),'封面图片格式无效')
-  rawUrl(source,item.cover)
+  if (!item.novel || item.cover) {
+    check(IMG.test(relative(item.cover)),'封面图片格式无效')
+    rawUrl(source,item.cover)
+  }
   const b={
     key:sourceKey(source),source,title:line(item.title,120),author:line(item.author,100),
-    intro:line(item.intro,220),cover:item.cover,tags:item.tags.map(t=>line(t,30)),count,pages,
+    ...(item.novel && {novel:true,...(item.status && {status:item.status})}),
+    intro:line(item.intro,220),cover:item.cover||'',tags:item.tags.map(t=>line(t,30)),count,pages,
     ...(item.language && {language:languageCode(item.language)}),
     translations:[...new Set(item.translations.map(t=>languageCode(t)))],
     ...(item.preview===true && {preview:true,ad:item.ad}),
@@ -67,8 +85,11 @@ export function buildCatalog(index=load('catalog/works.json')) {
     let info
     if (sample!==undefined) {
       check(/^[a-z0-9-]+$/.test(sample) && !item.repo,'样例目录无效')
-      const comic=parseManifest(load('public/samples/'+sample+'/comic.json'))
-      info=metadata({kind:'sample',id:sample},comic)
+      const root='samples/'+sample+'/'
+      const source={kind:'sample',id:sample}
+      info=item.novel?novelMetadata(source,parseNovel(load('public/'+root+'novel.json'))):
+        metadata(source,parseManifest(load('public/'+root+'comic.json')))
+      if (item.novel && existsSync('public/'+root+'thumb.webp')) info.coverSmall=root+'thumb.webp'
       const directory='lite/'+sample+'/'
       if (existsSync('public/'+directory+'lite.json')) {
         info.lite={}
@@ -96,8 +117,14 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href===import.meta.url) {
   const [, ,address,ref='',path='']=process.argv
   try {
     if (!address) throw new Error('用法：node scripts/catalog.mjs OWNER/REPO [ref] [path]')
-    const source=parseRepo(address,ref,path)
-    const text=await requestText(rawUrl(source,'comic.json'),new AbortController().signal)
+    let source=parseRepo(address,ref,path)
+    check(!source.file,'请指定包含 novel.json 的作品目录')
+    const signal=new AbortController().signal
+    let text=source.novel ? null : await requestText(rawUrl(source,'comic.json'),signal,true)
+    if (text===null) {
+      source={...source,novel:true}
+      text=await requestText(rawUrl(source,'novel.json'),signal)
+    }
     const today=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Shanghai'})
     const entry=catalogEntry(source,text,today)
     githubEntry(entry)

@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { zipSync } from 'fflate'
 import { imagePaths, parseManifest, serialize } from '../src/model.ts'
+import { novelFiles, parseNovel } from '../src/novel.ts'
 import { PUBLIC_URL } from '../src/sources.ts'
 import { writeCatalog } from './catalog.mjs'
 
@@ -24,6 +25,8 @@ const program=Buffer.from(modules[0].code)
 const hash=createHash('sha256').update(program).digest('hex')+'  check-comic.mjs\n'
 writeFileSync('public/kit/check-comic.mjs',program)
 writeFileSync('public/kit/check-comic.mjs.sha256',hash)
+writeFileSync('public/kit/check-novel.mjs',program)
+writeFileSync('public/kit/check-novel.mjs.sha256',hash.replace('check-comic.mjs','check-novel.mjs'))
 
 // The optional offline encoder uses Sharp. Keep native dependencies out of the reader and checker.
 const encoder=await build({
@@ -47,6 +50,16 @@ writeFileSync('public/kit/manga-template.zip',zipSync({
   ...Object.fromEntries(tools.map(file=>['tools/'+file,readFileSync('public/kit/'+file)])),
 },{level:0,mtime:new Date('2020-01-01T00:00:00Z')}))
 
+// Authors upload only release/. It passes the same offline check as an independent public repository.
+const storyRoot='public/samples/wind-text/'
+const story=parseNovel(JSON.parse(readFileSync(storyRoot+'novel.json','utf8')))
+const novelKit=['NOVEL_PROMPT.txt','novel.schema.json','check-novel.mjs','check-novel.mjs.sha256']
+writeFileSync('public/kit/novel-template.zip',zipSync({
+  'README.md':readFileSync('docs/novel.md'),
+  ...Object.fromEntries(['novel.json',story.cover,...novelFiles(story)].map(file=>['release/'+file,readFileSync(storyRoot+file)])),
+  ...Object.fromEntries(novelKit.map(file=>['tools/'+file,readFileSync('public/kit/'+file)])),
+},{level:6,mtime:new Date('2020-01-01T00:00:00Z')}))
+
 // The trailer starter keeps the exact, independently checkable release apart from the authoring materials.
 const filmRoot='public/samples/fog/'
 const film=parseManifest(JSON.parse(readFileSync(filmRoot+'comic.json','utf8')))
@@ -59,7 +72,7 @@ writeFileSync('public/kit/trailer-template.zip',zipSync({
 
 // GitHub Pages cannot select social tags from query parameters. Give this bundled film its own entry.
 const escapeHtml=value=>value.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
-const filmTitle=escapeHtml(film.title+' · 漫画预告 · 爱漫邮局')
+const filmTitle=escapeHtml(film.title+' · 漫画预告 · 星页邮局')
 const summary=escapeHtml('虚构电影 · AI 生成。'+film.description)
 const entry=readFileSync('index.html','utf8')
   .replace(/<title>.*?<\/title>/,()=>'<title>'+filmTitle+'</title>')

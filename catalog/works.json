@@ -36,6 +36,12 @@
       "featured": true
     },
     {
+      "sample": "stars",
+      "novel": true,
+      "added": "2026-12-16",
+      "featured": true
+    },
+    {
       "sample": "neon",
       "added": "2026-12-15",
       "featured": true
@@ -58,6 +64,11 @@
     {
       "sample": "fog",
       "added": "2026-12-15"
+    },
+    {
+      "sample": "wind-text",
+      "novel": true,
+      "added": "2026-12-16"
     }
   ]
 }

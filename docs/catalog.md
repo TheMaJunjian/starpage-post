@@ -1,10 +1,10 @@
-# 把作品送进爱漫邮局书城
+# 把作品送进星页邮局书城
 
-[逛书城](https://themajunjian.github.io/aimanpost/) · [我的书架](https://themajunjian.github.io/aimanpost/?view=shelf) · [上架、更新或下架](https://github.com/TheMaJunjian/aimanpost/issues/new?template=listing.yml)
+[逛书城](https://themajunjian.github.io/starpage-post/) · [我的书架](https://themajunjian.github.io/starpage-post/?view=shelf) · [上架、更新或下架](https://github.com/TheMaJunjian/starpage-post/issues/new?template=listing.yml)
 
 ## 读者怎样找书
 
-书城展示编辑已收录的公开漫画和电影漫画预告。每本作品都有封面和开场简介。可搜索书名、作者、仓库、标签、简介，或组合题材、形式和翻译语言。例如[只看有英文翻译的科幻短篇](https://themajunjian.github.io/aimanpost/?tag=科幻&format=single&translation=en)。复制地址就能分享筛选条件。
+书城展示编辑已收录的公开漫画、[小说](https://themajunjian.github.io/starpage-post/?format=novel)和电影漫画预告。小说未提供封面时显示书名。可搜索书名、作者、仓库、标签、简介，或组合题材、形式和翻译语言。例如[只看有英文翻译的科幻短篇](https://themajunjian.github.io/starpage-post/?tag=科幻&format=single&translation=en)。复制地址就能分享筛选条件。
 
 默认按编辑顺序排列。还可以按上架日期、篇幅或书名排序。「猜你喜欢」只在当前浏览器里比较已收录作品的题材。收藏的题材权重是读过的三倍，优先显示没读过、没收藏的相似作品，并标明相似之处。没有可参考的记录时沿用编辑顺序。推荐不会把你的阅读记录写进分享链接。
 
@@ -12,20 +12,24 @@
 
 ## 创作者怎样上架
 
-1. 用[发布提示词](https://themajunjian.github.io/aimanpost/kit/AI_PROMPT.txt)或[格式说明](format.md)准备一份独立的公开成稿。每部作品一个目录，在 `comic.json` 写好 `title`、`author`、`description`、`tags`、`cover`、`chapters`。简介第一行建议在 40 字内，用具体人物和处境吸引读者，别提前揭晓结局。标签可用「科幻」「日常」等 2 至 4 个题材。翻译按页填在 `translations`，电影预告还有[预告专用字段](trailer.md)。
-2. 先在[发布前检查](https://themajunjian.github.io/aimanpost/?view=check&release=1)核对文件、页序和译图。只把核对过的成稿发布到公开仓库，自己点开读者链接试读。**这时已能直接分享。** 想为慢网读者节约流量，可加做[省流版](compression.md)。
-3. [提交收录申请](https://github.com/TheMaJunjian/aimanpost/issues/new?template=listing.yml)。表单内容公开可见。请用能证明发布权限的账号提交，标明公开作品地址、署名、创作方式和内容提醒，选择封面授权范围。请勿提交私人信息、令牌、草稿或私有仓库。编辑确认来源、链接、内容和授权后再收录，首页推荐单独选择。
+小说按[小说发布说明](novel.md)准备 `novel.json`、UTF-8 分章文件和可选的封面与各章译文。清单中请写好书名、公开署名、简介、题材及连载状态。先用[发布前检查](https://themajunjian.github.io/starpage-post/?view=check&release=1)检查独立目录，确认公开链接可以阅读，再按下方第 3 步申请。单个 TXT 或 Markdown 链接可直接阅读，申请上架时需补齐清单。
+
+漫画按以下步骤准备。
+
+1. 用[发布提示词](https://themajunjian.github.io/starpage-post/kit/AI_PROMPT.txt)或[格式说明](format.md)准备一份独立的公开成稿。每部作品一个目录，在 `comic.json` 写好 `title`、`author`、`description`、`tags`、`cover`、`chapters`。简介第一行建议在 40 字内，用具体人物和处境吸引读者，别提前揭晓结局。标签可用「科幻」「日常」等 2 至 4 个题材。翻译按页填在 `translations`，电影预告还有[预告专用字段](trailer.md)。
+2. 先在[发布前检查](https://themajunjian.github.io/starpage-post/?view=check&release=1)核对文件、页序和译图。只把核对过的成稿发布到公开仓库，自己点开读者链接试读。**这时已能直接分享。** 想为慢网读者节约流量，可加做[省流版](compression.md)。
+3. [提交收录申请](https://github.com/TheMaJunjian/starpage-post/issues/new?template=listing.yml)。表单内容公开可见。请用能证明发布权限的账号提交，标明公开作品地址、署名、创作方式和内容提醒，选择封面授权范围。请勿提交私人信息、令牌、草稿或私有仓库。编辑确认来源、链接、内容和授权后再收录，首页推荐单独选择。
 4. 补充翻译、改变清单或封面时，可用同一表单申请更新。阅读器打开作品时从指定仓库读取最新清单，书城上的简介、篇幅和筛选信息则随网站重新发布更新。作者可申请下架或撤回展示副本，历史提交和第三方缓存可能仍保留以前的公开文件。
 
 ## 哪些文件放在哪里
 
-- 作者仓库保管正文、译图、可选的省流版和 `comic.json`。爱漫邮局不要求作者提供仓库写入权限。
-- 站点公开[书目](https://themajunjian.github.io/aimanpost/catalog.json)，包括地址、署名、简介、标签、篇幅、翻译语言和封面位置。获得授权后可在本站 `public/covers/` 保存封面展示副本，列表和手机使用小图。未授权保存时，读者直接加载作者的公开封面。
+- 作者仓库保管正文、译文、图片及清单（`comic.json` 或 `novel.json`）。星页邮局不要求作者提供仓库写入权限。
+- 站点公开[书目](https://themajunjian.github.io/starpage-post/catalog.json)，包括地址、署名、简介、标签、篇幅、翻译语言和封面位置。获得授权后可在本站 `public/covers/` 保存封面展示副本，列表和手机使用小图。未授权保存时，读者直接加载作者的公开封面。
 - 仅有分享链接、在书架收藏或通过检查均不会自动上架。书城只列出已收录的公开作品。任何人都能查看公开仓库和公开分支的文件。
 
 ## 维护者与 Codex 的步骤
 
-在爱漫邮局仓库安装 Node.js 24 依赖后，先生成条目草稿。作品在根目录时省略最后的目录，分支也可改为不可变的提交号。
+在星页邮局仓库安装 Node.js 24 依赖后，先生成条目草稿。作品在根目录时省略最后的目录，分支也可改为不可变的提交号。
 
 ```sh
 npm ci
@@ -38,7 +42,9 @@ npm run catalog:entry -- OWNER/REPO main path/to/book
 npm run compress -- --cover ../public-copy public/covers/my-book.webp
 ```
 
-在 `catalog/works.json` 的 `works` 数组加入核对过的书目。允许缓存时设置 `"coverPreview": "covers/my-book.webp"`，工具会同时写出 `my-book-small.webp`。可选的 `"lite": {"ref":"aimanpost-lite","path":"path/to/book"}` 指向同一作者仓库中的 `lite.json` 所在目录。根目录用空字符串。省流版需按[教程](compression.md)检查，作者替换同名原图时也要更新。`featured` 标记轮播作品，数组中第一部被推荐的漫画就是首页首推。可用 `edition` 说明特殊的卷、话或番外结构。
+小说也使用 `npm run catalog:entry`，可直接传入公开 `novel.json` 的 GitHub 链接。条目标记 `novel: true`，`count` 为章数，`pages` 为 0。维护者只保留清单摘要，不复制各章或译文。封面可选，站内保存封面仍需作者许可。
+
+在 `catalog/works.json` 的 `works` 数组加入核对过的书目。允许缓存时设置 `"coverPreview": "covers/my-book.webp"`，工具会同时写出 `my-book-small.webp`。可选的 `"lite": {"ref":"starpage-lite","path":"path/to/book"}` 指向同一作者仓库中的 `lite.json` 所在目录。根目录用空字符串。省流版需按[教程](compression.md)检查，作者替换同名原图时也要更新。`featured` 标记轮播作品，数组中第一部被推荐的漫画就是首页首推。可用 `edition` 说明特殊的卷、话或番外结构。
 
 ```sh
 npm test

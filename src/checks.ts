@@ -28,9 +28,10 @@ export type Report = {
   supportProviders?: string[]
   trailer?: string
   requireTrailer?: boolean
+  novel?: true
 }
 export type Problem = {code: string; message: string}
-type Input = CheckOptions & {
+export type Input = CheckOptions & {
   text?: string
   scope: Scope
   manifestProblem?: Problem
@@ -66,9 +67,9 @@ export function imageProblem(path: string, size: number, head?: Uint8Array): Pro
   if (!looksValid) return {code:'invalid_image',message:'文件头与图片扩展名不符，或文件不完整。请核对格式并重新导出。'}
 }
 
-export function locationOf(issue: Place) {
+export function locationOf(issue: Place, novel=false) {
   return [
-    issue.chapter && '第 ' + issue.chapter + ' 话', issue.page && '第 ' + issue.page + ' 页', issue.language,
+    issue.chapter && '第 ' + issue.chapter + (novel ? ' 章' : ' 话'), issue.page && '第 ' + issue.page + ' 页', issue.language,
   ].filter(Boolean).join(' · ')
 }
 
@@ -147,10 +148,11 @@ function extraFields(data:unknown) {
   return false
 }
 
-export function inspectComic(input: Input): {report: Report; comic?: Comic} {
+export function beginCheck(input:Input,novel=false) {
+  const name=novel?'novel.json':'comic.json'
   const {text,scope,files,strict=false,release=false,required=[],requireTrailer=false} = input
   const report: Report = {
-    version:1,scope,ok:false,strict,release,required,...(requireTrailer && {requireTrailer}),
+    version:1,scope,ok:false,strict,release,required,...(novel && {novel:true as const}),...(requireTrailer && {requireTrailer}),
     summary:{title:'',chapters:0,pages:0,transcripts:0,images:0,checkedFiles:0,duplicates:0,errors:0,warnings:0},
     languages:[],issues:[],omitted:0,
   }
@@ -162,14 +164,14 @@ export function inspectComic(input: Input): {report: Report; comic?: Comic} {
     else report.omitted++
   }
   function bad(problem: Problem, place: Place={}) {
-    add({severity:'error',field:'comic.json',...problem,...place})
+    add({severity:'error',field:name,...problem,message:problem.message.replaceAll('comic.json',name),...place})
     return {report}
   }
   if (release && (scope!=='local' || !files)) return bad({code:'release_directory_required',message:'发布检查需要完整的本地发布目录。'})
   if (input.manifestProblem) return bad(input.manifestProblem)
   if (text === undefined) {
-    const candidate = files && [...files].find(f=>f.toLowerCase() === 'comic.json')
-    return candidate ? bad({code:'path_case',message:'请把清单文件名改为全小写 comic.json。'},{path:candidate,suggestion:'comic.json'}) : bad(missingManifest)
+    const candidate = files && [...files].find(f=>f.toLowerCase() === name)
+    return candidate ? bad({code:'path_case',message:'请把清单文件名改为全小写 comic.json。'},{path:candidate,suggestion:name}) : bad(novel?{code:'missing_manifest',message:'找不到 novel.json，请选择小说清单所在目录。'}:missingManifest)
   }
   if (new TextEncoder().encode(text).length > MAX_MANIFEST) return bad(tooLarge)
   const raw = text.replace(/^\uFEFF/,'')
@@ -187,6 +189,15 @@ export function inspectComic(input: Input): {report: Report; comic?: Comic} {
     if (problem) bad({code:'invalid_support',message:problem.message},{field:problem.field})
     if (links) report.supportProviders=providers.filter(p=>links[p.key]).map(p=>p.name)
   }
+  return {report,add,bad,data}
+}
+
+export function inspectComic(input: Input): {report: Report; comic?: Comic} {
+  const checked=beginCheck(input)
+  if (!('add' in checked)) return {report:checked.report}
+  const {report,add,bad,data}=checked
+  const {files,strict=false,release=false,required=[],requireTrailer=false}=input
+  const s=report.summary
   let comic: Comic
   try { comic = parseManifest(data) } catch(e) { explainInvalid(data,e,add); return {report} }
   const book = comic

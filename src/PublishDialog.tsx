@@ -141,7 +141,7 @@ export function PublishDialog({book, close}: {book: Book; close: () => void}) {
       <p>下载的作品包约 {byteLabel(finished.main.size)}，所选源图共 {byteLabel(volume!.bytes)}。把 ZIP 解压到空目录，检查后由你或你授权的 AI 发布到自己的公开仓库。原稿和创作历史留在本地。</p>
       {finished.lite && <div className="second-zip">
         <h3>还需要下载省流包 · {byteLabel(finished.lite.size)}</h3>
-        <p>先将省流包中的 lite.json 和 images/ 发布到同一仓库的 aimanpost-lite 分支，保持作品目录相同。核对后再将常规包发布到主分支。请勿把两个包混在同一目录。</p>
+        <p>先将省流包中的 lite.json 和 images/ 发布到同一仓库的 starpage-lite 分支，保持作品目录相同。核对后再将常规包发布到主分支。请勿把两个包混在同一目录。</p>
         <button className="primary" onClick={()=>downloadBlob(finished.lite!,fileName+'-lite.zip')}><Download size={17}/>下载省流包</button>
       </div>}
       <div className="guide-buttons">

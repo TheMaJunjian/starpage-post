@@ -17,7 +17,7 @@ test('the public home is distinct from a reader’s private collection and never
     const url=route.request().url()
     requested.push(url)
     if (url===raw+'comic.json') return route.fulfill({headers,json:{
-      title,author:'TheMaJunjian',cover:'cover.png',chapters:[
+      title,lite:false,author:'TheMaJunjian',cover:'cover.png',chapters:[
         ...Array.from({length:22},(_,i)=>({title:'第 '+(i+1)+' 卷 夜话',pages:['comic/'+i+'.png']})),
         {title:'番外 下雪',pages:['bonus/1.png']},
       ],
@@ -27,10 +27,10 @@ test('the public home is distinct from a reader’s private collection and never
   await page.goto('./')
   await expect(page.locator('.hero h1')).toHaveText(title)
   await expect(page.locator('.hero-meta')).toContainText('430 话')
-  await expect(books(page)).toHaveCount(7)
+  await expect(books(page)).toHaveCount(9)
   await expect(books(page).first()).toContainText('最后一个问题')
   await expect(books(page).first().locator('.cover')).toHaveAttribute('src','./covers/astra-small.webp')
-  await expect(books(page).last().locator('.cover')).toHaveAttribute('src',/lite\/fog\/images\//)
+  await expect(books(page).filter({has:page.locator('.film-ribbon')}).locator('.cover')).toHaveAttribute('src',/lite\/fog\/images\//)
   await button(page,'书架').click()
   await expect(books(page)).toHaveCount(0)
   await button(page,'去书城逛逛').click()
@@ -65,7 +65,7 @@ test('the public home is distinct from a reader’s private collection and never
   await button(page,'全部').click()
   await expect(books(page)).toHaveCount(0)
   await button(page,'书城').click()
-  await expect(books(page)).toHaveCount(7)
+  await expect(books(page)).toHaveCount(9)
   await expect(button(page,'收藏漫画')).toHaveAttribute('aria-pressed','false')
 })
 
@@ -138,7 +138,7 @@ test('local recommendations prefer similar unread titles and private imports nev
   await page.getByRole('searchbox').fill('我自己发现的书')
   await expect(books(page)).toHaveCount(0)
   await button(page,'查看全部作品').click()
-  await expect(books(page)).toHaveCount(7)
+  await expect(books(page)).toHaveCount(9)
 })
 
 test('the hero switch saves bandwidth on the first page and never prefetches the second page in lite mode',async({page})=>{
@@ -182,19 +182,19 @@ test('an author can keep main unchanged, share a lite-only link and recover if t
     const url=route.request().url()
     requests.push(url)
     if (url===raw+'main/vol/1/comic.json') return route.fulfill({headers,json:wind})
-    if (url===raw+'aimanpost-lite/vol/1/lite.json') return route.fulfill({headers,json:stale?{...index,source:'old'}:index})
-    if (url.startsWith(raw+'aimanpost-lite/vol/1/images/')) return route.fulfill({headers,path:'public/lite/wind/images/'+url.split('/').at(-1)})
+    if (url===raw+'starpage-lite/vol/1/lite.json') return route.fulfill({headers,json:stale?{...index,source:'old'}:index})
+    if (url.startsWith(raw+'starpage-lite/vol/1/images/')) return route.fulfill({headers,path:'public/lite/wind/images/'+url.split('/').at(-1)})
     return route.fulfill({headers,path:'public/samples/wind/ch01/001.webp'})
   })
   await page.goto('./?repo=artist/series&ref=main&path=vol/1&quality=lite')
   await expect(page.getByRole('alert')).toContainText('省流版与当前作品目录不一致')
-  expect(requests).toEqual([raw+'main/vol/1/comic.json',raw+'aimanpost-lite/vol/1/lite.json'])
+  expect(requests).toEqual([raw+'main/vol/1/comic.json',raw+'starpage-lite/vol/1/lite.json'])
   stale=false
   await button(page,'重试').click()
-  await expect(image(page)).toHaveAttribute('src',raw+'aimanpost-lite/vol/1/images/'+index.images[1][0]+'.webp')
+  await expect(image(page)).toHaveAttribute('src',raw+'starpage-lite/vol/1/images/'+index.images[1][0]+'.webp')
   expect(requests.filter(url=>url.endsWith('.webp'))).toHaveLength(1)
   await button(page,'下一页').click()
-  await expect(image(page)).toHaveAttribute('src',/aimanpost-lite/)
+  await expect(image(page)).toHaveAttribute('src',/starpage-lite/)
   await button(page,'分享漫画').click()
   await expect(page.getByLabel('阅读链接')).toHaveValue(/page=2&quality=lite$/)
   await button(page,'从头阅读').click()
@@ -212,12 +212,12 @@ test('a missing lite image waits for the reader to choose the original explicitl
     if (url.endsWith('comic.json')) return route.fulfill({headers,json:{...wind,lite:true}})
     if (url.endsWith('lite.json')) return route.fulfill({headers,path:'public/lite/wind/lite.json'})
     requested.push(url)
-    if (url.includes('aimanpost-lite')) return route.fulfill({headers,status:404,body:''})
+    if (url.includes('starpage-lite')) return route.fulfill({headers,status:404,body:''})
     return route.fulfill({headers,path:'public/samples/wind/cover.webp'})
   })
   await page.goto('./?repo=artist/fallback&quality=lite')
   await expect(page.getByRole('alert')).toContainText('加载失败')
-  expect(requested.every(url=>url.includes('aimanpost-lite'))).toBe(true)
+  expect(requested.every(url=>url.includes('starpage-lite'))).toBe(true)
   await button(page,'切换到原图').click()
   await expect(image(page)).toHaveAttribute('src',raw+'HEAD/ch01/001.webp')
   await expect(button(page,'原画质，切换到省流版')).toBeVisible()
@@ -228,7 +228,7 @@ test('the guide, compression prompt and public machine-readable catalog are avai
   await expect(page.getByRole('link',{name:'申请上架'})).toHaveAttribute('href',/\/issues\/new\?template=listing.yml$/)
   const [prompt,books,tool,hash]=await page.evaluate(async()=>Promise.all(
     ['./kit/LITE_PROMPT.txt','./catalog.json','./kit/compress-comic.mjs','./kit/compress-comic.mjs.sha256'].map(async file=>(await fetch(file)).text())))
-  expect(prompt).toContain('aimanpost-lite')
+  expect(prompt).toContain('starpage-lite')
   expect(prompt).toContain('原稿')
   expect(JSON.parse(books).works[0].title).toBe(title)
   expect(books).not.toMatch(/"chapters"|"favorites"|"marks"/)

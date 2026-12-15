@@ -1,5 +1,5 @@
 @font-face {
-  font-family:'AimanPost Astra';
+  font-family:'Starpage Post Astra';
   src:url('/fonts/astra.woff2') format('woff2');
   font-display:swap;
 }
@@ -14,7 +14,7 @@
 }
 .hero-cover .hero-copy { max-width:51%; }
 .hero-cover h1 {
-  font-family:'AimanPost Astra','AimanPost Brush','KaiTi',serif; letter-spacing:-.032em;
+  font-family:'Starpage Post Astra','Starpage Post Brush','KaiTi',serif; letter-spacing:-.032em;
   font-size:clamp(42px,4.25vw,60px); line-height:1.16; white-space:normal; text-wrap:balance;
   margin:7px 0 12px -3px; text-shadow:1px 3px 12px #a2642c48; -webkit-text-stroke:0;
   display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;

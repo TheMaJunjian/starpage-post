@@ -1,8 +1,10 @@
-import { describe, isObject, parseManifest, sourceKey, type Book, type Entry, type Marks, type Source } from './model.ts'
+import { isObject, parseManifest, sourceKey, type Book, type Entry, type Marks, type Source } from './model.ts'
 import type { Listing } from './catalog.ts'
-import { rawUrl, repoSource } from './sources.ts'
+import { describeWork, parseNovel, type Work, type NovelBook } from './novel.ts'
+import { rawUrl, repoSource, requestChapter, sourcePath, encodePath } from './sources.ts'
 
 declare const __SAMPLES__: Record<string, unknown>
+declare const __NOVELS__: Record<string,unknown>
 declare const __CATALOG__: Listing[]
 export const catalog: Listing[] = __CATALOG__
 export const listedByKey = new Map(catalog.map(e=>[e.key,e]))
@@ -14,8 +16,13 @@ const demos: Book[] = Object.entries(__SAMPLES__).map(([id, data]) => {
   }
 })
 export const samples = demos.filter(b => !b.comic.trailer)
-export const sampleByKey = new Map(demos.map(b => [b.key, b]))
-export const trailerDemo = sampleByKey.get('sample/fog')!
+export const novels:NovelBook[]=Object.entries(__NOVELS__).map(([id,data])=>{
+  const source={kind:'sample' as const,id}
+  const path=(file:string)=>'./samples/'+id+'/'+encodePath(file)
+  return {source,key:sourceKey(source),novel:parseNovel(data),image:path,loadText:(file,signal)=>requestChapter(path(file),signal)}
+})
+export const sampleByKey = new Map<string,Work>([...demos,...novels].map(b => [b.key, b]))
+export const trailerDemo = demos.find(b=>b.key==='sample/fog')!
 
 export type Preferences = {
   dark: boolean
@@ -30,6 +37,7 @@ export type ShelfData = {
   favorites: string[]
   marks: Marks
 }
+// Keep existing readers’ collections across the move on the same Pages origin.
 const prefix = 'aimanpost-v1:'
 export function readSaved(key: string) {
   try { return JSON.parse(localStorage.getItem(prefix + key) || 'null') as unknown }
@@ -61,14 +69,14 @@ export function loadShelf(): ShelfData {
       const s = item?.source
       if (s?.kind==='sample') {
         const book=sampleByKey.get(item.key)
-        if (book) entries.push(describe(book))
+        if (book) entries.push(describeWork(book))
         continue
       }
       if (s?.kind !== 'github' || !Array.isArray(item.tags) || item.tags.some((t: unknown) => typeof t !== 'string') ||
           typeof item.title !== 'string' || typeof item.author !== 'string' ||
           typeof item.cover !== 'string' || !Number.isSafeInteger(item.count) || !Number.isSafeInteger(item.pages)) continue
-      const source = repoSource(s.repo, s.ref, s.path)
-      rawUrl(source, item.cover)
+      const source = repoSource(s.repo, s.ref, sourcePath(s))
+      if (item.cover || !source.novel) rawUrl(source, item.cover)
       if (sourceKey(source) === item.key) entries.push({ ...item, source })
     } catch { /* A damaged bookmark should not prevent opening other books. */ }
   }
@@ -90,7 +98,8 @@ export function saveShelf(data: ShelfData) {
     marks: Object.fromEntries(Object.entries(data.marks).filter(([k]) => !k.startsWith('local/'))),
   })
 }
-export function coverUrl(entry: Entry, cache: Map<string, Book>, small=false) {
+export function coverUrl(entry: Entry, cache: Map<string, Work>, small=false) {
+  if (!entry.cover) return
   const info=listedByKey.get(entry.key)
   const preview=(small && info?.coverSmall) || info?.coverPreview
   if (preview) return './'+preview
@@ -99,7 +108,8 @@ export function coverUrl(entry: Entry, cache: Map<string, Book>, small=false) {
 }
 
 export const chaptersLabel = (count: number) => count === 1 ? '短篇' : `全 ${count} 话`
-export function lengthLabel(entry:Pick<Entry,'volumes'|'extras'|'count'|'preview'>) {
+export function lengthLabel(entry:Pick<Entry,'volumes'|'extras'|'count'|'preview'|'novel'|'status'>) {
+  if (entry.novel) return (entry.status==='completed'?'全 ':entry.status==='ongoing'?'连载 ':'')+entry.count+' 章'
   if (entry.preview) return '漫画预告'
   if (entry.volumes) return entry.volumes+' 卷'+(entry.extras?' + 番外':'')
   return chaptersLabel(entry.count)

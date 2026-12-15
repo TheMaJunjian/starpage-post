@@ -1,5 +1,5 @@
 @font-face {
-  font-family: 'AimanPost Brush';
+  font-family: 'Starpage Post Brush';
   src: url('/fonts/titles.woff2') format('woff2');
   font-display: swap;
   font-weight: 400;
@@ -92,7 +92,7 @@ button.selected, button[aria-pressed="true"], .accent { color: var(--accent); }
 .mast-inner { display: flex; align-items: center; height: 78px; }
 .brand { align-items: center; gap: 9px; flex-shrink: 0; }
 .brand span {
-  font-family: 'AimanPost Brush', var(--sans); font-size: 33px; font-weight: 400; line-height: 1.08;
+  font-family: 'Starpage Post Brush', var(--sans); font-size: 33px; font-weight: 400; line-height: 1.08;
   letter-spacing: -1px; -webkit-text-stroke: .75px; white-space: nowrap;
 }
 .brand small {
@@ -157,7 +157,7 @@ button.selected, button[aria-pressed="true"], .accent { color: var(--accent); }
 }
 .recommend::after { content: ''; width: 38px; height: 1px; margin-left: 4px; opacity: .68; background: currentColor; }
 .hero-copy h1 {
-  font: 400 clamp(66px, 5.8vw, 84px)/1.19 'AimanPost Brush', 'KaiTi', serif;
+  font: 400 clamp(66px, 5.8vw, 84px)/1.19 'Starpage Post Brush', 'KaiTi', serif;
   letter-spacing: -.055em; margin: 8px 0 7px -5px; transform: rotate(-3deg);
   -webkit-text-stroke: .7px; white-space: nowrap;
 }

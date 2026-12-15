@@ -2,11 +2,13 @@ import {
   inferComic, isObject, MAX_MANIFEST, parseManifest, parseVolumes, relative, sourceKey,
   type Book, type Edition, type Position, type RepoSource, type Source, type Volume,
 } from './model.ts'
+import { MAX_SINGLE, MAX_TEXT, novelFiles, parseNovel, readChapterFile, splitBook, TEXT, textPath, validText, type NovelBook, type Place, type Work } from './novel.ts'
 
-export const PROJECT = 'TheMaJunjian/aimanpost'
+export const PROJECT = 'TheMaJunjian/starpage-post'
 export const PROJECT_URL = 'https://github.com/' + PROJECT
-export const PUBLIC_URL = 'https://themajunjian.github.io/aimanpost/'
+export const PUBLIC_URL = 'https://themajunjian.github.io/starpage-post/'
 export const example = PROJECT_URL + '/tree/main/public/samples/wind'
+export const novelExample = PROJECT_URL + '/blob/main/public/samples/stars/novel.json'
 export const encodePath = (path: string) => path.split('/').map(encodeURIComponent).join('/')
 const join = (...parts: string[]) => parts.filter(Boolean).join('/')
 const badAddress = '请填写 GitHub 公开仓库地址，例如 owner/repo，或粘贴作品文件夹的链接。'
@@ -19,17 +21,21 @@ function checkRepo(repo: string) {
   }
   return repo
 }
-export function repoSource(repo: string, ref = 'HEAD', path = ''): RepoSource {
+export function repoSource(repo: string, ref = 'HEAD', path = '', novel = false): RepoSource {
   checkRepo(repo)
   ref = ref.trim() || 'HEAD'
   if (ref.length > 255 || /[\s\\~^:?*\[#%]|\.{2}|@\{/.test(ref) ||
       ref.split('/').some(s => !s || s.startsWith('.') || s.endsWith('.') || s.endsWith('.lock'))) {
     throw new Error('分支、标签或提交号格式无效。')
   }
-  path = path.replace(/^\/+|\/+$/g, '').replace(/(^|\/)comic\.json$/, '')
+  path = path.replace(/^\/+|\/+$/g, '')
   if (path) relative(path, '作品目录')
-  return { kind: 'github', repo, ref, path }
+  const file=TEXT.test(path) ? textPath(path.split('/').pop()) : ''
+  novel=novel || !!file || /(^|\/)novel\.json$/.test(path)
+  path=file ? path.split('/').slice(0,-1).join('/') : path.replace(/(^|\/)(comic|novel)\.json$/, '')
+  return { kind: 'github', repo, ref, path, ...(novel && {novel:true}), ...(file && {file}) }
 }
+export const sourcePath=(s:RepoSource)=>join(s.path,s.file || (s.novel ? 'novel.json' : ''))
 
 export function parseRepo(value: string, overrideRef = '', overridePath = ''): RepoSource {
   let address = value.trim().replace(/\/+$/, '')
@@ -58,8 +64,8 @@ export function parseRepo(value: string, overrideRef = '', overridePath = ''): R
         ref = rest.shift() || 'HEAD'
         path = rest.join('/')
       }
-      if (action !== 'tree' && !overridePath && !/(^|\/)comic\.json$/.test(path)) {
-        throw new Error('请粘贴作品文件夹或 comic.json 的链接，不能直接打开单张图片。')
+      if (action !== 'tree' && !overridePath && !/(^|\/)(comic|novel)\.json$/.test(path) && !TEXT.test(path)) {
+        throw new Error('请粘贴作品文件夹、comic.json、novel.json 或 TXT、Markdown 正文的链接。')
       }
     }
   }
@@ -67,9 +73,9 @@ export function parseRepo(value: string, overrideRef = '', overridePath = ''): R
 }
 
 export function sourceFromQuery(q: URLSearchParams): Source | undefined {
-  if (q.has('repo')) return repoSource(q.get('repo')!, q.get('ref') || 'HEAD', q.get('path') || '')
+  if (q.has('repo')) return repoSource(q.get('repo')!, q.get('ref') || 'HEAD', q.get('path') || '',q.get('format')==='novel')
   if (q.has('sample')) return { kind: 'sample', id: q.get('sample')! }
-  if (q.has('local')) return { kind: 'local', id: q.get('local')!, title: '本地漫画' }
+  if (q.has('local')) return { kind: 'local', id: q.get('local')!, title: '本地作品' }
 }
 export function readerLink(source: Source, pos?: Position, base = PUBLIC_URL, edition?: Edition, lite=false) {
   const url = new URL(base)
@@ -78,7 +84,8 @@ export function readerLink(source: Source, pos?: Position, base = PUBLIC_URL, ed
   if (source.kind === 'github') {
     q.set('repo', source.repo)
     if (source.ref !== 'HEAD') q.set('ref', source.ref)
-    if (source.path) q.set('path', source.path)
+    if (source.path || source.file) q.set('path', join(source.path,source.file || ''))
+    if (source.novel) q.set('format','novel')
   } else q.set(source.kind, source.id)
   if (pos) {
     q.set('ch', String(pos.chapter + 1))
@@ -91,6 +98,17 @@ export function readerLink(source: Source, pos?: Position, base = PUBLIC_URL, ed
   if (lite && source.kind!=='local') q.set('quality','lite')
   return url.href.replaceAll('%2F', '/')
 }
+export function novelLink(book:NovelBook,pos?:Place,base=PUBLIC_URL) {
+  const url=new URL(readerLink(book.source,undefined,base))
+  if (pos) {
+    const q=url.searchParams
+    q.set('ch',String(pos.chapter+1))
+    if (book.source.kind!=='local') q.set('id',book.novel.chapters[pos.chapter].id)
+    if (pos.paragraph>0) q.set('p',String(pos.paragraph+1))
+    if (pos.language) q.set('lang',pos.language)
+  }
+  return url.href.replaceAll('%2F','/')
+}
 export function introductionLink(source:Source,base=PUBLIC_URL) {
   // The built-in example has a static HTML entry for social previews on GitHub Pages.
   if (source.kind==='sample' && source.id==='fog') return new URL('./fog.html',base).href
@@ -98,7 +116,7 @@ export function introductionLink(source:Source,base=PUBLIC_URL) {
 }
 export function sourcePage(s: RepoSource) {
   return 'https://github.com/' + s.repo +
-    (!s.path && s.ref === 'HEAD' ? '' : '/tree/' + encodePath(join(s.ref, s.path)))
+    (s.file ? '/blob/'+encodePath(join(s.ref,s.path,s.file)) : !s.path && s.ref === 'HEAD' ? '' : '/tree/' + encodePath(join(s.ref, s.path)))
 }
 export function rawUrl(s: RepoSource, file: string) {
   return 'https://raw.githubusercontent.com/' + s.repo + '/' + encodePath(join(s.ref, s.path, relative(file)))
@@ -115,11 +133,11 @@ export class PickDirectory extends Error {
   }
 }
 
-function json(text: string) {
+function json(text: string, name='comic.json') {
   try { return JSON.parse(text.replace(/^\uFEFF/, '')) as unknown }
-  catch { throw new Error('comic.json 格式有误，请检查双引号、逗号和括号。') }
+  catch { throw new Error(name+' 格式有误，请检查双引号、逗号和括号。') }
 }
-export async function requestText(url: string, signal: AbortSignal, optional = false, maxSize = MAX_MANIFEST) {
+export async function requestText(url: string, signal: AbortSignal, optional = false, maxSize = MAX_MANIFEST, chapter=false) {
   let response: Response
   try {
     response = await fetch(url, {
@@ -137,11 +155,18 @@ export async function requestText(url: string, signal: AbortSignal, optional = f
     throw new Error('GitHub 暂时限制了请求。请稍后重试，或用本地文件夹打开。')
   }
   if (!response.ok) throw new Error(`GitHub 暂时无法返回文件（${response.status}），请稍后重试。`)
-  const tooLarge = '文件索引过大。请把漫画拆分成较小的目录，并在作品目录里放置 comic.json。'
-  if (Number(response.headers.get('Content-Length')) > maxSize) throw new Error(tooLarge)
+  const tooLarge = chapter ? '正文超过 '+maxSize/1024/1024+' MB，请拆分成多个章节。' : '文件索引过大。请拆分成较小的目录，并在作品目录里放置 comic.json 或 novel.json。'
+  if (Number(response.headers.get('Content-Length')) > maxSize) {
+    await response.body?.cancel()
+    throw new Error(tooLarge)
+  }
   const reader = response.body?.getReader()
   if (!reader) throw new Error('GitHub 返回了空文件，请检查仓库。')
-  const decoder = new TextDecoder()
+  const decoder = new TextDecoder('utf-8',{fatal:chapter})
+  function decodeChunk(data?:Uint8Array) {
+    try {return decoder.decode(data,{stream:!!data})}
+    catch {throw new Error('正文编码有误，请另存为 UTF-8 的 TXT 或 Markdown 文件。')}
+  }
   let total = 0
   let text = ''
   for (;;) {
@@ -152,9 +177,14 @@ export async function requestText(url: string, signal: AbortSignal, optional = f
       await reader.cancel()
       throw new Error(tooLarge)
     }
-    text += decoder.decode(chunk.value, { stream: true })
+    text += decodeChunk(chunk.value)
   }
-  return text + decoder.decode()
+  return text + decodeChunk()
+}
+export async function requestChapter(url:string,signal:AbortSignal,limit=MAX_TEXT) {
+  const text=await requestText(url,signal,true,limit,true)
+  if (text===null) throw new Error('找不到本章正文，请检查仓库路径、分支和文件名大小写。')
+  return validText(text)
 }
 async function request(url: string, signal: AbortSignal, optional = false, maxSize = MAX_MANIFEST) {
   const text = await requestText(url,signal,optional,maxSize)
@@ -163,13 +193,13 @@ async function request(url: string, signal: AbortSignal, optional = false, maxSi
 const innerFiles = (paths: string[], dir: string) => dir ?
   paths.filter(p => p.startsWith(dir + '/')).map(p => p.slice(dir.length + 1)) : paths
 function nested(paths: string[]) {
-  return paths.filter(p => p.endsWith('/comic.json') && !p.split('/').some(dir =>
-    dir.startsWith('.') || dir === 'node_modules' || dir === '__MACOSX')).map(p => p.slice(0, -11))
+  return paths.filter(p => /\/(comic|novel)\.json$/.test(p) && !p.split('/').some(dir =>
+    dir.startsWith('.') || dir === 'node_modules' || dir === '__MACOSX')).map(p => p.replace(/\/comic\.json$/,''))
 }
 export async function listRepository(s: RepoSource, signal: AbortSignal) {
   const tree = await request(`https://api.github.com/repos/${s.repo}/git/trees/${encodeURIComponent(s.ref)}?recursive=1`, signal, false, 28 * 1024 * 1024)
   if (!isObject(tree) || !Array.isArray(tree.tree) || tree.truncated) {
-    throw new Error('仓库目录不完整，请在作品目录提供 comic.json，或直接粘贴清单的链接。')
+    throw new Error('仓库目录不完整，请在作品目录提供 comic.json 或 novel.json，或直接粘贴清单的链接。')
   }
   const prefix = s.path ? s.path + '/' : ''
   const index = new Map<string,{size?:number;sha?:string}>()
@@ -180,14 +210,28 @@ export async function listRepository(s: RepoSource, signal: AbortSignal) {
   if (!index.size) throw new Error('该目录为空或不存在，请检查路径的大小写和分支。')
   return index
 }
-export async function loadRepo(s: RepoSource, signal: AbortSignal): Promise<Book> {
-  const manifest = await request(rawUrl(s, 'comic.json'), signal, true)
-  if (manifest !== null) return resolveRemote(s, manifest)
+export async function loadRepo(s: RepoSource, signal: AbortSignal): Promise<Work> {
+  if (s.file) {
+    const body=await requestChapter(rawUrl(s,s.file),signal,MAX_SINGLE)
+    return {source:s,key:sourceKey(s),image:()=>'',inferred:true,...splitBook(body,s.file,s.repo.split('/')[0])}
+  }
+  if (!s.novel) {
+    const manifest = await request(rawUrl(s, 'comic.json'), signal, true)
+    if (manifest !== null) return resolveRemote(s, manifest)
+  }
+  const novelText=await requestText(rawUrl(s,'novel.json'),signal,true)
+  if (novelText!==null) {
+    const source={...s,novel:true as const}
+    return {source,key:sourceKey(source),novel:parseNovel(json(novelText,'novel.json')),
+      image:file=>rawUrl(source,file),loadText:(path,abort)=>requestChapter(rawUrl(source,path),abort)}
+  }
+  if (s.novel) throw new Error('没有找到 novel.json。请核对公开仓库、分支和作品目录。')
   const files = [...(await listRepository(s,signal)).keys()]
   const choices = nested(files)
   if (choices.length > 1) throw new PickDirectory(choices)
   if (choices.length === 1) {
-    const source = { ...s, path: join(s.path, choices[0]) }
+    const source = repoSource(s.repo,s.ref,join(s.path,choices[0]))
+    if (source.novel) return loadRepo(source,signal)
     return resolveRemote(source, await request(rawUrl(source, 'comic.json'), signal))
   }
   let volumes: Volume[] = []
@@ -202,7 +246,7 @@ export async function loadRepo(s: RepoSource, signal: AbortSignal): Promise<Book
 
 async function readFile(file: File) {
   if (file.size > MAX_MANIFEST) throw new Error('清单超过 4 MB，请拆分成多部作品。')
-  return json(await file.text())
+  return json(await file.text(),file.name)
 }
 export function localIndex(files: File[]) {
   const all = new Map<string, File>()
@@ -212,28 +256,23 @@ export function localIndex(files: File[]) {
   }
   return all
 }
-export async function loadLocal(files: File[], dir = ''): Promise<Book> {
-  const root = files[0]?.webkitRelativePath?.split('/')[0] || '本地漫画'
+export async function loadLocal(files: File[], dir = ''): Promise<Work> {
+  const root = files[0]?.webkitRelativePath?.split('/')[0] || '本地作品'
   const all = localIndex(files)
-  if (!dir && !all.has('comic.json')) {
+  if (!dir && !all.has('comic.json') && !all.has('novel.json')) {
     const choices = nested([...all.keys()])
     if (choices.length > 1) throw new PickDirectory(choices)
     dir = choices[0] ?? ''
   }
+  const explicitNovel=/(^|\/)novel\.json$/.test(dir)
+  dir=dir.replace(/(^|\/)(novel|comic)\.json$/,'')
   const find = (path: string) => all.get(join(dir, path))
   const title = dir.split('/').pop() || root
-  const manifest = find('comic.json')
-  const volumeFile = find('studio/volumes.json')
-  const volumes = !manifest && volumeFile ? await readFile(volumeFile).then(parseVolumes, () => []) : []
-  const comic = manifest ? parseManifest(await readFile(manifest)) : inferComic(innerFiles([...all.keys()], dir), title, volumes)
-  for (const file of [comic.cover, ...comic.chapters.flatMap(ch => ch.pages.map(p => p.src))]) {
-    if (!find(file)) throw new Error(`目录中找不到「${file}」。请检查清单与文件名的大小写。`)
-  }
   const source = { kind: 'local' as const, title, id: crypto.randomUUID() }
   const urls = new Map<string, string>()
-  return {
-    key: sourceKey(source), source, comic, inferred: !manifest, localFile: find,
-    image(file) {
+  const base = {
+    key: sourceKey(source), source, localFile: find,
+    image(file:string) {
       const data = find(file)
       if (!data) return 'data:,'
       if (!urls.has(file)) urls.set(file, URL.createObjectURL(data))
@@ -244,4 +283,25 @@ export async function loadLocal(files: File[], dir = ''): Promise<Book> {
       urls.clear()
     },
   }
+  const requireFile=(file:string)=>{
+    const item=find(file)
+    if (!item) throw new Error('目录中找不到「'+file+'」。请检查清单与文件名的大小写。')
+    return item
+  }
+  const manifest=find('comic.json')
+  const story=find('novel.json')
+  if (story && (!manifest || explicitNovel)) {
+    const novel=parseNovel(await readFile(story))
+    if (novel.cover) requireFile(novel.cover)
+    for (const path of novelFiles(novel)) requireFile(path)
+    return {...base,novel,loadText:path=>readChapterFile(requireFile(path))}
+  }
+  if (all.size===1 && TEXT.test(files[0].name)) {
+    return {...base,inferred:true,...splitBook(await readChapterFile(files[0],MAX_SINGLE),files[0].name)}
+  }
+  const volumeFile = find('studio/volumes.json')
+  const volumes = !manifest && volumeFile ? await readFile(volumeFile).then(parseVolumes, () => []) : []
+  const comic = manifest ? parseManifest(await readFile(manifest)) : inferComic(innerFiles([...all.keys()], dir), title, volumes)
+  for (const file of [comic.cover, ...comic.chapters.flatMap(ch => ch.pages.map(p => p.src))]) requireFile(file)
+  return {...base,comic,inferred:!manifest}
 }

@@ -1,4 +1,5 @@
 import { describe, sourceKey, type Comic, type Entry, type Marks, type Source } from './model.ts'
+import { describeNovel, novelLanguages, type Novel } from './novel.ts'
 import { availableLanguages } from './editions.ts'
 import { LITE_BRANCH, type LiteSource } from './lite.ts'
 
@@ -14,14 +15,14 @@ export type Listing = Entry & {
   edition?: string
 }
 export type Ranking = 'featured' | 'relevant' | 'recent' | 'short' | 'long' | 'title'
-export type Format = 'all' | 'single' | 'series' | 'preview'
+export type Format = 'all' | 'novel' | 'comic' | 'single' | 'series' | 'preview'
 export type Filters = { query:string; tag:string; format:Format; language:string; sort:Ranking }
 export type ReadingData = { entries: Entry[]; favorites: string[]; marks: Marks }
 
 export const rankings = {
   featured:'编辑推荐', relevant:'猜你喜欢', recent:'最近上架', short:'短篇优先', long:'长篇优先', title:'按书名',
 } as const
-export const formats = {all:'全部形式',single:'短篇漫画',series:'多话漫画',preview:'漫画预告'} as const
+export const formats = {all:'全部形式',novel:'小说',comic:'全部漫画',single:'短篇漫画',series:'多话漫画',preview:'漫画预告'} as const
 export const defaults:Filters = {query:'',tag:'',format:'all',language:'',sort:'featured'}
 export const metadata = (source:Source,comic:Comic) => ({
   ...describe({source,comic,key:sourceKey(source)}),
@@ -29,6 +30,13 @@ export const metadata = (source:Source,comic:Comic) => ({
   ...(comic.language && {language:comic.language}),
   ...(comic.lite && source.kind==='github' && {lite:{ref:LITE_BRANCH,path:source.path}}),
   translations:availableLanguages(comic).map(item=>item.code),
+})
+
+export const novelMetadata=(source:Source,novel:Novel)=>({
+  ...describeNovel(novel,source,sourceKey(source)),
+  intro:novel.description.split(/\r?\n/)[0].slice(0,220),
+  ...(novel.language && {language:novel.language}),
+  translations:novelLanguages(novel),
 })
 
 export function filtersFrom(params: URLSearchParams): Filters {
@@ -56,10 +64,10 @@ export function matches(entry:Entry,query:string,intro='') {
   const terms=normalize(query).split(/\s+/).filter(Boolean)
   if (!terms.length) return true
   const text=normalize([entry.title,entry.author,...entry.tags,intro,
-    entry.source.kind==='github'?entry.source.repo:'',entry.preview?'漫画预告':entry.count>1?'多话漫画':'短篇漫画'].join(' '))
+    entry.source.kind==='github'?entry.source.repo:'',entry.novel?'小说 网文 '+(entry.status==='completed'?'完结':entry.status==='ongoing'?'连载':''):entry.preview?'漫画预告':entry.count>1?'多话漫画':'短篇漫画'].join(' '))
   return terms.every(term=>text.includes(term))
 }
-export const formatOf=(entry:Entry):Format=>entry.preview?'preview':entry.count>1?'series':'single'
+export const formatOf=(entry:Entry):Format=>entry.novel?'novel':entry.preview?'preview':entry.count>1?'series':'single'
 const genre=(tag:string)=>!['连载','完结','连载中','已完结','短篇','长篇','漫画预告'].includes(tag)
 export function genreTags(books: Listing[]) {
   return [...new Set(books.flatMap(b=>b.tags).filter(genre))]
@@ -76,7 +84,7 @@ export function browse(books:Listing[], filters:Filters, data:ReadingData) {
   }
   const selection=books.filter(b=>
     (!filters.tag || b.tags.includes(filters.tag)) &&
-    (filters.format==='all' || formatOf(b)===filters.format) &&
+    (filters.format==='all' || (filters.format==='comic' && !b.novel) || formatOf(b)===filters.format) &&
     (!filters.language || (filters.language==='any' ? !!b.translations.length : b.translations.includes(filters.language))) &&
     matches(b,filters.query,b.intro)
   ).map(book=>{
@@ -93,8 +101,8 @@ export function browse(books:Listing[], filters:Filters, data:ReadingData) {
     switch (filters.sort) {
       case 'relevant': return personal?y-x:0
       case 'recent': return b.added.localeCompare(a.added)
-      case 'short': return a.pages-b.pages
-      case 'long': return b.pages-a.pages
+      case 'short': return (a.pages||a.count)-(b.pages||b.count)
+      case 'long': return (b.pages||b.count)-(a.pages||a.count)
       case 'title': return a.title.localeCompare(b.title,'zh-CN',{numeric:true})
       default: return 0
     }

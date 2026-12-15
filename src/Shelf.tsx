@@ -5,7 +5,8 @@ import { catalog, coverUrl, lengthLabel, listedByKey, prefersLite, samples, time
 import { browse, defaults, filtersFrom, formats, genreTags, matches, personalBooks, rankings, storePath,
   type Filters, type Format, type Ranking } from './catalog.ts'
 import { languageName } from './editions.ts'
-import { type Book, type Entry, type Progress, type Source } from './model.ts'
+import type { Work } from './novel.ts'
+import { type Entry, type Progress, type Source } from './model.ts'
 import { PROJECT_URL } from './sources.ts'
 import { Cover, GitHub, IconButton } from './ui.tsx'
 
@@ -22,9 +23,9 @@ export function Header({view, go, dark, setDark, add}: HeaderProps) {
   const section = view==='check'?'guide':view==='studio'?'trailer':view
   return <header className="masthead">
     <div className="shell mast-inner">
-      <button className="brand" onClick={() => go('store')} aria-label="爱漫邮局 AimanPost 首页">
+      <button className="brand" onClick={() => go('store')} aria-label="星页邮局 Starpage Post 首页">
         <img height="44" width="44" src="./mark.svg" alt=""/>
-        <span>爱漫邮局<small lang="en">AimanPost</small></span>
+        <span>星页邮局<small lang="en">Starpage Post</small></span>
       </button>
       <nav aria-label="主导航">
         {sections.map(({id,label,Icon}) => <button key={id} className={section === id ? 'current' : ''}
@@ -45,7 +46,7 @@ export function Header({view, go, dark, setDark, add}: HeaderProps) {
 
 export function Footer({go}: {go: (v: View) => void}) {
   return <footer className="shell site-footer">
-    <span>爱漫邮局 <span className="footer-dot">·</span> AimanPost</span>
+    <span>星页邮局 <span className="footer-dot">·</span> 每个星夜，寄你一页。</span>
     <button onClick={() => go('guide')}>创作指南</button>
     <button onClick={() => go('check')} aria-label="打开发布前检查">发布前检查</button>
     <a href={PROJECT_URL} target="_blank" rel="noreferrer"><GitHub size={16}/>GitHub</a>
@@ -54,26 +55,30 @@ export function Footer({go}: {go: (v: View) => void}) {
 
 type Common = {
   data: ShelfData
-  cache: Map<string,Book>
+  cache: Map<string,Work>
   read: (s: Source) => void
   favorite: (key: string) => void
   quality: Preferences['quality']
   setQuality: (q: 'lite'|'original') => void
 }
-const featured=catalog.filter(item=>item.featured)
+const highlights=catalog.filter(item=>item.featured)
+const mediaTabs={all:'全部作品',comic:'漫画',novel:'小说'} as const
 const tags=genreTags(catalog)
 const languages=[...new Set(catalog.flatMap(b=>b.translations))]
 const personalTabs={all:'全部',reading:'在读',finished:'已读完',saved:'收藏'}
-const readText=(mark?:Progress)=>mark?.finished?'重新阅读':mark?'继续阅读':'开始阅读'
+const readText=(mark?:Progress,book?:Entry)=>mark?.finished?(book?.status==='ongoing'?'查看更新':'重新阅读'):mark?'继续阅读':'开始阅读'
 
-function Hero({ data, read, favorite, quality, setQuality, cache }: Common) {
+function Hero({ data, read, favorite, quality, setQuality, cache, format }: Common & {format:Format}) {
+  const matching=highlights.filter(b=>format==='novel'?b.novel:format==='all'||!b.novel)
+  const featured=matching.length?matching:highlights
   const [slide, setSlide] = useState(0)
   const book=featured[slide]
   const demo=samples.findIndex(b=>b.key===book.key)
-  const sample=samples[demo]
+  const sample=book.source.kind==='sample' ? cache.get(book.key) : undefined
   const url=sample?.image('banner.webp') || (book.coverPreview ? './'+book.coverPreview : coverUrl(book,new Map()))
   const srcSet=sample ? sample.image('banner-1440.webp')+' 1440w, '+url+' 2172w' : undefined
-  const hasLite=cache.get(book.key)?.comic.lite??!!book.lite
+  const work=cache.get(book.key)
+  const hasLite=work && 'comic' in work ? work.comic.lite??!!book.lite : !!book.lite
   const lite=hasLite && prefersLite(quality,book.pages)
   const mark = data.marks[book.key]
   const saved = data.favorites.includes(book.key)
@@ -84,11 +89,11 @@ function Hero({ data, read, favorite, quality, setQuality, cache }: Common) {
     const y = e.changedTouches[0].clientY - touch.current.y
     if (Math.abs(x) > Math.max(48, Math.abs(y) * 2)) move(x < 0 ? 1 : -1)
   }
-  return <section className={'hero hero-' + (sample ? demo : 'cover')} aria-label="精选漫画" aria-roledescription="轮播"
+  return <section className={'hero hero-' + (book.novel?'novel':sample ? demo : 'cover')} aria-label={book.novel?'精选小说':'精选漫画'} aria-roledescription="轮播"
     onTouchStart={e => { touch.current = {x: e.touches[0].clientX, y: e.touches[0].clientY} }}
     onTouchEnd={swipe}>
     <picture>
-      {book.coverSmall && <source media={quality==='lite'?'all':'(max-width: 640px)'} srcSet={'./'+book.coverSmall}/>}
+      {book.coverSmall && !book.novel && <source media={quality==='lite'?'all':'(max-width: 640px)'} srcSet={'./'+book.coverSmall}/>}
       <img className="hero-art" src={url} fetchPriority="high" alt="" key={book.key} referrerPolicy="no-referrer"
         srcSet={srcSet} sizes={srcSet?'(max-width: 515px) 640px, (max-width: 850px) 840px, (max-width: 1366px) 80vw, 1095px':undefined}/>
     </picture>
@@ -98,7 +103,7 @@ function Hero({ data, read, favorite, quality, setQuality, cache }: Common) {
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor">
           <path d="M10 1C11 9 12 10 19 11C12 12 11 13 10 21C9 13 8 12 1 11C8 10 9 9 10 1ZM19 13C19.6 17 20 18 24 18.5C20 19 19.6 20 19 24C18.4 20 18 19 14 18.5C18 18 18.4 17 19 13Z"/>
         </svg>
-        精选漫画
+        {book.novel?'精选小说':'精选漫画'}
       </span>
       <h1 title={book.title}>{book.title}</h1>
       <div className="hero-meta">
@@ -107,23 +112,23 @@ function Hero({ data, read, favorite, quality, setQuality, cache }: Common) {
       <p>{book.intro}</p>
       <div className="hero-actions">
         <button className="primary" onClick={() => read(book.source)}><BookOpen size={20}/>
-          {readText(mark)}
+          {readText(mark,book)}
         </button>
-        <IconButton label={saved ? '取消收藏' : '收藏漫画'} aria-pressed={saved} className="save-feature" onClick={() => favorite(book.key)}>
+        <IconButton label={saved ? '取消收藏' : book.novel?'收藏小说':'收藏漫画'} aria-pressed={saved} className="save-feature" onClick={() => favorite(book.key)}>
           <Bookmark size={20} fill={saved ? 'currentColor' : 'none'}/>
         </IconButton>
         {hasLite && <button className="lite-choice" aria-pressed={lite} onClick={()=>setQuality(lite?'original':'lite')}
           title="开启后下载压缩图，并关闭翻页预加载"><span/>省流阅读</button>}
       </div>
     </div>
-    <div className="hero-dots">
+    {featured.length>1 && <><div className="hero-dots">
       {featured.map((b, i) => <button key={b.key} aria-label={'查看推荐「' + b.title + '」'}
         aria-pressed={slide === i} onClick={() => setSlide(i)}/>)}
     </div>
     <div className="hero-nav">
       <IconButton label="上一部推荐" onClick={() => move(-1)}><ChevronLeft/></IconButton>
       <IconButton label="下一部推荐" onClick={() => move(1)}><ChevronRight/></IconButton>
-    </div>
+    </div></>}
   </section>
 }
 
@@ -138,7 +143,8 @@ type ShelfProps = Common & {
 }
 
 function progressText(entry:Entry,mark: Progress) {
-  if (mark.finished) return '已读完'
+  if (mark.finished) return entry.novel && entry.status==='ongoing'?'已追平':'已读完'
+  if (entry.novel) return '第 '+(mark.chapter+1)+' 章'+(mark.percent?' · '+mark.percent+'%':'')
   const current=entry.volumes ? (/^(?:番外|附录|特别篇)/.test(mark.chapterTitle)?'番外':'第 '+(mark.chapter+1)+' 卷')
     : '第 '+(mark.chapter+1)+' 话'
   return current+' · 第 '+(mark.page+1)+' 页'
@@ -146,11 +152,11 @@ function progressText(entry:Entry,mark: Progress) {
 function StoreFilters({filters,change,reset,personal}:{
   filters:Filters;change:(values:Partial<Filters>)=>void;reset:()=>void;personal:boolean
 }) {
-  const active=!!(filters.query || filters.tag || filters.language || filters.format!=='all' || filters.sort!=='featured')
+  const active=!!(filters.query || filters.tag || filters.language || !(filters.format in mediaTabs) || filters.sort!=='featured')
   return <>
     <div className="filter-bar">
       <div className="tag-bar" role="group" aria-label="按题材筛选">
-        {['',...tags].map(tag=><button key={tag} aria-pressed={filters.tag===tag}
+        {['',...(filters.format==='novel'?genreTags(catalog.filter(b=>b.novel)):filters.format==='comic'?genreTags(catalog.filter(b=>!b.novel)):tags)].map(tag=><button key={tag} aria-pressed={filters.tag===tag}
           onClick={()=>change({tag:tag===filters.tag?'':tag})}>{tag||'全部'}</button>)}
       </div>
       <div className="facets">
@@ -187,22 +193,24 @@ function BookCard({row,props,eager}:{row:Row;props:ShelfProps;eager:boolean}) {
   const saved=data.favorites.includes(entry.key)
   const info=listedByKey.get(entry.key)
   const url=coverUrl(entry,cache,true)
+  const title=entry.title+(entry.key==='sample/wind-text'?' · 小说版':'')
   const origin=store?entry.tags.slice(0,2).join(' · '):entry.source.kind==='local'?'本地':
     entry.source.kind==='github'?entry.source.repo:entry.tags.join(' · ')
   return <article className="book">
     <button className="cover-link" onClick={()=>read(entry.source)}
-      aria-label={'阅读「'+entry.title+'」'+(entry.preview?(entry.ad?' 广告 · 预告':' 预告'):'')+(progress?' '+progress:'')}>
+      aria-label={'阅读「'+title+'」'+(entry.preview?(entry.ad?' 广告 · 预告':' 预告'):'')+(progress?' '+progress:'')}>
       <Cover url={url} title={entry.title} key={url} eager={eager}/>
+      {entry.novel && <span className="novel-ribbon"><BookOpen size={13}/>小说</span>}
       {entry.preview && <span className="film-ribbon">{entry.ad?'广告 · ':''}预告</span>}
       {saved && !store && <span className="ribbon"><Bookmark size={14} fill="currentColor"/></span>}
       {progress && <span className="progress-tag">{progress}</span>}
     </button>
-    {store && <IconButton className="card-save" label={(saved?'取消收藏':'收藏')+'「'+entry.title+'」'}
+    {store && <IconButton className="card-save" label={(saved?'取消收藏':'收藏')+'「'+title+'」'}
       aria-pressed={saved} onClick={()=>favorite(entry.key)}><Bookmark size={17} fill={saved?'currentColor':'none'}/></IconButton>}
     <div className="book-info">
       <div className="book-row">
-        <Heading><button title={entry.title} onClick={()=>read(entry.source)}>{entry.title}</button></Heading>
-        <IconButton className="details-link" label={entry.title+' 详情'} onClick={()=>details(entry)}><Ellipsis/></IconButton>
+        <Heading><button title={title} onClick={()=>read(entry.source)}>{title}</button></Heading>
+        <IconButton className="details-link" label={title+' 详情'} onClick={()=>details(entry)}><Ellipsis/></IconButton>
       </div>
       <p><span>{origin}</span><span>{lengthLabel(entry)}</span></p>
       {store && info && <div className="book-intro">{info.intro}</div>}
@@ -210,7 +218,7 @@ function BookCard({row,props,eager}:{row:Row;props:ShelfProps;eager:boolean}) {
       {view==='history' && mark && <time dateTime={new Date(mark.updated).toISOString()}>{timeLabel(mark.updated)}</time>}
       {layout==='list' && progress && <small>{progress}</small>}
     </div>
-    {layout==='list' && <button className="read-link link" onClick={()=>read(entry.source)}>{readText(mark)}<ArrowRight size={16}/></button>}
+    {layout==='list' && <button className="read-link link" onClick={()=>read(entry.source)}>{readText(mark,entry)}<ArrowRight size={16}/></button>}
   </article>
 }
 
@@ -220,6 +228,7 @@ export function Shelf(props: ShelfProps) {
   const isHistory=view==='history'
   const [tab,setTab]=useState<keyof typeof personalTabs>('all')
   const [filters,setFilters]=useState(()=>store ? filtersFrom(new URLSearchParams(location.search)) : defaults)
+  const activeMedia=filters.format==='novel'?'novel':filters.format==='all'?'all':'comic'
   const query=filters.query
   useEffect(()=>{
     if (!store) return
@@ -235,24 +244,30 @@ export function Shelf(props: ShelfProps) {
   const personalList=store?[]:personalBooks(catalog,data).filter(b=>!isHistory||data.marks[b.key])
   const {selection,personal}=browse(store?catalog:[],filters,data)
   const list:Row[]=store?selection.map(({book,reason})=>({book,reason:filters.sort==='recent'?
-    book.added+' 上架':['short','long'].includes(filters.sort)?book.pages+' 页':reason})):
+    book.added+' 上架':['short','long'].includes(filters.sort)?(book.novel?book.count+' 章':book.pages+' 页'):reason})):
     personalList.filter(book=>{
       const mark=data.marks[book.key]
       return matches(book,query) && (tab==='all' || (tab==='saved' && data.favorites.includes(book.key)) ||
         (tab==='reading' && mark && !mark.finished) || (tab==='finished' && mark?.finished))
     }).map(book=>({book}))
   return <main className={'shell shelf '+(store?'bookstore':'personal')}>
-    {store && <Hero {...props}/>}
+    {store && <Hero {...props} key={filters.format} format={filters.format}/>}
     <section className="collection" aria-labelledby="shelf-title">
       <div className="shelf-toolbar">
         <div className="section-title">
-          {store?<h2 id="shelf-title">全部作品</h2>:<h1 id="shelf-title">{isHistory?'阅读历史':'我的书架'}</h1>}
-          <span className="book-count" aria-live="polite">{list.length}</span>
+          {store?<><h2 className="visually-hidden" id="shelf-title">书城作品</h2>
+            <div role="group" aria-label="书城分区" className="media-tabs">
+              {(Object.keys(mediaTabs) as (keyof typeof mediaTabs)[]).map(format=>
+                <button key={format} aria-label={mediaTabs[format]} aria-pressed={format===activeMedia}
+                  onClick={()=>change({format,tag:''})}>{mediaTabs[format]}
+                  {format===activeMedia && <span className="book-count" aria-live="polite">{list.length}</span>}</button>)}
+            </div></>:<h1 id="shelf-title">{isHistory?'阅读历史':'我的书架'}</h1>}
+          {!store && <span className="book-count" aria-live="polite">{list.length}</span>}
         </div>
         <div className="shelf-controls">
           <label className="search">
-            <Search size={17}/><input type="search" aria-label="搜索漫画或作者" value={query} maxLength={120}
-              placeholder={store?'搜索书名、作者或简介':'搜索漫画或作者'} onChange={e=>change({query:e.target.value})}/>
+            <Search size={17}/><input type="search" aria-label="搜索书名或作者" value={query} maxLength={120}
+              placeholder={store?'搜索书名、作者或简介':'搜索书名或作者'} onChange={e=>change({query:e.target.value})}/>
             {query && <IconButton label="清除搜索" onClick={()=>change({query:''})}><X size={15}/></IconButton>}
           </label>
           {isHistory && <button className="subtle" disabled={!personalList.length} onClick={clear}><Trash2 size={17}/>清空历史</button>}
@@ -276,7 +291,7 @@ export function Shelf(props: ShelfProps) {
         {list.map((row,i)=><BookCard key={row.book.key} row={row} props={props} eager={i<5}/>)}
       </div>:<div className="empty">
         {query || store?<Search/>:tab==='saved'?<Bookmark/>:isHistory?<History/>:<LibraryBig/>}
-        <h2>{query || store?'没有找到相关漫画':isHistory?'还没有阅读记录':tab==='saved'?'还没有收藏的漫画':
+        <h2>{query || store?'没有找到相关作品':isHistory?'还没有阅读记录':tab==='saved'?'还没有收藏的作品':
           tab==='all'?'书架还是空的':'这里暂时没有作品'}</h2>
         <p>{query || store?'试试其他书名、作者或题材。':'逛逛书城，点一下书签，喜欢的作品就会留在书架上。'}</p>
         <button className="secondary" onClick={()=>store || query?change(defaults):go('store')}>
@@ -286,7 +301,7 @@ export function Shelf(props: ShelfProps) {
         <a className="link" href={PROJECT_URL+'/blob/main/docs/catalog.md'} target="_blank" rel="noreferrer">如何上架书城<ArrowRight size={16}/></a>
       </div>}
       {view==='shelf' && <div className="add-line">
-        <button onClick={add}><CirclePlus size={18}/>从 GitHub 仓库或本地文件夹添加漫画</button>
+        <button onClick={add}><CirclePlus size={18}/>从 GitHub 仓库或本地添加漫画和小说</button>
       </div>}
     </section>
   </main>

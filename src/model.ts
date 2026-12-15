@@ -26,7 +26,7 @@ export type Comic = {
   chapters: Chapter[]
 }
 export type SampleSource = { kind: 'sample'; id: string }
-export type RepoSource = { kind: 'github'; repo: string; ref: string; path: string }
+export type RepoSource = { kind: 'github'; repo: string; ref: string; path: string; novel?: true; file?: string }
 export type LocalSource = { kind: 'local'; id: string; title: string }
 export type Source = SampleSource | RepoSource | LocalSource
 export type Book = {
@@ -46,6 +46,8 @@ export type Entry = {
   cover: string
   tags: string[]
   count: number
+  novel?: true
+  status?: 'completed' | 'ongoing'
   volumes?: number
   extras?: number
   preview?: boolean
@@ -53,7 +55,10 @@ export type Entry = {
   pages: number
 }
 export type Position = { chapter: number; page: number }
-export type Progress = Position & { updated: number; src: string; chapterTitle: string; finished: boolean; edition?: Edition }
+export type Progress = Position & {
+  updated: number; src: string; chapterTitle: string; finished: boolean; edition?: Edition
+  paragraph?: number; offset?: number; percent?: number
+}
 export type Marks = Record<string, Progress>
 export const message = (error: unknown) => error instanceof Error ? error.message : '读取失败，请稍后再试。'
 export const isObject = (v: unknown): v is Record<string, unknown> =>
@@ -62,7 +67,7 @@ export function sourceKey(source: Source): string {
   switch (source.kind) {
     case 'sample': return 'sample/' + source.id
     case 'local': return 'local/' + source.id
-    case 'github': return [source.repo.toLowerCase(), source.ref, source.path].map(encodeURIComponent).join('|')
+    case 'github': return [source.repo.toLowerCase(), source.ref, source.path, ...(source.novel ? ['novel',source.file || ''] : [])].map(encodeURIComponent).join('|')
   }
 }
 export function volumeInfo(c:Comic) {
@@ -80,7 +85,7 @@ export function describe(book: Pick<Book,'comic'|'key'|'source'>): Entry {
   }
 }
 const control = /[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/
-function label(value: unknown, field: string, max: number, fallback = '') {
+export function label(value: unknown, field: string, max: number, fallback = '') {
   if (value === undefined) return fallback
   if (typeof value !== 'string' || value.length > max || control.test(value.replace(/[\n\r\t]/g, ''))) {
     throw new Error(`${field} 应为不超过 ${max} 个字符的文字。`)
@@ -95,7 +100,7 @@ export function relative(value: unknown, field = '路径'): string {
   }
   return value
 }
-function picture(value: unknown, field: string) {
+export function picture(value: unknown, field: string) {
   const file = relative(value, field)
   if (!IMG.test(file)) throw new Error(`${field} 的图片格式不受支持。请用 JPG、PNG、WebP、GIF 或 AVIF。`)
   return file

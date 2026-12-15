@@ -1,5 +1,5 @@
 @font-face {
-  font-family:'AimanPost Fog';
+  font-family:'Starpage Post Fog';
   src:url('/fonts/fog.woff2') format('woff2');
   font-display:swap;
 }
@@ -23,7 +23,7 @@
 .film-kicker span { font-weight:400; color:#f5ead5; border-left:1px solid #f0e5d055; padding-left:10px; margin-left:2px; line-height:1.1; }
 .film-kicker strong { background:#fbdcb2; color:#502500; padding:1px 6px; border-radius:4px; }
 .film-intro h1 { font-size:clamp(31px,3.5vw,48px); line-height:1.28; margin:17px 0 10px; text-wrap:balance; }
-.film-demo h1 { font:400 clamp(42px,4.7vw,68px)/1.18 'AimanPost Fog','KaiTi',serif; }
+.film-demo h1 { font:400 clamp(42px,4.7vw,68px)/1.18 'Starpage Post Fog','KaiTi',serif; }
 .film-meta { color:#f3dbac; font-size:14px; gap:0 10px; }
 .film-meta span:not(:first-child)::before { content:'·'; margin-right:10px; color:#ffffff99; }
 .film-intro p { font-size:clamp(16px,1.4vw,20px); margin:20px 0 25px; line-height:1.65; text-wrap:pretty; }

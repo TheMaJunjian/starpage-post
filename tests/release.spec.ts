@@ -7,7 +7,7 @@ import {unzipSync} from 'fflate'
 const button=(p:Page,name:string)=>p.getByRole('button',{name,exact:true})
 const check=(p:Page,name:string)=>p.getByRole('checkbox',{name,exact:true})
 const report=(p:Page)=>p.getByRole('region',{name:'检查报告'})
-const input=(p:Page)=>p.locator('input[type=file]')
+const input=(p:Page)=>p.locator('input[type=file][webkitdirectory]')
 
 // A real ancillary PNG tEXt chunk represents a generation prompt embedded by an authoring tool.
 async function imageWithNote(p:Page) {
@@ -56,7 +56,7 @@ test('mobile release selects just one page and its approved text, strips embedde
   await button(page,'打开本地文件夹').click()
   await input(page).setInputFiles(working)
   await expect(page.locator('.sheet.ok')).toBeVisible()
-  await expect(page).toHaveTitle('本地试读 · 爱漫邮局')
+  await expect(page).toHaveTitle('本地试读 · 星页邮局')
   await button(page,'阅读设置').click()
   await button(page,'导出发布包').click()
   await expect(page.getByLabel('作者（可选）')).toHaveValue('')
@@ -238,12 +238,12 @@ test('dual WebP downloads form two separate directly usable releases including t
   const raw='https://raw.githubusercontent.com/writer/island/'
   await page.route(raw+'**',route=>{
     const path=route.request().url().slice(raw.length)
-    const bytes=path.startsWith('main/')?main[path.slice(5)]:lite[path.slice('aimanpost-lite/'.length)]
+    const bytes=path.startsWith('main/')?main[path.slice(5)]:lite[path.slice('starpage-lite/'.length)]
     return bytes?route.fulfill({body:Buffer.from(bytes),headers,contentType:path.endsWith('json')?'application/json':'image/webp'}):route.fulfill({status:404,headers,body:''})
   })
   await page.goto('./?repo=writer/island&ref=main&quality=lite&lang=en&images=1')
   const translated=images.get('translations/en/ch01/001.webp')!
-  await expect(page.locator('.sheet.ok img')).toHaveAttribute('src',raw+'aimanpost-lite/'+translated.url)
+  await expect(page.locator('.sheet.ok img')).toHaveAttribute('src',raw+'starpage-lite/'+translated.url)
   await expect(page.locator('.sheet.ok img')).toHaveJSProperty('naturalWidth',840)
   await button(page,'省流中，切换到原画质').click()
   await expect(page.locator('.sheet.ok img')).toHaveAttribute('src',raw+'main/translations/en/ch01/001.webp')

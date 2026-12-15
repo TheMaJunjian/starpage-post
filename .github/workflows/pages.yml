@@ -1,4 +1,4 @@
-name: Publish AimanPost
+name: Publish Starpage Post
 
 on:
   push:

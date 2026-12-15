@@ -415,6 +415,7 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
 
     {panel === 'chapters' && <Modal title="章节目录" close={close} variant="reader-panel chapter-dialog">
       <p>{book.comic.title} · {lengthLabel(entry)} · {entry.pages} 页</p>
+      {book.key==='sample/wind' && <a className="link companion" href="?sample=wind-text"><BookOpen size={16}/>读《风的来信》小说版</a>}
       <div className="chapter-list">
         {book.comic.chapters.map((item,i) => <button key={i} className={i === c ? 'selected' : ''} aria-current={i === c ? 'true' : undefined}
           ref={el => { if (el && i === c) requestAnimationFrame(() => el.scrollIntoView({block:'nearest'})) }}

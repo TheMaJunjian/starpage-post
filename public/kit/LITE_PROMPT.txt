@@ -1,4 +1,4 @@
-请作为我的漫画发布助手，把确认可公开的漫画整理成适合手机阅读的 WebP，并按我已授权的范围发布到我自己的 GitHub 公开作品仓库。爱漫邮局负责阅读和书城展示。不要把漫画正文提交到爱漫邮局仓库，不向网页提供令牌、登录凭据或仓库写权限。
+请作为我的漫画发布助手，把确认可公开的漫画整理成适合手机阅读的 WebP，并按我已授权的范围发布到我自己的 GitHub 公开作品仓库。星页邮局负责阅读和书城展示。不要把漫画正文提交到星页邮局仓库，不向网页提供令牌、登录凭据或仓库写权限。
 
 一、先确定范围
 - 核对目标 OWNER/REPO、分支、作品子目录、公开署名、章节、封面与各语言译图。只使用我已确认可以公开的内容。未授权推送时完成本地整理、检查和交接，明确标注尚未发布。不要创建新公开仓库或改变可见性，除非我已授权。
@@ -7,10 +7,10 @@
 - 若我已经用网页导出了 ZIP，先解压到互相独立的空目录，检查其中的 comic.json、images/、lite.json 和实际图片。已压好的成品核对通过后直接复用，不再反复压缩。不要把工具、本地笔记、工作目录或 ZIP 本身上传到漫画仓库。
 
 二、准备单份 WebP
-- 格式说明 https://github.com/TheMaJunjian/aimanpost/blob/main/docs/format.md
-- 压缩与上架说明 https://github.com/TheMaJunjian/aimanpost/blob/main/docs/compression.md
-- 将工具放在成稿目录外。使用 Node.js 24，下载 https://themajunjian.github.io/aimanpost/kit/check-comic.mjs 和 https://themajunjian.github.io/aimanpost/kit/compress-comic.mjs 。用各自的 .sha256 文件核对下载。压缩工具需在工具目录安装 npm install --no-save sharp@0.35.6 。网站阅读和日常检查不需要安装 sharp。
-- 若缺少清单，先按 https://themajunjian.github.io/aimanpost/kit/AI_PROMPT.txt 整理。把本次允许公开的清单和成稿复制到独立的 public-copy。核对书名、署名、描述、题材、授权的赞助字段和电影预告披露，确认不含私人说明、未选章节、未授权的译图或凭据。先运行 node check-comic.mjs ./public-copy --release --json 并解决错误。
+- 格式说明 https://github.com/TheMaJunjian/starpage-post/blob/main/docs/format.md
+- 压缩与上架说明 https://github.com/TheMaJunjian/starpage-post/blob/main/docs/compression.md
+- 将工具放在成稿目录外。使用 Node.js 24，下载 https://themajunjian.github.io/starpage-post/kit/check-comic.mjs 和 https://themajunjian.github.io/starpage-post/kit/compress-comic.mjs 。用各自的 .sha256 文件核对下载。压缩工具需在工具目录安装 npm install --no-save sharp@0.35.6 。网站阅读和日常检查不需要安装 sharp。
+- 若缺少清单，先按 https://themajunjian.github.io/starpage-post/kit/AI_PROMPT.txt 整理。把本次允许公开的清单和成稿复制到独立的 public-copy。核对书名、署名、描述、题材、授权的赞助字段和电影预告披露，确认不含私人说明、未选章节、未授权的译图或凭据。先运行 node check-comic.mjs ./public-copy --release --json 并解决错误。
 - 新作品执行 node compress-comic.mjs ./public-copy ./web-output 。自动压缩封面、正文及译图，重写公开清单，保留故事顺序和各语言文本。输出目录必须是新目录。执行 node check-comic.mjs ./web-output --release --json 核对产物。遇到动态图片、超长条漫、错误、缺页或小字不清时先说明，不得擅自删页或覆盖原文件。只发布这一份时无需 lite 标记或任何额外分支。
 
 三、可选的双画质
@@ -18,10 +18,10 @@
 - 生成 node compress-comic.mjs --lite RELEASE ./lite-output
 - 连载更新时，检出上一份可信的省流目录，用 node compress-comic.mjs --lite RELEASE ./lite-output --reuse OLD_DIR 复用未改动的图片。OLD_DIR 是旧索引所在的作品目录，输出必须是另一个新目录。汇报 reused 数量。不要替换或删除其他作品。旧版缺少原图摘要时跳过 --reuse 完整处理一次。
 - 检查 node compress-comic.mjs --check RELEASE ./lite-output
-- 检查全部图片，试读首尾页、小字页与译图。将 lite-output 中的 lite.json 和 images/ 发布到同一作者仓库的 aimanpost-lite 独立分支，作品子目录与常规版相同。仅在我授权的分支操作。如果分支已存在，先单独检出、核对并保留其他作品。首次创建使用独立历史，不带入原始素材和私有历史。
+- 检查全部图片，试读首尾页、小字页与译图。将 lite-output 中的 lite.json 和 images/ 发布到同一作者仓库的 starpage-lite 独立分支，作品子目录与常规版相同。仅在我授权的分支操作。如果分支已存在，先单独检出、核对并保留其他作品。首次创建使用独立历史，不带入原始素材和私有历史。
 - 新作采用双画质时先发布省流版。只有省流版核对可用并获准更新主清单时，才在主分支的 comic.json 顶层加 "lite": true 并复查。已有作品若要求主分支不动，直接保留原清单，通过 &quality=lite 链接试读，并向书城维护者提供省流索引地址。已导出的双画质常规包含 lite 标记，需要和配套的省流包一起使用。
 
 四、发布和交付
 - 用作者已有的授权访问作者指定的公开仓库。只把已核对的成稿按目标目录放入本地检出，核对待提交列表，保留其他人的变更。只提交和推送作者授权的分支。检查远端提交号，匿名读取公开清单、图片和可选的 lite.json 。核对首尾页、译图切换和省流版。不要仅凭生成 ZIP 或本地提交就声称已经上线。
-- 普通读者链接 https://themajunjian.github.io/aimanpost/?repo=OWNER/REPO&ref=BRANCH&path=BOOK_DIR 。根目录省略 path，参数分别编码。读省流版可加 &quality=lite 。试读译图可加 &lang=en&images=1 。只交付真实可用的链接。
-- 交付仓库位置、发布分支与提交号、页数、原图和发布版字节数、检查报告摘要、读者链接及仍待核对事项。只有希望书城收录时，再按 https://github.com/TheMaJunjian/aimanpost/blob/main/docs/catalog.md 准备申请草稿。单独确认是否授权爱漫邮局存放封面缩略图。未经我授权，不代发公开申请。
+- 普通读者链接 https://themajunjian.github.io/starpage-post/?repo=OWNER/REPO&ref=BRANCH&path=BOOK_DIR 。根目录省略 path，参数分别编码。读省流版可加 &quality=lite 。试读译图可加 &lang=en&images=1 。只交付真实可用的链接。
+- 交付仓库位置、发布分支与提交号、页数、原图和发布版字节数、检查报告摘要、读者链接及仍待核对事项。只有希望书城收录时，再按 https://github.com/TheMaJunjian/starpage-post/blob/main/docs/catalog.md 准备申请草稿。单独确认是否授权星页邮局存放封面缩略图。未经我授权，不代发公开申请。
