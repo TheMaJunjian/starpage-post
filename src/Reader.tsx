@@ -25,6 +25,17 @@ type ReaderProps = {
 }
 type Panel = 'chapters' | 'settings' | 'share' | 'finish' | 'publish' | 'languages'
 
+// Anchor the line the reader is looking at to its position within a page.
+// Browsers differ in how they adjust scrollTop when a long strip reflows.
+const focusLine = 0.42
+function stripPosition(view: HTMLElement, item: HTMLElement) {
+  const {offsetTop: top, offsetHeight: height, offsetWidth: width} = item
+  const offset = view.scrollTop - top
+  const fraction = Math.abs(offset) < 1 ? null :
+    Math.max(0, Math.min(1,(offset + view.clientHeight * focusLine) / Math.max(1,height)))
+  return {item, top, height, width, viewportHeight: view.clientHeight, fraction}
+}
+
 const Sheet = memo(function Sheet({book, chapter, page, strip, edition, broken, failedArt}: {
   book: Book; chapter: number; page: number; strip: boolean
   edition: Edition; broken: ReadonlySet<string>; failedArt: (path:string) => void
@@ -108,6 +119,7 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
   const suppress = useRef(0)
   const scrollFrame = useRef(0)
   const readingScroll = useRef(-1)
+  const anchor = useRef<ReturnType<typeof stripPosition> | undefined>(undefined)
   const {chapter: c, page: p} = pos
   const ch = book.comic.chapters[c]
   const page = ch.pages[p]
@@ -122,6 +134,7 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
   const direct = book.source.kind !== 'local'
   const close = () => setPanel(undefined)
   function changeEdition(next: Edition) {
+    cancelAnimationFrame(scrollFrame.current)
     readingScroll.current = -1
     setImmersive(false)
     move(pos, next)
@@ -144,23 +157,47 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
   function scrollToPage(page: number) {
     const view = viewport.current
     if (!view) return
+    cancelAnimationFrame(scrollFrame.current)
     const item = strip ? content.current?.children[page] as HTMLElement | undefined : undefined
     view.scrollTop = item ? item.offsetTop : 0
     view.scrollLeft = (view.scrollWidth - view.clientWidth) / 2
+    anchor.current = item ? stripPosition(view, item) : undefined
   }
+  const restorePosition = useCallback(() => {
+    const a = anchor.current
+    const view = viewport.current
+    if (!a || !view) return
+    // Switching artwork replaces the image and its container, but keeps the page index.
+    const item = a.item.isConnected ? a.item :
+      content.current?.children[Number(a.item.dataset.page)] as HTMLElement | undefined
+    if (!item) return
+    const {offsetTop: top, offsetHeight: height, offsetWidth: width} = item
+    if (item === a.item && width === a.width && height === a.height &&
+        top === a.top && view.clientHeight === a.viewportHeight) return
+    view.scrollTop = top + (a.fraction === null ? 0 : height * a.fraction - view.clientHeight * focusLine)
+    if (width !== a.width) view.scrollLeft = (view.scrollWidth - view.clientWidth) / 2
+    anchor.current = stripPosition(view, item)
+  }, [])
+  useLayoutEffect(() => {
+    if (!strip || !content.current || !viewport.current || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(restorePosition)
+    observer.observe(content.current)
+    observer.observe(viewport.current)
+    return () => observer.disconnect()
+  }, [strip, c, restorePosition])
   useLayoutEffect(() => {
     if (!strip || readingScroll.current !== p) scrollToPage(p)
     readingScroll.current = -1
     setPageInput(String(p + 1))
-  }, [c, p, strip, edition.language, edition.images])
+  }, [c, p, strip])
   useLayoutEffect(() => {
-    if (strip) scrollToPage(p)
+    if (strip) restorePosition()
     else {
       const view = viewport.current!
       view.scrollLeft = (view.scrollWidth - view.clientWidth) / 2
       if (zoom === 100) view.scrollTop = 0
     }
-  }, [zoom, width])
+  }, [zoom, width, strip, edition.language, edition.images, broken, restorePosition])
   useLayoutEffect(() => () => cancelAnimationFrame(scrollFrame.current), [])
   useEffect(() => {
     const changed = () => setFull(!!document.fullscreenElement)
@@ -175,13 +212,15 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
       const view = viewport.current
       const pages = content.current
       if (!view || !pages || !pages.childElementCount) return
-      const center = view.scrollTop + view.clientHeight * 0.42
+      restorePosition()
+      const center = view.scrollTop + view.clientHeight * focusLine
       let left = 0, right = pages.childElementCount - 1
       while (left < right) {
         const mid = Math.ceil((left + right) / 2)
         if ((pages.children[mid] as HTMLElement).offsetTop <= center) left = mid
         else right = mid - 1
       }
+      anchor.current = stripPosition(view, pages.children[left] as HTMLElement)
       if (left !== p && left < total) {
         readingScroll.current = left
         move({chapter: c, page: left})

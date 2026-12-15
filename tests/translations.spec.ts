@@ -119,6 +119,45 @@ test('an untranslated comic explains how to prepare translations without contact
   expect([...hosts].filter(host=>host && host!==new URL(page.url()).host && host!=='raw.githubusercontent.com')).toEqual([])
 })
 
+test('the same line in a long translated strip survives rotation, zoom and artwork swaps',async ({page})=>{
+  const headers={'Access-Control-Allow-Origin':'*'}
+  await page.route('https://raw.githubusercontent.com/**',route=>route.request().url().endsWith('comic.json') ?
+    route.fulfill({headers,json:{title:'长篇连载',mode:'scroll',chapters:[{
+      pages:Array.from({length:150},(_,i)=>({src:i+'.webp',
+        translations:{en:{text:'Panel '+(i+1),src:'en/'+i+'.webp'}}})),
+    }]}}) : route.fulfill({headers,path:'public/samples/wind/ch01/001.webp'}))
+  await page.setViewportSize({width:1040,height:800})
+  await page.goto('./?repo=test/strip&ch=1&page=86&lang=en')
+  const sheet=page.locator('.sheet.ok[data-page="85"]')
+  const repaint=()=>page.evaluate(()=>new Promise<void>(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))))
+  const readingLine=()=>sheet.evaluate(el=>{
+    const view=el.closest('.viewport')!.getBoundingClientRect()
+    const image=el.getBoundingClientRect()
+    return (view.top + view.height*0.42 - image.top)/image.height
+  })
+  await expect(sheet).toBeInViewport()
+  await sheet.evaluate(el=>{
+    const view=el.closest('.viewport')!
+    view.scrollTop=(el as HTMLElement).offsetTop + el.clientHeight*0.62 - view.clientHeight*0.42
+  })
+  await repaint()
+  await expect.poll(readingLine).toBeCloseTo(0.62,2)
+  for(const [width,height] of [[390,800],[844,390],[390,800],[1040,800]]) {
+    await page.setViewportSize({width,height})
+    await repaint()
+    await expect(sheet).toBeInViewport()
+    await expect.poll(readingLine).toBeCloseTo(0.62,2)
+    await expect(panel(page)).toContainText('Panel 86')
+  }
+  await button(page,'放大').click()
+  await repaint()
+  await expect.poll(readingLine).toBeCloseTo(0.62,2)
+  await button(page,'译图').click()
+  await expect(sheet.locator('img')).toHaveAttribute('src',/en\/85\.webp$/)
+  await expect.poll(readingLine).toBeCloseTo(0.62,2)
+  await expect(page).toHaveURL(/page=86&lang=en&images=1$/)
+})
+
 test('phone layout follows scrolling and preserves translated page selection on mode changes',async ({page})=>{
   await page.setViewportSize({width:360,height:800})
   await page.goto('./?sample=wind&ch=1&page=2&lang=en')
