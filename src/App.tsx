@@ -2,26 +2,29 @@ import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useSta
 import { BookOpen, Bookmark, Check, ChevronRight, ExternalLink, Languages, Share2, Trash2 } from 'lucide-react'
 import { describe, message, positionFor, resumePosition, sourceKey, type Book, type Edition, type Entry, type Position, type RepoSource, type Source } from './model.ts'
 import { availableLanguages, resolveEdition } from './editions.ts'
-import { chapterLabel, chaptersLabel, loadPreferences, loadShelf, sampleByKey, saveShelf, writeSaved } from './library.ts'
-import { loadRepo, PickDirectory, readerLink, sourceFromQuery, sourcePage } from './sources.ts'
+import { chapterLabel, chaptersLabel, loadPreferences, loadShelf, sampleByKey, saveShelf, trailerDemo, writeSaved } from './library.ts'
+import { introductionLink, loadRepo, PickDirectory, readerLink, sourceFromQuery, sourcePage } from './sources.ts'
+import { trailerPitch } from './trailer.ts'
 import { Footer, Header, Shelf, type View } from './Shelf.tsx'
 import { SupportPanel } from './SupportPanel.tsx'
 import { ImportDialog } from './ImportDialog.tsx'
 import { Guide } from './Guide.tsx'
 import { Reader } from './Reader.tsx'
+import { TrailerPage } from './TrailerPage.tsx'
 import { Cover, IconButton, Modal, Share, Spinner } from './ui.tsx'
 
 type ImportState = {source?: RepoSource; choices?: string[]; error?: string; local?: boolean}
 type Reading = {book: Book; pos: Position; edition: Edition}
 type Dialog = {type: 'import'; state?: ImportState} | {type: 'info'; book: Book} | {type: 'clear'} |
-  {type: 'share'; url: string} | {type: 'remove'; entry: Entry} | {type: 'unavailable'; entry: Entry; error: string}
+  {type: 'share'; url: string; pitch?: string} | {type: 'remove'; entry: Entry} | {type: 'unavailable'; entry: Entry; error: string}
 
 const CheckPage = lazy(()=>import('./CheckPage.tsx'))
+const TrailerStudio = lazy(()=>import('./TrailerStudio.tsx'))
 const start = {chapter: 0, page: 0}
 const homeLink = (view: View) => window.location.pathname + (view === 'shelf' ? '' : '?view=' + view)
 function viewName(params: URLSearchParams): View {
   const view = params.get('view')
-  return view === 'history' || view === 'guide' || view === 'check' ? view : 'shelf'
+  return view === 'history' || view === 'guide' || view === 'check' || view === 'studio' ? view : 'shelf'
 }
 
 export function App() {
@@ -29,6 +32,7 @@ export function App() {
   const [data, setData] = useState(loadShelf)
   const [view, setView] = useState<View>(() => viewName(new URLSearchParams(location.search)))
   const [reading, setReading] = useState<Reading>()
+  const [preview, setPreview] = useState<Book>()
   const [dialog, setDialog] = useState<Dialog>()
   const [loading, setLoading] = useState(false)
   const [homeReady, setHomeReady] = useState(() => {
@@ -47,10 +51,12 @@ export function App() {
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', prefs.dark ? '#1c1d1f' : '#faf9f6')
   }, [prefs.dark])
   useEffect(() => {
-    const title = reading?.book.source.kind === 'local' ? '本地试读' :
-      reading?.book.comic.title ?? (view === 'guide' ? '创作指南' : view === 'check' ? '发布前检查' : view === 'history' ? '阅读历史' : '')
+    const book = reading?.book ?? preview
+    const title = book?.source.kind === 'local' ? '本地试读' :
+      book ? book.comic.title + (book.comic.trailer ? ' · 漫画预告' : '') :
+      view === 'studio' ? '制作漫画预告' : view === 'guide' ? '创作指南' : view === 'check' ? '发布前检查' : view === 'history' ? '阅读历史' : ''
     document.title = title ? title + ' · 爱漫邮局' : '爱漫邮局 AimanPost · AI 漫画发布与阅读'
-  }, [reading?.book, view])
+  }, [reading?.book, preview, view])
   useEffect(() => {
     if (!saveShelf(data)) setToast('浏览器存储不可用，进度仅在本次阅读中保留。')
   }, [data])
@@ -66,7 +72,9 @@ export function App() {
   function addLocal() { setDialog({type: 'import', state:{local:true}}) }
   function cancel() { request.current?.abort(); setLoading(false) }
   function go(next: View) {
-    cancel(); dismiss(); setHomeReady(true); setReading(undefined); setView(next)
+    cancel()
+    if (next === 'trailer') { showPreview(trailerDemo); return }
+    dismiss(); setHomeReady(true); setReading(undefined); setPreview(undefined); setView(next)
     if (location.pathname + location.search !== homeLink(next)) history.pushState(null, '', homeLink(next))
     shelfTop.current = 0
     window.scrollTo(0, 0)
@@ -84,6 +92,7 @@ export function App() {
       return { entries: d.entries.filter(e => e.key !== b.key), marks, favorites: d.favorites.filter(k => k !== b.key) }
     })
     dismiss()
+    if (preview?.key === b.key) go('shelf')
     setToast('已从书架移除')
   }
   function remember(book: Book) {
@@ -99,7 +108,16 @@ export function App() {
     setData(d => ({...d, marks: {...d.marks, [book.key]: { ...pos, edition, updated: Date.now(), finished,
       src: ch.pages[page].src, chapterTitle: ch.title }}}))
   }, [])
+  // Opening an introduction must not mark a page as read or share a late reveal.
+  function showPreview(book:Book, fromUrl=false) {
+    const url = readerLink(book.source, undefined, location.href)
+    if (fromUrl) history.replaceState(history.state, '', url)
+    else if (url !== location.href) history.pushState(null, '', url)
+    remember(book); dismiss(); setReading(undefined); setHomeReady(true); setPreview(book)
+    window.scrollTo(0,0)
+  }
   function enter(book: Book, target?: Position, fromUrl = false, language?: string) {
+    if (book.comic.trailer && !target) { showPreview(book,fromUrl); return }
     const mark = latest.current.marks[book.key]
     const pos = target ? positionFor(book.comic, target) : resumePosition(book.comic, mark)
     const query = new URLSearchParams(location.search)
@@ -127,6 +145,7 @@ export function App() {
   function leave() {
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => {})
     if (history.state?.fromShelf) history.back()
+    else if (reading?.book.comic.trailer) showPreview(reading.book,true)
     else {
       history.replaceState(null, '', homeLink('shelf'))
       setHomeReady(true)
@@ -148,7 +167,7 @@ export function App() {
       }
       if (job.signal.aborted) return
       if (!book) throw new Error(source.kind === 'local' ? '本地文件只在本次打开时有效，请重新选择文件夹。' : '这部示例漫画不存在。')
-      if (options.info) {
+      if (options.info && !book.comic.trailer) {
         cache.current.set(book.key, book)
         setDialog({type: 'info', book})
       } else enter(book, options.target, options.fromUrl)
@@ -175,7 +194,7 @@ export function App() {
     const before = history.scrollRestoration
     history.scrollRestoration = 'manual'
     const display = () => {
-      cancel(); dismiss()
+      cancel(); dismiss(); setPreview(undefined)
       const q = new URLSearchParams(location.search)
       try {
         const source = sourceFromQuery(q)
@@ -215,8 +234,15 @@ export function App() {
   const showHome = !reading
   return <>
     {homeReady && <div hidden={!showHome}>
-      <Header view={view} go={go} dark={prefs.dark} setDark={() => setPrefs({...prefs, dark: !prefs.dark})} add={add}/>
-      {view === 'check' ? <Suspense fallback={<div className="shell" role="status"><Spinner/> 正在加载检查工具…</div>}>
+      <Header view={preview ? 'trailer' : view} go={go} dark={prefs.dark} setDark={() => setPrefs({...prefs, dark: !prefs.dark})} add={add}/>
+      {preview ? <TrailerPage key={preview.key} book={preview} mark={data.marks[preview.key]}
+        read={(pos,lang)=>enter(preview,pos,false,lang)} go={go}
+        saved={data.favorites.includes(preview.key)} favorite={()=>favorite(preview.key)}
+        remove={()=>setDialog({type:'remove',entry:describe(preview)})}
+        share={()=>setDialog({type:'share',url:introductionLink(preview.source,location.href),pitch:trailerPitch(preview.comic)})}/> :
+        view === 'studio' ? <Suspense fallback={<div className="shell" role="status"><Spinner/> 正在加载预告指南…</div>}>
+          <TrailerStudio go={go} add={addLocal} read={open}/>
+        </Suspense> : view === 'check' ? <Suspense fallback={<div className="shell" role="status"><Spinner/> 正在加载检查工具…</div>}>
         <CheckPage guide={()=>go('guide')} open={book=>enter(book)}/>
       </Suspense> : view === 'guide' ? <Guide add={addLocal} read={open} check={()=>go('check')}/> :
         <Shelf key={view} data={data} cache={cache.current} isHistory={view === 'history'} layout={prefs.layout}
@@ -239,7 +265,7 @@ export function App() {
         <button className="primary" onClick={() => {setData({...data, marks:{}}); dismiss()}}>确认清空</button>
       </div>
     </Modal>}
-    {dialog?.type === 'share' && <Share close={dismiss} url={dialog.url} first={dialog.url}/>}
+    {dialog?.type === 'share' && <Share close={dismiss} url={dialog.url} first={dialog.url} pitch={dialog.pitch}/>}
     {dialog?.type === 'unavailable' && <Modal title="暂时无法打开作品" close={dismiss}>
       <p>{dialog.error}</p>
       <div className="modal-actions">

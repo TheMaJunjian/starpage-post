@@ -66,11 +66,13 @@ export function CopyButton({text, label = '复制链接', className = 'primary',
     <span aria-live="polite">{copied ? '已复制' : error ? '请手动复制' : label}</span>
   </button>
 }
-export function Share({url, first, close}: {url: string; first: string; close: () => void}) {
+export function Share({url, first, close, pitch}: {url: string; first: string; close: () => void; pitch?:string}) {
   const [start, setStart] = useState(false)
   const input = useRef<HTMLInputElement>(null)
+  const text = useRef<HTMLTextAreaElement>(null)
   const value = start ? first : url
-  return <Modal title="分享漫画" close={close} variant="share-dialog">
+  const invitation=pitch ? pitch+'\n'+value : ''
+  return <Modal title={pitch ? '分享漫画预告' : '分享漫画'} close={close} variant="share-dialog">
     {url !== first && <div className="segments">
       <button className={!start ? 'active' : ''} aria-pressed={!start} onClick={() => setStart(false)}>当前页</button>
       <button className={start ? 'active' : ''} aria-pressed={start} onClick={() => setStart(true)}>从头阅读</button>
@@ -78,11 +80,15 @@ export function Share({url, first, close}: {url: string; first: string; close: (
     <label className="field">阅读链接
       <input ref={input} type="text" readOnly value={value} onFocus={e => e.target.select()} />
     </label>
-    <p className="hint">收到链接的人可以直接打开阅读，无需登录。</p>
+    <p className="hint">{pitch?'对方会先看到电影简介。链接不包含你的阅读进度。':'收到链接的人可以直接打开阅读，无需登录。'}</p>
+    {pitch && <label className="field film-invitation">推荐语和链接
+      <textarea ref={text} readOnly value={invitation} onFocus={e=>e.currentTarget.select()}/>
+    </label>}
     <div className="modal-actions">
       {typeof navigator.share === 'function' && <button className="secondary" onClick={() =>
-        navigator.share({url: value}).catch(() => input.current?.select())}>系统分享</button>}
-      <CopyButton text={value} onFail={() => input.current?.select()}/>
+        navigator.share({url:value,...(pitch && {text:pitch})}).catch(() => input.current?.select())}>系统分享</button>}
+      <CopyButton text={value} className={pitch?'secondary':'primary'} onFail={() => input.current?.select()}/>
+      {pitch && <CopyButton text={invitation} label="复制推荐语" onFail={()=>text.current?.select()}/>}
     </div>
   </Modal>
 }

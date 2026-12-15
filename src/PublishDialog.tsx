@@ -7,6 +7,7 @@ import { availableLanguages } from './editions.ts'
 import { IconButton, Modal, Spinner } from './ui.tsx'
 import { SupportFields, SupportSummary } from './SupportPanel.tsx'
 import { supportFromFields, type SupportLinks } from './support.ts'
+import { trailerLabel } from './trailer.ts'
 import './publish.css'
 
 function Review({volume}: {volume:Volume}) {
@@ -28,6 +29,7 @@ function Review({volume}: {volume:Volume}) {
   const show = (n:number) => { setIndex(n); setFailed(false) }
   return <div className="release-review">
     <h3>{comic.title}{comic.author && <small>　{comic.author}</small>}</h3>
+    {comic.trailer && <p>漫画预告 · {trailerLabel(comic.trailer)}</p>}
     <p>{comic.chapters.length} 话 · {pageCount} 页 · {list.length} 张图片 · 1 份清单</p>
     <p>{languages.map(l=>[l.name,l.textCount ? l.textCount+' 页译文':'',l.imageCount ? l.imageCount+' 页译图':''].filter(Boolean).join(' ')).join('，') || '未包含译文或译图'}</p>
     {comic.support && <SupportSummary links={comic.support}/>}
@@ -128,7 +130,7 @@ export function PublishDialog({book, close}: {book: Book; close: () => void}) {
     {finished ? <>
       <p>请把 ZIP 解压到一个新的空文件夹，检查后只将清单和成稿放入独立的 GitHub 公开仓库。保留私有创作库，不要复制它的 Git 历史。</p>
       <div className="modal-actions">
-        <a className="secondary" href="?view=check&release=1" target="_blank" rel="noreferrer"><ClipboardCheck size={17}/>检查发布目录</a>
+        <a className="secondary" href={'?view=check&release=1'+(comic.trailer?'&trailer=1':'')} target="_blank" rel="noreferrer"><ClipboardCheck size={17}/>检查发布目录</a>
         <button className="primary" onClick={close}>完成</button>
       </div>
     </> : volume ? <>
@@ -143,8 +145,21 @@ export function PublishDialog({book, close}: {book: Book; close: () => void}) {
     </> : <>
       <div className="publish-meta">
         <label className="field">作品名<input required maxLength={120} value={title} placeholder="公开书名" onChange={e=>setTitle(e.target.value)}/></label>
-        <label className="field">作者（可选）<input maxLength={100} value={author} placeholder="笔名" onChange={e=>setAuthor(e.target.value)}/></label>
+        <label className="field">{comic.trailer?'公开署名（必填）':'作者（可选）'}<input required={!!comic.trailer} maxLength={100} value={author} placeholder="笔名" onChange={e=>setAuthor(e.target.value)}/></label>
       </div>
+      {comic.trailer && <section className="release-film">
+        <h3>漫画预告 · {trailerLabel(comic.trailer)}</h3>
+        <p>{comic.tags.join(' · ')}{comic.trailer.runtimeMinutes && ' · 正片 '+comic.trailer.runtimeMinutes+' 分钟'}</p>
+        <p>{comic.trailer.hook}</p>
+        <p>{comic.description}</p>
+        <p>{comic.trailer.tone}</p>
+        <p>{comic.trailer.audience}</p>
+        {comic.trailer.contentNote && <p>{comic.trailer.contentNote}</p>}
+        {comic.trailer.link && <p><bdi>{comic.trailer.link}</bdi></p>}
+        <button className="link" onClick={()=>setAuthor(comic.author)}>使用原署名「{comic.author}」</button>
+        <label><input type="checkbox" checked={!!options.trailer} onChange={e=>setOptions({...options,trailer:e.target.checked})}/>
+          确认公开以上预告资料与声明</label>
+      </section>}
       <div className="publish-select"><strong>选择章节和页码 · {selection.pages} 页</strong>
         <button className="link" onClick={()=>setSelected(selected.map(()=>!all))}>{all ? '清空选择' : '全选'}</button>
       </div>
@@ -179,7 +194,7 @@ export function PublishDialog({book, close}: {book: Book; close: () => void}) {
       </div>}
       <h3>附加资料</h3>
       <div className="release-extras">
-        {extras.map(([key,label])=><label key={key}>
+        {extras.filter(([key])=>!comic.trailer || key!=='intro').map(([key,label])=><label key={key}>
           <input type="checkbox" checked={!!options[key]} onChange={e=>setOptions({...options,[key]:e.target.checked})}/>{label}
         </label>)}
       </div>
@@ -195,7 +210,8 @@ export function PublishDialog({book, close}: {book: Book; close: () => void}) {
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="modal-actions">
         <button className="secondary" onClick={close}>取消</button>
-        <button className="primary" disabled={!selection.pages || !title.trim() || !!selection.errors.length || !!support.problem} onClick={review}>
+        <button className="primary" disabled={!selection.pages || !title.trim() || !!selection.errors.length || !!support.problem ||
+          (!!comic.trailer && (!options.trailer || !author.trim()))} onClick={review}>
           核对发布内容<ArrowRight size={17}/>
         </button>
       </div>

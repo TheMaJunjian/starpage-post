@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "title": "雾里多了一站",
+  "author": "爱漫邮局",
+  "language": "zh-Hans",
+  "cover": "poster.webp",
+  "tags": [
+    "悬疑",
+    "奇幻",
+    "亲情"
+  ],
+  "description": "水库起了大雾。检票员许岚收到一张旧船票，老人要去的白鹭湾，十八年前就沉入了水底。她得在下一次靠岸前，弄清这张票该不该打孔。",
+  "trailer": {
+    "kind": "fictional",
+    "ai": "generated",
+    "ad": false,
+    "hook": "一张开往水底的船票，该不该检？",
+    "tone": "慢慢起雾的悬疑，带一点乡愁。船舱很静，连打孔钳的声音都听得清。",
+    "audience": "喜欢从日常细节里找线索，也愿意为一段家人的往事停下来。",
+    "contentNote": "涉及深水、离别与亲人离世。"
+  },
+  "mode": "paged",
+  "direction": "ltr",
+  "chapters": [
+    {
+      "title": "最后一班夜船",
+      "pages": [
+        {
+          "src": "pages/01.webp",
+          "alt": "月光下，渡船驶过水库。围着黄围巾的检票员站在雨窗边。",
+          "text": "这趟夜船，只停两站。\n我在船上检了七年票。",
+          "translations": {
+            "en": "This night ferry makes just two stops.\nI’ve checked tickets on board for seven years."
+          }
+        },
+        {
+          "src": "pages/02.webp",
+          "alt": "一位提着竹篮的老人递出旧票。许岚低头看票，迟疑了一下。",
+          "text": "老人：师傅，我在白鹭湾下。\n许岚：白鹭湾？",
+          "translations": {
+            "en": "Passenger: I’m getting off at Egret Bay, please.\nXu Lan: Egret Bay?"
+          }
+        },
+        {
+          "src": "pages/03.webp",
+          "alt": "票面上写着白鹭湾。舱内的喇叭亮了起来，许岚望向窗外的浓雾。",
+          "text": "那座码头，十八年前就淹了。\n叮咚。\n广播：下一站，白鹭湾。",
+          "translations": {
+            "en": "That pier went underwater eighteen years ago.\nDing-dong.\nAnnouncement: Next stop, Egret Bay."
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -9,7 +9,7 @@ import {
 } from './checkInputs.ts'
 import { example, loadLocal, parseRepo, PROJECT_URL, readerLink } from './sources.ts'
 import { message, serialize, type Book } from './model.ts'
-import { download, samples } from './library.ts'
+import { download, samples, trailerDemo } from './library.ts'
 import { languageName } from './editions.ts'
 import { CopyButton, GitHub, Spinner } from './ui.tsx'
 import './check.css'
@@ -62,6 +62,7 @@ function ReportView({report,scopeNote,preview,previewing,url}:{
       <h3>{s.title}</h3>
       <p>{s.chapters} 话 · {s.pages} 页 · {s.transcripts} 页原文 · {s.images} 张引用图片
         {report.scope!=='manifest' && ' · 找到 '+s.checkedFiles+' 张'}</p>
+        {report.trailer && <p>漫画预告 · {report.trailer}。请人工核对授权、片方声明、链接，以及每张画面和译文是否剧透。</p>}
         {report.supportProviders && <p>支持作者 · {report.supportProviders.join('、')}。仅检查地址格式，发布前请打开主页核对收款人。</p>}
     </div>}
     {report.languages.length>0 && <div className="coverage">
@@ -116,6 +117,7 @@ export default function CheckPage({guide,open}:Props) {
   const [policy,setPolicy]=useState<Coverage>('any')
   const [strict,setStrict]=useState(false)
   const [releaseOnly,setReleaseOnly]=useState(()=>new URLSearchParams(location.search).get('release')==='1')
+  const [requireTrailer,setRequireTrailer]=useState(()=>new URLSearchParams(location.search).get('trailer')==='1')
   const release=mode==='local' && releaseOnly
   const [decode,setDecode]=useState(true)
   const [error,setError]=useState('')
@@ -149,7 +151,7 @@ export default function CheckPage({guide,open}:Props) {
     const signal=job.signal
     setBusy('正在检查清单…')
     try {
-      const settings={strict,release,required:requiredLanguages(languages,policy)}
+      const settings={strict,release,requireTrailer,required:requiredLanguages(languages,policy)}
       if (mode==='manifest') {
         setReport(inspectComic({...settings,scope:'manifest',text}).report)
         return
@@ -202,7 +204,7 @@ export default function CheckPage({guide,open}:Props) {
   const missing=report?.issues.some(item=>item.code==='missing_manifest')
   let command=''
   try {
-    command=commandFor({required:requiredLanguages(languages,policy),strict,release})
+    command=commandFor({required:requiredLanguages(languages,policy),strict,release,requireTrailer})
   } catch { /* The form displays language errors on submission. Never interpolate unvalidated flags. */ }
   return <main className="shell checker">
     <button className="link check-back" onClick={guide}><ArrowLeft size={16}/>创作指南</button>
@@ -234,14 +236,16 @@ export default function CheckPage({guide,open}:Props) {
       </>}
       {mode==='repository' && <div className="field">
         <span><label htmlFor="check-url">GitHub 公开仓库或作品目录</label><button className="link" type="button"
-          onClick={()=>{reset();setAddress(example);setTarget(undefined);setDir('')}}>填入示例</button></span>
+          onClick={()=>{reset();setAddress(requireTrailer?PROJECT_URL+'/tree/main/public/samples/fog':example);setTarget(undefined);setDir('')}}>填入示例</button></span>
         <input id="check-url" value={address} autoCapitalize="none" autoComplete="off" spellCheck={false}
           placeholder="用户名/仓库名，或粘贴 GitHub 文件夹链接" maxLength={2300}
           onChange={e=>{reset();setAddress(e.target.value);setTarget(undefined);setDir('')}}
           onKeyDown={e=>{if(e.key==='Enter' && address.trim() && !busy)void run()}}/>
       </div>}
       {mode==='manifest' && <div className="field">
-        <span><label htmlFor="check-json">comic.json 清单内容</label><button type="button" className="link" onClick={()=>{reset();setText(serialize(samples[0].comic))}}>填入翻译示例</button></span>
+        <span><label htmlFor="check-json">comic.json 清单内容</label><button type="button" className="link"
+          onClick={()=>{reset();setText(serialize((requireTrailer ? trailerDemo : samples[0]).comic))}}>
+          {requireTrailer?'填入预告示例':'填入翻译示例'}</button></span>
         <textarea className="review-text" id="check-json" value={text} spellCheck={false}
           placeholder='{"title":"我的漫画","chapters":[{"pages":["ch01/001.webp"]}]}'
           onChange={e=>{reset();setText(e.target.value)}}/>
@@ -253,6 +257,11 @@ export default function CheckPage({guide,open}:Props) {
         <p>{release ? '请选择直接包含 comic.json 的成稿文件夹。多余文件或清单字段会报错。浏览器可能遗漏隐藏文件，完整检查可使用下方命令。' :
           '发布前启用，可发现未写入清单的草稿、笔记等文件。'}</p>
       </div>}
+      <div className="release-check">
+        <label><input type="checkbox" checked={requireTrailer} onChange={e=>{reset();setRequireTrailer(e.target.checked)}}/>
+          要求漫画预告资料</label>
+        {requireTrailer && <p>必须有 trailer 和电影简介。请另行审查剧透及授权。</p>}
+      </div>
       {dirs.length>1 && <label className="field check-dirs">
         发现 {dirs.length} 部作品，请选择要检查的目录
         <select value={dir} onChange={e=>{reset();setDir(e.target.value)}}>

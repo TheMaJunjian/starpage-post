@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { zipSync } from 'fflate'
 import { imagePaths, parseManifest, serialize } from '../src/model.ts'
+import { PUBLIC_URL } from '../src/sources.ts'
 
 // The distributed CLI and the web reader use the very same parser. No npm install for authors.
 const built=await build({
@@ -31,3 +32,30 @@ writeFileSync('public/kit/manga-template.zip',zipSync({
   ...Object.fromEntries(imagePaths(template).map(file=>[file,readFileSync(root+file)])),
   ...Object.fromEntries(tools.map(file=>['tools/'+file,readFileSync('public/kit/'+file)])),
 },{level:0,mtime:new Date('2020-01-01T00:00:00Z')}))
+
+// The trailer starter keeps the exact, independently checkable release apart from the authoring materials.
+const filmRoot='public/samples/fog/'
+const film=parseManifest(JSON.parse(readFileSync(filmRoot+'comic.json','utf8')))
+writeFileSync('public/kit/trailer-template.zip',zipSync({
+  'README.md':readFileSync('docs/trailer.md'),
+  'tools/art-prompts.json':readFileSync('docs/trailer-art-prompts.json'),
+  ...Object.fromEntries(['comic.json',...imagePaths(film)].map(file=>['release/'+file,readFileSync(filmRoot+file)])),
+  ...Object.fromEntries([...tools,'TRAILER_PROMPT.txt'].map(file=>['tools/'+file,readFileSync('public/kit/'+file)])),
+},{level:0,mtime:new Date('2020-01-01T00:00:00Z')}))
+
+// GitHub Pages cannot select social tags from query parameters. Give this bundled film its own entry.
+const escapeHtml=value=>value.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const filmTitle=escapeHtml(film.title+' · 漫画预告 · 爱漫邮局')
+const summary=escapeHtml('虚构电影 · AI 生成。'+film.description)
+const entry=readFileSync('index.html','utf8')
+  .replace(/<title>.*?<\/title>/,()=>'<title>'+filmTitle+'</title>')
+  .replace(/(<meta (?:name="description"|property="og:description") content=")[^"]*/,(_,prefix)=>prefix+summary)
+  .replace(/(<meta property="og:title" content=")[^"]*/,(_,prefix)=>prefix+filmTitle)
+  .replace(/<meta property="og:image"[^>]*>/,()=>[
+    '<meta property="og:image" content="'+escapeHtml(PUBLIC_URL+'samples/fog/'+film.cover)+'" />',
+    '<meta property="og:image:alt" content="'+filmTitle+'" />',
+    '<meta property="og:url" content="'+PUBLIC_URL+'fog.html" />',
+    '<meta name="twitter:card" content="summary_large_image" />',
+  ].join('\n    '))
+  .replace(/<noscript>.+?<\/noscript>/,()=>'<noscript><h1>'+filmTitle+'</h1><p>'+summary+'</p>请启用 JavaScript 阅读预告。</noscript>')
+writeFileSync('fog.html',entry)

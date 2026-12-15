@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowUpRight, BookOpen, ChevronDown, ClipboardCheck, Download, FolderOpen, Globe2, Heart, Link2, LockKeyhole, Sparkles } from 'lucide-react'
+import { ArrowUpRight, BookOpen, Clapperboard, ChevronDown, ClipboardCheck, Download, FolderOpen, Globe2, Heart, Link2, LockKeyhole, Sparkles } from 'lucide-react'
 import { SupportFields } from './SupportPanel.tsx'
 import { supportFromFields, type SupportLinks } from './support.ts'
 import { example, parseRepo, PROJECT_URL, readerLink } from './sources.ts'
@@ -27,7 +27,7 @@ const manifest = JSON.stringify({
     { title: '灯塔之夜', pages: ['ch02/001.webp','ch02/002.webp'] },
   ],
 }, null, 2)
-function LinkBuilder({read}: {read: (s: RepoSource) => void}) {
+export function LinkBuilder({read, trailer=false}: {read: (s: RepoSource) => void; trailer?:boolean}) {
   const [address, setAddress] = useState('')
   const [attempt, setAttempt] = useState(false)
   const result = useRef<HTMLInputElement>(null)
@@ -48,7 +48,9 @@ function LinkBuilder({read}: {read: (s: RepoSource) => void}) {
         <button className="secondary" onClick={() => read(source)}><BookOpen size={17}/>试读</button>
         <CopyButton text={link} onFail={() => result.current?.select()}/>
       </div>
-    </> : <button className="link" onClick={() => setAddress(example)}>用《风的来信》试一试</button>}
+  </> : <button className="link" onClick={() => setAddress(trailer ? PROJECT_URL+'/tree/main/public/samples/fog' : example)}>
+      用《{trailer?'雾里多了一站':'风的来信'}》试一试
+    </button>}
   </div>
 }
 
@@ -95,6 +97,7 @@ export function Guide({add, read, check}: {add: () => void; read: (s: RepoSource
         <div className="guide-buttons">
           <a href="./kit/manga-template.zip" className="primary" download><Download size={18}/>下载样例包</a>
           <button className="link" onClick={check}><ClipboardCheck size={17}/>发布前检查</button>
+          <a className="link" href="?view=studio"><Clapperboard size={17}/>制作漫画预告</a>
           <a className="link" href="#support" onClick={()=>{if(supportBox.current) supportBox.current.open=true}}><Heart size={17}/>接收打赏</a>
         </div>
       </div>

@@ -7,6 +7,7 @@ export type ReleaseOptions = {
   cover?: boolean
   chapterTitles?: boolean
   intro?: boolean
+  trailer?: boolean
   transcripts?: boolean
   descriptions?: boolean
   languages?: Record<string,TranslationSelection>
@@ -41,6 +42,7 @@ export function pageIndices(input: string, count:number): number[] {
 export function prepareVolume(book: Book, selected: boolean[], title: string, author: string, options:ReleaseOptions={}):Volume {
   const { comic, localFile } = book
   if (!localFile || book.source.kind !== 'local') throw new Error('仅能导出已选择的本地文件。')
+  if (comic.trailer && !options.trailer) throw new Error('请先核对并确认公开漫画预告资料，保留 AI 与广告声明。')
   const support=readSupport(options.support)
   if (support.problem) throw new Error(support.problem.message)
   const images = new Map<string, File>()
@@ -88,7 +90,9 @@ export function prepareVolume(book: Book, selected: boolean[], title: string, au
   const cover = options.cover ? (fromPages ? names.get(comic.cover) : add(comic.cover,'cover')) : undefined
   const output=parseManifest({
     title,author,chapters,cover,language:comic.language,mode:comic.mode,direction:comic.direction,support:support.links,
-    description:options.intro?comic.description:'',tags:options.intro?comic.tags:[],
+    ...(options.trailer && comic.trailer ? {
+      description:comic.description,tags:comic.tags,trailer:comic.trailer,
+    } : {description:options.intro?comic.description:'',tags:options.intro?comic.tags:[]}),
   })
   const data = serialize(output)
   if (new Blob([data]).size > MAX_MANIFEST) throw new Error('清单过大，请分卷导出。')

@@ -2,14 +2,16 @@ import { isObject, parseManifest, sourceKey, type Book, type Entry, type Marks, 
 import { rawUrl, repoSource } from './sources.ts'
 
 declare const __SAMPLES__: Record<string, unknown>
-export const samples: Book[] = Object.entries(__SAMPLES__).map(([id, data]) => {
+const catalog: Book[] = Object.entries(__SAMPLES__).map(([id, data]) => {
   const source = { kind: 'sample' as const, id }
   return {
     key: sourceKey(source), source, comic: parseManifest(data),
     image: file => './samples/' + id + '/' + file,
   }
 })
-export const sampleByKey = new Map(samples.map(b => [b.key, b]))
+export const samples = catalog.filter(b => !b.comic.trailer)
+export const sampleByKey = new Map(catalog.map(b => [b.key, b]))
+export const trailerDemo = sampleByKey.get('sample/fog')!
 
 export type Preferences = {
   dark: boolean

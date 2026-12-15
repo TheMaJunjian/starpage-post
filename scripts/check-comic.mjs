@@ -37,7 +37,7 @@ export function inspectDirectory(root, options={}) {
   const excluded={count:0}
   const files = new Set(inventory(root,'',excluded))
   const optionsForCheck = {
-    release:options.release,excludedEntries:excluded.count,
+    release:options.release,excludedEntries:excluded.count,requireTrailer:options.requireTrailer,
     strict:options.strict,required:options.required,scope:'local',files,
     inspect:path=>examine(path,join(root,path)),
   }
@@ -79,6 +79,7 @@ node check-comic.mjs <作品目录> [选项]
   --json                  输出 JSON 报告，供 AI 或脚本解析
   --strict                任何提醒也会导致检查不通过
   --release               检查独立发布目录，拒绝清单外的文件及多余字段
+  --require-trailer       要求漫画预告资料，防止误发成普通漫画
   --require-lang en,ja    每页都要有对应语言的文字或图片
   --require-text en       每页都要有对应语言的文字译文
   --require-images en     每页都要有对应语言的译图
@@ -98,6 +99,7 @@ export function run(args) {
       if (arg==='--infer') options.infer=true
       else if (arg==='--strict') options.strict=true
       else if (arg==='--release') options.release=true
+      else if (arg==='--require-trailer') options.requireTrailer=true
       else if (arg==='--json') continue
       else if (['--require-lang','--require-text','--require-images'].includes(arg)) {
         const kind=arg==='--require-lang'?'any':arg==='--require-text'?'text':'images'
@@ -107,7 +109,7 @@ export function run(args) {
       } else if (arg.startsWith('-') || dir!==undefined) throw new Error('参数无法识别。请使用 --help 查看用法。')
       else dir=arg
     }
-    if (options.infer && (json || options.required.length || options.strict || options.release)) {
+    if (options.infer && (json || options.required.length || options.strict || options.release || options.requireTrailer)) {
       throw new Error('--infer 只输出推断的清单，请将它单独运行。')
     }
     const {report,comic}=inspectDirectory(resolve(dir||'.'),options)
@@ -116,6 +118,7 @@ export function run(args) {
     else if (options.infer && report.ok) process.stdout.write(serialize(comic))
     else {
       console.log(`${report.ok?'✓ 通过':'✗ 未通过'}  ${s.title||'comic.json'} · ${s.chapters} 话 · ${s.pages} 页 · ${s.checkedFiles} 个文件`)
+      if (report.trailer) console.log('  漫画预告 · '+report.trailer+' · 需人工复核授权、外链、画面和译文是否剧透。')
       if (report.supportProviders) console.log('  支持作者 · '+report.supportProviders.join('、')+' · 只检查地址格式，请自行核对收款人。')
       for (const l of report.languages) console.log(`  ${l.code}  翻译 ${l.covered}/${s.pages} 页 · 译文 ${l.textPages} · 译图 ${l.imagePages}`)
       for (const issue of report.issues) {

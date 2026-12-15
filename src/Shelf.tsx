@@ -1,20 +1,21 @@
 import { useRef, useState, type TouchEvent } from 'react'
-import { ArrowRight, BookOpen, Bookmark, ChevronLeft, ChevronRight, CirclePlus, Ellipsis,
+import { ArrowRight, BookOpen, Bookmark, ChevronLeft, ChevronRight, CirclePlus, Clapperboard, Ellipsis,
   History, LayoutGrid, LibraryBig, List, Moon, PenLine, Search, Sun, Trash2, X } from 'lucide-react'
-import { chaptersLabel, coverUrl, samples, timeLabel, type Preferences, type ShelfData } from './library.ts'
+import { chaptersLabel, coverUrl, samples, trailerDemo, timeLabel, type Preferences, type ShelfData } from './library.ts'
 import { describe, type Book, type Entry, type Progress, type Source } from './model.ts'
 import { PROJECT_URL } from './sources.ts'
 import { Cover, GitHub, IconButton } from './ui.tsx'
 
-export type View = 'shelf' | 'history' | 'guide' | 'check'
+export type View = 'shelf' | 'history' | 'guide' | 'check' | 'trailer' | 'studio'
 type HeaderProps = {view: View; go: (v: View) => void; dark: boolean; setDark: () => void; add: () => void }
 const sections = [
   {id: 'shelf', label: '书架', Icon: LibraryBig},
+  {id: 'trailer', label: '漫画预告', Icon: Clapperboard},
   {id: 'history', label: '阅读历史', Icon: History},
   {id: 'guide', label: '创作指南', Icon: PenLine},
 ] as const
 export function Header({view, go, dark, setDark, add}: HeaderProps) {
-  const section = view==='check'?'guide':view
+  const section = view==='check'?'guide':view==='studio'?'trailer':view
   return <header className="masthead">
     <div className="shell mast-inner">
       <button className="brand" onClick={() => go('shelf')} aria-label="爱漫邮局 AimanPost 首页">
@@ -119,12 +120,14 @@ export function Shelf(props: ShelfProps) {
   const [savedOnly, setSavedOnly] = useState(false)
   const [query, setQuery] = useState('')
   const search = query.toLocaleLowerCase().trim()
-  const all = [...data.entries, ...samples.map(describe)]
+  const withDemo = data.marks[trailerDemo.key] || data.favorites.includes(trailerDemo.key) ||
+    (search && (trailerDemo.comic.title.includes(search) || '漫画预告'.includes(search)))
+  const all = [...data.entries, ...samples.map(describe), ...(withDemo ? [describe(trailerDemo)] : [])]
   const full = isHistory ? all.filter(e => data.marks[e.key]).sort((a,b) =>
     data.marks[b.key].updated - data.marks[a.key].updated) : all
   const list = full.filter(entry =>
     (!savedOnly || data.favorites.includes(entry.key)) &&
-    (!search || [entry.title, entry.author, ...entry.tags,
+    (!search || [entry.title, entry.author, ...entry.tags, entry.preview ? '漫画预告' : '',
       entry.source.kind === 'github' ? entry.source.repo : ''].join(' ').toLocaleLowerCase().includes(search)))
   return <main className="shell shelf">
     {!isHistory && <Hero data={data} read={read} favorite={favorite}/>}
@@ -164,6 +167,7 @@ export function Shelf(props: ShelfProps) {
               <button className="cover-link" onClick={() => read(entry.source)}
                 aria-label={'阅读「'+entry.title+'」' + (mark ? ' ' + progressText(mark) : '')}>
                 <Cover url={url} title={entry.title} key={url} eager={i < 5}/>
+                {entry.preview && <span className="film-ribbon">{entry.ad?'广告 · ':''}预告</span>}
                 {saved && <span className="ribbon"><Bookmark size={14} fill="currentColor"/></span>}
                 {mark && <span className="progress-tag">{progressText(mark)}</span>}
               </button>
@@ -172,7 +176,7 @@ export function Shelf(props: ShelfProps) {
                   <Heading><button title={entry.title} onClick={() => read(entry.source)}>{entry.title}</button></Heading>
                   <IconButton className="details-link" label={entry.title + ' 详情'} onClick={() => details(entry)}><Ellipsis/></IconButton>
                 </div>
-                <p><span>{origin}</span><span>{chaptersLabel(entry.count)}</span></p>
+                <p><span>{origin}</span><span>{entry.preview?'漫画预告':chaptersLabel(entry.count)}</span></p>
                 {isHistory && mark && <time dateTime={new Date(mark.updated).toISOString()}>{timeLabel(mark.updated)}</time>}
                 {layout === 'list' && mark && <small>{progressText(mark)}</small>}
               </div>

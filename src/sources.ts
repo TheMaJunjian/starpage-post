@@ -90,6 +90,11 @@ export function readerLink(source: Source, pos?: Position, base = PUBLIC_URL, ed
   }
   return url.href.replaceAll('%2F', '/')
 }
+export function introductionLink(source:Source,base=PUBLIC_URL) {
+  // The built-in example has a static HTML entry for social previews on GitHub Pages.
+  if (source.kind==='sample' && source.id==='fog') return new URL('./fog.html',base).href
+  return readerLink(source,undefined,base)
+}
 export function sourcePage(s: RepoSource) {
   return 'https://github.com/' + s.repo +
     (!s.path && s.ref === 'HEAD' ? '' : '/tree/' + encodePath(join(s.ref, s.path)))

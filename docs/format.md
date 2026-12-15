@@ -2,6 +2,10 @@
 
 [创作指南和链接生成器](https://themajunjian.github.io/aimanpost/?view=guide) · [AI 提示词](../public/kit/AI_PROMPT.txt) · [JSON Schema](../public/kit/comic.schema.json) · [真实示例](../public/samples/wind/comic.json) · [发布前检查](https://themajunjian.github.io/aimanpost/?view=check) · [命令行与报告](check.md)
 
+## 电影漫画预告
+
+可选的顶层 `trailer` 会开启影片简介页。此时也要填写公开署名 `author`、不剧透的开场 `description` 和题材 `tags`。详见[预告清单规则](trailer.md#清单格式)、[三页英文对照样片](../public/samples/fog/comic.json)和[制作表单](https://themajunjian.github.io/aimanpost/?view=studio)。普通漫画可省略整个 `trailer`。
+
 ## 单部漫画
 
 将 UTF-8 编码的 `comic.json` 放在作品目录，使用相对路径引用该目录及下级目录的图片。数组顺序即阅读顺序。只有 `title`、`chapters` 和各话的 `pages` 必填。

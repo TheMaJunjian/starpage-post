@@ -1,3 +1,4 @@
+import { parseTrailer, type Trailer } from './trailer.ts'
 import { readSupport, type SupportLinks } from './support.ts'
 
 export const IMG = /\.(?:jpe?g|png|webp|gif|avif)$/i
@@ -14,6 +15,7 @@ export type Comic = {
   title: string
   language?: string
   support?: SupportLinks
+  trailer?: Trailer
   author: string
   description: string
   cover: string
@@ -43,6 +45,8 @@ export type Entry = {
   cover: string
   tags: string[]
   count: number
+  preview?: boolean
+  ad?: boolean
   pages: number
 }
 export type Position = { chapter: number; page: number }
@@ -63,6 +67,7 @@ export function describe(book: Book): Entry {
   return {
     key: book.key, source: book.source, title: c.title, author: c.author,
     cover: c.cover, tags: c.tags, count: c.chapters.length,
+    ...(c.trailer && {preview:true,ad:c.trailer.ad}),
     pages: c.chapters.reduce((n, ch) => n + ch.pages.length, 0),
   }
 }
@@ -157,13 +162,17 @@ export function parseManifest(data: unknown): Comic {
   if (!Array.isArray(tags) || tags.length > 10) throw new Error('tags 最多填写 10 个标签。')
   // A bad optional support block disables every link. It must never block reading.
   const support=readSupport(data.support).links
+  const summary = {
+    author: label(data.author, 'author', 100),
+    description: label(data.description, 'description', 2000),
+    tags: tags.map(t => label(t, '标签', 30)).filter(Boolean),
+  }
   return {
     title,
     ...(support && {support}),
     ...(data.language !== undefined && { language: languageCode(data.language, 'language') }),
-    author: label(data.author, 'author', 100),
-    description: label(data.description, 'description', 2000),
-    tags: tags.map(t => label(t, '标签', 30)).filter(Boolean),
+    ...summary,
+    ...(data.trailer !== undefined && {trailer:parseTrailer(data.trailer,summary)}),
     direction: data.direction ?? 'ltr', mode: data.mode ?? 'paged',
     cover: data.cover === undefined ? chapters[0].pages[0].src : picture(data.cover, '封面'),
     chapters,

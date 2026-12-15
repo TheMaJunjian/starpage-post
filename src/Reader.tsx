@@ -8,10 +8,12 @@ import { adjacent, clamp, serialize, type Book, type Edition, type Position } fr
 import { availableLanguages, displayPage } from './editions.ts'
 import { Caption, TranslationChoices } from './Translations.tsx'
 import { chapterLabel, download, type Preferences } from './library.ts'
-import { readerLink, sourcePage } from './sources.ts'
+import { introductionLink, readerLink, sourcePage } from './sources.ts'
 import { IconButton, Modal, Share, Spinner } from './ui.tsx'
 import { PublishDialog } from './PublishDialog.tsx'
 import { SupportPanel } from './SupportPanel.tsx'
+import { FilmDestination } from './TrailerPage.tsx'
+import { trailerLabel, trailerPitch } from './trailer.ts'
 
 type ReaderProps = {
   book: Book
@@ -133,6 +135,9 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
   const prev = adjacent(book.comic, pos, -1)
   const next = adjacent(book.comic, pos, 1)
   const direct = book.source.kind !== 'local'
+  const trailer=book.comic.trailer
+  const intro=trailer && direct ? introductionLink(book.source,location.href) : undefined
+  const back=trailer?'返回电影简介':'返回书架'
   const close = () => setPanel(undefined)
   function changeEdition(next: Edition) {
     cancelAnimationFrame(scrollFrame.current)
@@ -306,7 +311,8 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
   return <section aria-label="漫画阅读器" className={'reader ' + (immersive ? 'immersive ' : '') + 'paper-' + (prefs.paper || 'ink')}
     style={{'--zoom': zoom / 100, '--progress': percent + '%'} as CSSProperties}>
     <header className="reader-top">
-      <IconButton label="返回书架" onClick={leave}><ArrowLeft/></IconButton>
+      <IconButton label={back} onClick={leave}><ArrowLeft/></IconButton>
+      {trailer && <span className="reader-film" title={trailerLabel(trailer)}>{trailer.ad?'广告 · ':''}预告{trailer.ai!=='none'?' · AI':''}</span>}
       <div className="reader-name">
         <h1 title={book.comic.title}>{book.comic.title}</h1>
         <span aria-hidden="true">/</span>
@@ -325,7 +331,7 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
         <IconButton label={saved ? '取消收藏' : '收藏漫画'} className="reader-save" aria-pressed={saved} onClick={favorite}>
           <Bookmark fill={saved ? 'currentColor' : 'none'}/>
         </IconButton>
-        {direct && <IconButton label="分享漫画" onClick={() => setPanel('share')}><Share2/></IconButton>}
+        {direct && <IconButton label={trailer?'分享漫画预告':'分享漫画'} onClick={() => setPanel('share')}><Share2/></IconButton>}
         <IconButton label="阅读设置" onClick={() => setPanel('settings')}><Settings2/></IconButton>
         <IconButton label={full ? '退出全屏' : '全屏阅读'} className="full-toggle" onClick={toggleFull}>
           {full ? <Minimize/> : <Maximize/>}
@@ -346,7 +352,7 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
           <div className="strip-end">
             {c > 0 && <button onClick={() => jump({chapter: c-1, page:0})}><ChevronLeft size={17}/>上一话</button>}
             <button onClick={() => c + 1 < book.comic.chapters.length ? jump({chapter:c+1,page:0}) : setPanel('finish')}>
-              {c + 1 < book.comic.chapters.length ? '下一话' : '阅读完成'}<ChevronRight size={17}/>
+              {c + 1 < book.comic.chapters.length ? '下一话' : trailer ? '预告结束' : '阅读完成'}<ChevronRight size={17}/>
             </button>
           </div>
         </> : <Sheet key={c+':'+p+':'+current.src} {...sheetProps} page={p} strip={false}/>}
@@ -441,14 +447,20 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
     {panel === 'publish' && <PublishDialog book={book} close={close}/>}
     {panel === 'languages' && <TranslationChoices languages={languages} original={book.comic.language}
       edition={edition} change={changeEdition} close={close}/>}
-    {panel === 'share' && <Share close={close} url={readerLink(book.source, pos, location.href, edition)}
-      first={readerLink(book.source,{chapter:0,page:0},location.href, edition)}/>}
-    {panel === 'finish' && <Modal title="已读至最后一页" close={close} variant="reader-panel">
-      <p>《{book.comic.title}》共 {book.comic.chapters.length} 话。</p>
+    {panel === 'share' && <Share close={close} pitch={trailerPitch(book.comic)}
+      url={intro ?? readerLink(book.source,pos,location.href,edition)}
+      first={intro ?? readerLink(book.source,{chapter:0,page:0},location.href,edition)}/>}
+    {panel === 'finish' && <Modal title={trailer?'漫画预告结束':'已读至最后一页'} close={close} variant="reader-panel">
+      {trailer ? <>
+        <p>《{book.comic.title}》 · {trailerLabel(trailer)}</p>
+        {trailer.kind==='fictional' && <p className="hint">这是一部虚构电影的概念预告，暂无正片。</p>}
+        <FilmDestination trailer={trailer}/>
+        {direct && <button className="link film-send" onClick={()=>setPanel('share')}><Share2 size={16}/>分享漫画预告</button>}
+      </> : <p>《{book.comic.title}》共 {book.comic.chapters.length} 话。</p>}
       <SupportPanel book={book}/>
       <div className="modal-actions">
         <button className="secondary" onClick={() => jump({chapter:0,page:0})}><BookOpen size={17}/>再读一次</button>
-        <button className="primary" onClick={leave}>返回书架<ArrowRight size={17}/></button>
+        <button className="primary" onClick={leave}>{back}<ArrowRight size={17}/></button>
       </div>
     </Modal>}
   </section>

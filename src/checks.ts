@@ -2,6 +2,7 @@ import {
   type Comic, type Page, MAX_CHAPTERS, MAX_MANIFEST, MAX_PAGES,
   isObject, languageCode, message, parseManifest, parsePage,
 } from './model.ts'
+import { TrailerError, trailerLabel } from './trailer.ts'
 import { providers, readSupport } from './support.ts'
 
 export type Scope = 'local' | 'repository' | 'manifest'
@@ -15,7 +16,7 @@ export type Finding = Place & {
   missing?: number
   positions?: {chapter: number; page: number}[]
 }
-export type CheckOptions = { required?: Needed[]; strict?: boolean; release?: boolean }
+export type CheckOptions = { required?: Needed[]; strict?: boolean; release?: boolean; requireTrailer?: boolean }
 type Stats = { code: string; textPages: number; imagePages: number; covered: number; missing: number }
 export type Report = {
   version: 1; scope: Scope; ok: boolean; strict: boolean; release: boolean; required: Needed[]
@@ -25,6 +26,8 @@ export type Report = {
   }
   languages: Stats[]; issues: Finding[]; omitted: number
   supportProviders?: string[]
+  trailer?: string
+  requireTrailer?: boolean
 }
 export type Problem = {code: string; message: string}
 type Input = CheckOptions & {
@@ -96,6 +99,10 @@ function explainInvalid(data: unknown, reason: unknown, add: Add) {
     count++
     add({severity:'error',code:'invalid_manifest',message:description,field,...where})
   }
+  if (reason instanceof TrailerError) {
+    add({severity:'error', code:'invalid_trailer', message:reason.message, field:reason.field})
+    return
+  }
   // Reuse the reader parsers to isolate independent mistakes instead of stopping at the first bad page.
   if (isObject(data)) {
     const stub = { title:'示例', chapters:[{pages:['1.png']}] }
@@ -129,7 +136,7 @@ function explainInvalid(data: unknown, reason: unknown, add: Add) {
 function extraFields(data:unknown) {
   const unexpected=(obj:unknown, fields:string[])=>isObject(obj) && Object.keys(obj).some(key=>!fields.includes(key))
   if (!isObject(data) || !Array.isArray(data.chapters)) return true
-  if (unexpected(data,['version','title','author','description','language','tags','cover','direction','mode','chapters','support'])) return true
+  if (unexpected(data,['version','title','author','description','language','tags','cover','direction','mode','chapters','support','trailer'])) return true
   for (const ch of data.chapters) {
     if (unexpected(ch,['title','pages'])) return true
     for (const page of ch.pages) {
@@ -141,9 +148,9 @@ function extraFields(data:unknown) {
 }
 
 export function inspectComic(input: Input): {report: Report; comic?: Comic} {
-  const {text,scope,files,strict=false,release=false,required=[]} = input
+  const {text,scope,files,strict=false,release=false,required=[],requireTrailer=false} = input
   const report: Report = {
-    version:1,scope,ok:false,strict,release,required,
+    version:1,scope,ok:false,strict,release,required,...(requireTrailer && {requireTrailer}),
     summary:{title:'',chapters:0,pages:0,transcripts:0,images:0,checkedFiles:0,duplicates:0,errors:0,warnings:0},
     languages:[],issues:[],omitted:0,
   }
@@ -183,6 +190,8 @@ export function inspectComic(input: Input): {report: Report; comic?: Comic} {
   let comic: Comic
   try { comic = parseManifest(data) } catch(e) { explainInvalid(data,e,add); return {report} }
   const book = comic
+  if (book.trailer) report.trailer=trailerLabel(book.trailer)
+  else if (requireTrailer) bad({code:'missing_trailer', message:'未找到顶层 trailer。请补全预告字段，当前清单只会打开普通漫画。'},{field:'trailer'})
   s.title = book.title
   s.chapters = book.chapters.length
   const paths = new Set<string>()

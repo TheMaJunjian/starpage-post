@@ -1,4 +1,9 @@
 .modal.publish-dialog { width: min(590px,94vw); }
+.release-film { margin-top:15px; padding:12px 16px; border-radius:12px; background:var(--soft); overflow-wrap:anywhere; }
+.release-film h3 { margin-top:0; }
+.release-film p { margin:3px 0; font-size:13px; }
+.release-film .link { margin-top:8px; font-size:13px; text-align:left; overflow-wrap:anywhere; }
+.release-film label { margin-top:6px; font-weight:600; }
 .release-start { margin: -8px 0 18px; outline: none; }
 .release-start p { display: flex; align-items: center; gap: 7px; font-size: 13px; }
 .release-start svg { flex: none; color: var(--accent); }

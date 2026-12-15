@@ -10,12 +10,13 @@ const book = parseManifest(wind)
 const stable = { chapter: 0, page: 0 }
 test('all demo manifests, covers and page signatures', () => {
   const samples = readdirSync('public/samples')
-  assert.equal(samples.length, 5)
+  assert.deepEqual(samples.sort(), ['fog','mountain','neon','orbit','tanuki','wind'])
   for (const id of samples) {
     const { comic, count, duplicates } = checkComic('public/samples/' + id)
     assert.equal(duplicates, 0)
     assert.ok(count > 1)
-    for (const art of ['banner','banner-1440','thumb']) {
+    assert.equal(!!comic.trailer,id==='fog')
+    for (const art of comic.trailer?['poster']:['banner','banner-1440','thumb']) {
       assert.equal(readFileSync('public/samples/' + id + '/' + art + '.webp').subarray(8,12).toString(), 'WEBP')
     }
     assert.deepEqual(parseManifest(JSON.parse(serialize(comic))), comic)

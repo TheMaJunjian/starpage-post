@@ -126,6 +126,9 @@
     },
     "language": {
       "$ref": "#/$defs/language"
+    },
+    "trailer": {
+      "$ref": "#/$defs/trailer"
     }
   },
   "$defs": {
@@ -177,6 +180,112 @@
           }
         }
       ]
+    },
+    "trailer": {
+      "type": "object",
+      "description": "在漫画之前展示影片简介、题材、氛围与作者声明。",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "ai",
+        "ad",
+        "hook",
+        "tone",
+        "audience"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "fictional",
+            "original",
+            "authorized",
+            "independent"
+          ]
+        },
+        "ai": {
+          "enum": [
+            "generated",
+            "assisted",
+            "none"
+          ]
+        },
+        "ad": {
+          "type": "boolean"
+        },
+        "hook": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^(?!.*[\\u0000-\\u001f\\u007f\\u202a-\\u202e\\u2066-\\u2069])(?=.*\\S).+$"
+        },
+        "tone": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "pattern": "^(?!.*[\\u0000-\\u001f\\u007f\\u202a-\\u202e\\u2066-\\u2069])(?=.*\\S).+$"
+        },
+        "audience": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "pattern": "^(?!.*[\\u0000-\\u001f\\u007f\\u202a-\\u202e\\u2066-\\u2069])(?=.*\\S).+$"
+        },
+        "contentNote": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "pattern": "^(?!.*[\\u0000-\\u001f\\u007f\\u202a-\\u202e\\u2066-\\u2069])(?=.*\\S).+$"
+        },
+        "runtimeMinutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "link": {
+          "type": "string",
+          "pattern": "^https://(movie\\.douban\\.com/subject/[1-9][0-9]{0,11}/?|www\\.imdb\\.com/title/tt[0-9]{7,12}/?|www\\.bilibili\\.com/video/BV[A-Za-z0-9]{10}/?|www\\.youtube\\.com/watch\\?v=[A-Za-z0-9_-]{11})$"
+        }
+      },
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "fictional"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "required": [
+            "link"
+          ]
+        }
+      }
+    }
+  },
+  "if": {
+    "required": [
+      "trailer"
+    ]
+  },
+  "then": {
+    "required": [
+      "author",
+      "description",
+      "tags"
+    ],
+    "properties": {
+      "author": {
+        "pattern": "\\S"
+      },
+      "description": {
+        "pattern": "\\S"
+      },
+      "tags": {
+        "contains": {
+          "type": "string",
+          "pattern": "\\S"
+        }
+      }
     }
   }
 }

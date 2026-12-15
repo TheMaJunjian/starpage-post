@@ -2,6 +2,10 @@
 
 [打开网页检查工具](https://themajunjian.github.io/aimanpost/?view=check) · [下载独立脚本](https://themajunjian.github.io/aimanpost/kit/check-comic.mjs) · [SHA-256](https://themajunjian.github.io/aimanpost/kit/check-comic.mjs.sha256) · [完整发布提示词](../public/kit/AI_PROMPT.txt) · [清单格式](format.md)
 
+## 漫画预告
+
+有 `trailer` 的清单会检查影片类型、署名、开场简介、AI 与广告声明、氛围、适合的口味和可选影片链接。报告会标出发布者声明。`invalid_trailer` 会指出出错字段。若缺少整个 `trailer`，阅读器将按普通漫画处理。选中「要求漫画预告资料」或使用 `--require-trailer`，此时缺失预告会产生 `missing_trailer` 错误。请对照[预告格式](trailer.md)，再试读分享链接，确认简介、所有画面、文件名和译文没有泄露关键剧情。程序无法验证授权或自动判定剧透。
+
 ## 作者在网页里检查
 
 从「创作指南」进入「发布前检查」，按要检查的内容选择入口。

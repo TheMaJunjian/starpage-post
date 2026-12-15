@@ -1,7 +1,9 @@
 node_modules/
 dist/
+/fog.html
 .local/
 public/kit/manga-template.zip
+public/kit/trailer-template.zip
 public/kit/check-comic.mjs
 public/kit/check-comic.mjs.sha256
 test-results/

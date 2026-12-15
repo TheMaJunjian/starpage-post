@@ -5,5 +5,9 @@ import './panels.css'
 import './reader.css'
 import './responsive.css'
 import './translations.css'
+import './trailer.css'
 
+if (location.pathname.endsWith('/fog.html')) {
+  history.replaceState(null,'',new URL('./?sample=fog',location.href))
+}
 createRoot(document.getElementById('root')!).render(<App/>)

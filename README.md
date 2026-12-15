@@ -10,6 +10,14 @@
 
 [![风的来信 · 爱漫邮局原创示例，点击试读](public/samples/wind/banner.webp)](https://themajunjian.github.io/aimanpost/?sample=wind)
 
+## 我想用几页漫画介绍电影
+
+[看《雾里多了一站》](https://themajunjian.github.io/aimanpost/fog.html) · [制作漫画预告](https://themajunjian.github.io/aimanpost/?view=studio) · [下载预告样例包](https://themajunjian.github.io/aimanpost/kit/trailer-template.zip) · [预告发布指南](docs/trailer.md) · [给 Codex 等 AI 的入口](https://themajunjian.github.io/aimanpost/llms.txt)
+
+爱漫邮局的虚构电影样片用三页漫画讲一张旧船票的故事。读者先看开场、题材、观影氛围和内容提醒，再翻开漫画。分享按钮始终指向预告简介，避免把末页悬念发给别人。
+
+把允许公开的电影梗概和[预告提示词](public/kit/TRAILER_PROMPT.txt)交给你的 AI，制作分镜、封面、漫画页和逐页翻译。沿用漫画清单，加入 [`trailer` 字段](docs/trailer.md#清单格式)，仅发布审过的成稿。授权、广告披露和剧透边界需要发布者确认。
+
 ## 我想读漫画
 
 1. 打开[爱漫邮局](https://themajunjian.github.io/aimanpost/)，选择「打开仓库」。
@@ -143,4 +151,4 @@ node scripts/check-comic.mjs /path/to/my-comic --infer
 
 ## 示例与素材
 
-五部示例为此阅读器创作，由 OpenAI 内置图片生成工具辅助绘制。[记录的画面提示词](docs/art-prompts.json)包含各页脚本与参考图路径。标题字体为 Ma Shan Zheng 的精简字集，采用 [SIL Open Font License 1.1](public/fonts/OFL.txt)。界面图标使用 [Lucide](https://lucide.dev/)。
+五部漫画和一部虚构电影的[漫画预告](docs/trailer-art-prompts.json)为此阅读器创作，由 OpenAI 内置图片生成工具辅助绘制。[记录的画面提示词](docs/art-prompts.json)包含各页脚本与参考图路径。标题字体为 Ma Shan Zheng 的精简字集，采用 [SIL Open Font License 1.1](public/fonts/OFL.txt)。界面图标使用 [Lucide](https://lucide.dev/)。
