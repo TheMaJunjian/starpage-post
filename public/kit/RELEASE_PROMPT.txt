@@ -28,6 +28,7 @@ node tools/release-review.mjs --published "https://themajunjian.github.io/starpa
 node tools/release-review.mjs release --previous previous.json --published "https://themajunjian.github.io/starpage-post/?repo=OWNER/BOOK&ref=main" --listed --lite
 node tools/release-review.mjs release --published "https://themajunjian.github.io/starpage-post/?repo=OWNER/BOOK&ref=main&format=novel" --all
 
+- 若漫画链接含 pace=art，请保留完整地址。phase=before 表示首句前，phase=after 表示末句后，普通台词位置省略 phase。用 published.target 核对原句与停留位置是否相符。不要删掉参数来消除报错，也不要把它们写入作品清单。受托试读时再用浏览器确认点按顺序和气泡显隐。
 - 抽查封面、首尾正文。若链接指定页码、画格、台词、章节、段落或语言，还会核对目标和相关文件，见 published.target。小说章节按稳定编号定位，位置改变时看 relocatedFrom。指定完整本地发布目录时还会比较清单和所查文件的实际字节摘要。加 --previous 会一并查变动文件。超过 48 个变动素材或 64 MiB 变动量时检查 deferredChanges，未核验项如实报告。--all 会实际下载全部引用素材，仅在全量核验获准且流量足够时使用。默认不读取公告，不创建或推送任何内容。
 - --catalog 对照同一仓库、分支、路径和形式在书城的记录。matched 表示所比字段一致，changed 时按 differences 逐项报告，unlisted 表示此地址未收录，unverified 表示未能核验。独立阅读无需上架。明确要求已收录时用 --listed。其他分支见 otherRefs，不能把相似地址当作已收录。书城编辑推荐、站内封面缓存与版本文案仍需单独核对。不要自行改书城或发 Issue。
 - 有省流版时用 --lite。自定义分支加 --catalog 或 --listed 以沿用已登记位置。核对 lite.index、文件总数、原图摘要可用性、stale 和抽查结果。没有 originals 时只能比较原文件大小，不能确认同名同大小的换图。没有省流版的普通作品不必开启。

@@ -230,48 +230,129 @@ export function sceneRegions(page:Page,pos:Position) {
 export function stepsFor(page:Page,focus:Focus) {
   return focus==='linked'?linkedSteps(page):focus==='dialogue'?page.dialogue?.lines:focus==='panels'?page.panels:undefined
 }
-export function focusPosition(page:Page,pos?:Partial<Position>):Pick<Position,'focus'|'cue'|'line'> {
-  if (!pos || (!page.panels&&!page.dialogue)) return {}
+// Positions stay anchored to the author's real line id. Art pauses belong to
+// the reader only, so they never change dialogue numbering or translation keys.
+type Stop = {cue:string; phase?:Position['phase']}
+function artStops(page:Page,focus:Focus):Stop[]|undefined {
+  if (!page.dialogue || (focus!=='dialogue'&&focus!=='linked')) return
+  const linked=linkedSteps(page)
+  // With partial or out-of-order associations, keep the whole page together.
+  const items=focus==='linked'?linked:page.dialogue.lines.map(line=>({
+    id:line.id,line,panelId:linked?line.panelId:undefined,
+  }))
+  if (!items) return
+  const stops:Stop[]=[]
+  items.forEach(({id:cue,line,panelId},i)=>{
+    if (line && (!i||items[i-1].panelId!==panelId)) stops.push({cue,phase:'before'})
+    stops.push({cue})
+    if (line && (i===items.length-1||items[i+1].panelId!==panelId)) stops.push({cue,phase:'after'})
+  })
+  return stops
+}
+
+export function artPoint(page:Page,pos:Position) {
+  if (pos.pace!=='art') return
+  const stops=artStops(page,focusOf(page,pos))
+  if (!stops) return
+  const i=Math.max(0,stops.findIndex(s=>s.cue===pos.cue&&s.phase===pos.phase))
+  return {previous:stops[i-1],next:stops[i+1]}
+}
+
+type Location = Omit<Position,'chapter'|'page'>
+export function focusPosition(page:Page,pos?:Partial<Position>):Location {
+  const location:Location=pos?.pace==='art'?{pace:'art'}:{}
+  if (!pos || (!page.panels&&!page.dialogue)) return location
   const focus=focusOf(page,pos)
   const cue=(focus==='page'?page.panels:stepsFor(page,focus))?.find(x=>x.id===pos.cue)?.id
   const line=(focus==='page'||(focus==='panels'&&cue))?
     page.dialogue?.lines.find(l=>l.id===pos.line&&(!cue||l.panelId===cue))?.id:undefined
-  return {...((focus!=='page'||pos.focus==='page')&&{focus}),...(cue&&{cue}),...(line&&{line})}
+  if (focus!=='page'||pos.focus==='page') location.focus=focus
+  if (cue) location.cue=cue
+  if (line) location.line=line
+  if (location.pace) {
+    const speaking=focus==='linked'||focus==='dialogue'
+    const stops=artStops(page,speaking?focus:'dialogue')
+    if (speaking&&!cue&&stops) return {...location,...stops[0]}
+    const anchor=speaking?cue:line
+    if (pos.phase&&stops?.some(s=>s.cue===anchor&&s.phase===pos.phase)) location.phase=pos.phase
+  }
+  return location
 }
-// cue is a step in the current mode. A plain crop can also remember the exact
-// line the reader left, so a round trip through the sheet is lossless.
+
+export function setArtPace(page:Page,pos:Position,enabled:boolean):Position {
+  if (enabled===(pos.pace==='art')) return pos
+  // A reader already partway through a conversation keeps their current line.
+  const location=focusPosition(page,{...pos,pace:enabled?'art':undefined,phase:enabled?'before':undefined})
+  return {chapter:pos.chapter,page:pos.page,...location}
+}
+
+// A plain crop can remember the exact line and whether its bubble was visible.
 export function switchFocus(page:Page,pos:Position,to:Focus):Position {
   const from=focusOf(page,pos)
   if (from===to) return pos
-  const base={chapter:pos.chapter,page:pos.page,focus:to}
+  const base={chapter:pos.chapter,page:pos.page,focus:to,...(pos.pace&&{pace:pos.pace})}
   const lines=page.dialogue?.lines
   const viaLine=from==='dialogue'||from==='linked'
   const line=lines?.find(l=>l.id===(viaLine?pos.cue:pos.line))
   const panel=viaLine?(line?.panelId??(from==='linked'?linkedSteps(page)?.find(s=>s.id===pos.cue)?.panelId:undefined)):pos.cue
   if (to==='page'||to==='panels') {
     const cue=panel??(to==='panels'?page.panels?.[0].id:undefined)
-    return {...base,...(cue&&{cue}),...(line&&(to==='page'||line.panelId===cue)&&{line:line.id})}
+    const remember=line&&(to==='page'||line.panelId===cue)
+    return {...base,...(cue&&{cue}),...(remember&&{line:line.id}),...(remember&&pos.phase&&{phase:pos.phase})}
   }
   const cue=to==='linked'?(line?.id??linkedSteps(page)?.find(s=>s.panelId===panel)?.id??linkedSteps(page)?.[0]?.id):
     line?.id??(panel?lines?.find(l=>l.panelId===panel)?.id:undefined)
+  if (pos.pace) return {...base,...focusPosition(page,{...base,cue,phase:line?pos.phase:'before'})}
   return {...base,...(cue&&{cue})}
 }
+
+export function guidedEdge(page:Page,pos:Position,end:boolean):Position {
+  const focus=focusOf(page,pos)
+  const base={chapter:pos.chapter,page:pos.page,focus,...(pos.pace&&{pace:pos.pace})}
+  const stops=pos.pace&&artStops(page,focus)
+  if (stops) return {...base,...(end?stops.at(-1):stops[0])}
+  const cue=end?stepsFor(page,focus)?.at(-1)?.id:undefined
+  return {...base,...(cue&&{cue})}
+}
+
+// Opening a new page should not inherit a cue from the old one. A page with
+// unlinked dialogue can still be read in order, without guessing panel ids.
+export function artEntry(page:Page,pos:Position,end=false):Position {
+  const intent=pos.focus==='linked'&&page.dialogue&&!linkedSteps(page)?'dialogue':pos.focus
+  const focus=focusOf(page,{focus:intent})
+  const dest:Position={chapter:pos.chapter,page:pos.page,pace:'art'}
+  if (focus==='page') return intent==='page'?{...dest,focus}:dest
+  if (focus==='panels'&&page.panels) return {...dest,focus,cue:page.panels[end?page.panels.length-1:0].id}
+  return guidedEdge(page,{...dest,focus},end)
+}
+
 export function guidedTurn(page:Page,pos:Position,delta:1|-1,target?:{pos:Position;page:Page}):Position|undefined {
   const focus=focusOf(page,pos)
-  const items=stepsFor(page,focus)
-  if (items) {
-    const next=items.findIndex(item=>item.id===pos.cue)+1+delta
-    if (next>=0 && next<=items.length) return {chapter:pos.chapter,page:pos.page,focus,...(next>0&&{cue:items[next-1].id})}
+  const pace=pos.pace?{pace:pos.pace}:{}
+  const point=artPoint(page,pos)
+  if (point) {
+    const stop=delta===1?point.next:point.previous
+    if (stop) return {chapter:pos.chapter,page:pos.page,focus,...pace,...stop}
+  } else {
+    const items=stepsFor(page,focus)
+    if (items) {
+      const next=items.findIndex(item=>item.id===pos.cue)+1+delta
+      if (next>=0 && next<=items.length) return {chapter:pos.chapter,page:pos.page,focus,...pace,...(next>0&&{cue:items[next-1].id})}
+    }
   }
   if (!target) return
   const intent=pos.focus==='page'?'page':focus==='panels'||focus==='linked'?focus:undefined
+  if (pos.pace) return artEntry(target.page,{...target.pos,focus:target.pos.focus??intent},delta===-1)
   const chosen=focusOf(target.page,{focus:intent})
   const steps=stepsFor(target.page,chosen)
-  if (!steps) return {...target.pos,...(intent==='page'&&{focus:intent})}
+  const dest=target.pos
+  if (!steps) return {...dest,...(intent==='page'&&{focus:intent})}
   const cue=delta===-1 ? steps.at(-1)?.id : chosen==='panels'||chosen==='linked'?steps[0].id:undefined
-  return {...target.pos,focus:chosen,...(cue&&{cue})}
+  return {...dest,focus:chosen,...(cue&&{cue})}
 }
 export function atEnd(page:Page,pos:Position) {
+  const point=artPoint(page,pos)
+  if (point) return !point.next
   const steps=stepsFor(page,focusOf(page,pos))
   return !steps || steps.at(-1)?.id===pos.cue
 }
@@ -281,10 +362,16 @@ function lineNumber(d:Dialogue,id:string) {
 export function visibleAt(d:Dialogue,l:Layer,step:number) {
   return (!l.from || step>=lineNumber(d,l.from)) && (!l.to || step<=lineNumber(d,l.to))
 }
-export function sceneAt(page:Page,step:number,mode:PictureMode) {
+export function sceneAt(page:Page,step:number,mode:PictureMode,phase?:Position['phase']) {
   const d=page.dialogue
+  // Open on the clean base. A later panel may change the whole picture on
+  // its first line. Dialogue-triggered overlays wait for that line to appear.
+  // Between two lines neither the outgoing line's final layer nor the
+  // incoming line's first layer should leak into the next opening.
+  const layerStep=phase==='before'?step-.5:step
+  if (phase==='before'&&step===1) step=0
   let src=d?.cleanSrc??page.src
-  const layers=mode==='layers'&&d?.layers ? d.layers.filter(l=>visibleAt(d,l,step)) : []
+  const layers=mode==='layers'&&d?.layers ? d.layers.filter(l=>visibleAt(d,l,layerStep)) : []
   if (mode==='layers' && d?.background) src=d.background
   else if (mode!=='still' && d) {
     // Seeking backwards must not depend on which pictures happened to load.

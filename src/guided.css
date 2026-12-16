@@ -161,5 +161,6 @@
   .picture-choices button { min-height:32px; }
   .guided-bar nav button { min-height:42px; }
   .guided-bar nav { gap:3px; }
+  .guided-bar nav .art-state { padding-inline:clamp(5px, 1.6vw, 16px); }
   .guided-bar .guided-pages { font-size:12px; }
 }

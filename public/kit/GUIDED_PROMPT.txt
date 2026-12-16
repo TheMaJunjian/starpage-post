@@ -15,6 +15,13 @@
 
 《明早的船》第一话的 src 是三格带字原页，panels 是同一张图的三个框。旁读从 dialogue.cleanSrc 开始。第三句 changed 换画，第四句沿用，回到第二句恢复开场图。第五句 together 在整图模式再次换画，在分层模式出现 tickets，气泡随 pair 移动。第一话的 boat、why 对应 dusk，changed、when 对应 hesitate，together 对应 invite。试读 https://themajunjian.github.io/starpage-post/?sample=ferry&ch=1&page=1&focus=linked&cue=why 。有浏览器且受托试读时，从顶部点「逐格」应落在第一格。切到「整页」后直接点「逐句跟读」，应回到第二句。「旁读」也可从同一行进入。手机上收起工具栏后点画面中央恢复。只核对本页实际提供的方式。第二话用一张无字图读四句。切到英语按同一 id 定位。无需复制样例的署名、剧情、文件名或许可。
 
+对照排版时，第一话有两个教学入口。
+- 一页多格 https://themajunjian.github.io/starpage-post/?sample=ferry&ch=1&page=1&focus=linked&pace=art ，使用 release/comic.json 第一话的三格和五句对白。
+- 一格一页 https://themajunjian.github.io/starpage-post/?sample=ferry-pages&ch=1&page=1&focus=dialogue&pace=art ，使用 practice/one-per-page/comic.json。在线清单 https://themajunjian.github.io/starpage-post/samples/ferry-pages/comic.json 。仅含同一话，三个 pages 各自用无字 src 和原句，不设 panels。
+
+保留作者原有分页。读者可在「设置 → 阅读节奏」选择「先看原画」。完整关联时按格停留，未完整关联时旁读按页停留。只有一条对白也适用。不要为开场和收尾制作副本、插入空对白、改译文或在清单里加入 pace、phase。合成图中的字不能单独隐藏。
+受托试读时，第一格应先展示码头原画，点一下出现 boat，再点显示 why，再点收起气泡并保留末帧，再点进入 changed 对应的无气泡画面。两个版本各有五句和六次原画停留。倒读并核对中英文。未用浏览器时请明确说明。
+
 三、按作者已确认的资料生成
 使用 UTF-8 的 comic.json v1。图片全部写成清单目录内的相对路径。下面是两个独立的页面对象示意，仅供理解结构。合入 chapters[].pages[] 时使用实际文件、原作台词和稳定 id。
 {"src":"chapter/001.webp","panels":[{"id":"p1","rect":[0,0,1,0.5]},{"id":"p2","rect":[0,0.5,1,0.5]}]}
@@ -35,6 +42,9 @@ node tools/mark-comic.mjs release --chapter 1
 node tools/mark-comic.mjs release --changes practice/annotations.json
 
 对照 practice/expected.json。第一条应通过，2 话、2 页、9 张图片、3 格、9 句、2 次换画、2 个图层。最后一条只预览第一话第一页 why 的气泡位置调整，written 为 false。明确说明是否实际运行、有无差异。没有执行环境时只能说明读到的结构，不得声称演练通过。练习后停止。
+
+只有受托对照排版时，在同一教学包目录另运行下面的只读命令。预期 1 话、3 页、3 张图、5 句、0 个画格框，错误和警告均为 0。不要把两个样例文件夹合并。
+node tools/check-comic.mjs practice/one-per-page --release --strict --require-text en --json
 
 五、作者要求标注自己的作品时
 用自己的工作副本替换下列 book。先读已有 comic.json。没有清单时按 AI_PROMPT.txt 从作者确认的成稿建立。不要把示例的 manifestSha256 或编号搬到另一部作品。已提供 annotations.json 时直接从验证开始。提供单页 page.json 时按对应位置逐项合并，不覆盖整页。

@@ -1,8 +1,10 @@
 import { build } from 'vite'
 import { createHash } from 'node:crypto'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { zipSync } from 'fflate'
 import { imagePaths, parseManifest, serialize } from '../src/model.ts'
+import { transcript } from '../src/guided.ts'
+import { assetName, identity } from '../src/lite.ts'
 import { novelFiles, parseNovel } from '../src/novel.ts'
 import { PUBLIC_URL } from '../src/sources.ts'
 import { original, applyChanges, changeSet, assess, fingerprint } from '../src/annotations.ts'
@@ -67,7 +69,12 @@ const checkArgs=(...flags)=>['tools/check-comic.mjs','release','--release','--st
 const rehearsals={
   comic:{args:[['tools/check-comic.mjs','.','--require-lang','en,ja','--require-scene','en,ja','--strict','--json']],checkedFiles:13},
   guided:{args:[checkArgs(),['tools/mark-comic.mjs','release','--chapter','1'],
-    ['tools/mark-comic.mjs','release','--changes','practice/annotations.json']],checkedFiles:9,compare:'practice/expected.json'},
+    ['tools/mark-comic.mjs','release','--changes','practice/annotations.json']],checkedFiles:9,compare:'practice/expected.json',
+    layouts:{
+      sheet:{directory:'release',chapter:1,reader:PUBLIC_URL+'?sample=ferry&ch=1&page=1&focus=linked&pace=art'},
+      pages:{directory:'practice/one-per-page',chapter:1,reader:PUBLIC_URL+'?sample=ferry-pages&ch=1&page=1&focus=dialogue&pace=art',
+        manifest:PUBLIC_URL+'samples/ferry-pages/comic.json'},
+    }},
   novel:{args:[['tools/check-novel.mjs','release','--release','--strict','--require-text','en','--json']],checkedFiles:7},
   preview:{args:[checkArgs('--require-trailer','--require-scene','en')],checkedFiles:4},
 }
@@ -136,6 +143,33 @@ const prepGuide=readFileSync('docs/art-prep.md','utf8')
 const ferryRoot='public/samples/ferry/'
 const example=await original(readFileSync(ferryRoot+'comic.json','utf8'))
 const ferry=example.comic
+// The alternate layout is only an exercise with the editor's three existing
+// pictures. Each folder opens as an independent v1 release, without aliases.
+const chapter=ferry.chapters[0]
+const sheet=chapter.pages[0]
+const separate=sheet.panels.map(({id},i)=>{
+  const group=sheet.dialogue.lines.filter(line=>line.panelId===id)
+  const src=i===0?sheet.dialogue.cleanSrc:group[0].src
+  const lines=group.map(({panelId,src,follow,...line})=>line)
+  const en=Object.fromEntries(lines.map(l=>[l.id,sheet.translations.en.lines[l.id]]))
+  return {src,text:transcript({lines}),dialogue:{lines},translations:{en:{lines:en}}}
+})
+const practice=parseManifest({...ferry,title:ferry.title+' · 一格一页',chapters:[{title:chapter.title,pages:separate}]})
+const practiceFiles={'comic.json':Buffer.from(serialize(practice))}
+const practiceRoot='public/samples/ferry-pages/'
+mkdirSync(practiceRoot,{recursive:true})
+for (const src of imagePaths(practice)) practiceFiles[src]=readFileSync(ferryRoot+src)
+for (const [path,data] of Object.entries(practiceFiles)) writeFileSync(practiceRoot+path,data)
+
+// Reuse the verified lightweight pictures as well, without running a second encode.
+const originalLite=JSON.parse(readFileSync('public/lite/ferry/lite.json','utf8'))
+const liteRoot='public/lite/ferry-pages/'
+mkdirSync(liteRoot+'images',{recursive:true})
+const order=imagePaths(practice).map(path=>imagePaths(ferry).indexOf(path))
+const practiceIndex={version:1,source:checksum(identity(practice)),originals:order.map(i=>originalLite.originals[i]),images:order.map(i=>originalLite.images[i])}
+for (const [id] of practiceIndex.images) copyFileSync('public/lite/ferry/'+assetName(id),liteRoot+assetName(id))
+writeFileSync(liteRoot+'lite.json',JSON.stringify(practiceIndex)+'\n')
+
 const demoChange=await fingerprint(changeSet(example,[{chapter:1,page:1,src:'dusk.webp',positions:[{id:'why',at:[.325,.135]}]}]),
   ferry,async name=>checksum(readFileSync(ferryRoot+name)))
 const trial=applyChanges(example,demoChange)
@@ -150,6 +184,7 @@ writeFileSync('public/kit/dialogue-template.zip',zipSync({
   ...introduction,
   'practice/annotations.json':json(demoChange),
   'practice/expected.json':json(results),
+  ...Object.fromEntries(Object.entries(practiceFiles).map(([path,data])=>['practice/one-per-page/'+path,data])),
   'README.md':Buffer.from(ferryGuide),
   'creation/art-prep.md':Buffer.from(prepGuide),
   'creation/ferry-art-prompts.json':readFileSync('docs/ferry-art-prompts.json'),

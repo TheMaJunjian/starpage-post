@@ -230,7 +230,13 @@ test('a limited external review reports exact coverage, stale lite hashes, catal
   assert.ok(link.published.sample.includes('hesitate.webp'))
   assert.equal(link.published.target.ok,true)
   assert.ok(seen.every(path=>!path.includes('privateField')))
-  for (const suffix of ['&ch=2&page=5','&focus=linked&cue=stale','&focus=panels&cue=invite&line=why','&lang=de','&lang=en&images=1']) {
+  const pause=readerLink(source,{chapter:0,page:0,focus:'linked',pace:'art',cue:'changed',phase:'before'})
+  const still=await reviewRelease(['--published',pause])
+  assert.equal(still.published.reader,pause)
+  assert.equal(still.published.target.ok,true)
+  assert.ok(still.published.sample.includes('hesitate.webp'))
+  for (const suffix of ['&ch=2&page=5','&focus=linked&cue=stale','&focus=panels&cue=invite&line=why','&lang=de','&lang=en&images=1',
+    '&pace=wrong','&phase=before&cue=boat','&pace=art&focus=linked&cue=why&phase=before','&pace=art&cue=boat&phase=after']) {
     const mismatch=await reviewRelease(['--published',readerLink(source)+suffix])
     assert.equal(mismatch.ok,false)
     assert.equal(mismatch.published.target.ok,false)

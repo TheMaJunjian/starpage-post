@@ -3,6 +3,8 @@ dist/
 /fog.html
 public/catalog.json
 public/ai.json
+public/samples/ferry-pages/
+public/lite/ferry-pages/
 public/kit/mark-comic.mjs
 public/kit/mark-comic.mjs.sha256
 public/kit/release-review.mjs

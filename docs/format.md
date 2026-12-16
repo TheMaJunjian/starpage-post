@@ -61,7 +61,7 @@
 
 ## 逐格、旁读与换画
 
-普通页面保持原样。页面可加 `panels` 数组，标出整页上的阅读顺序和矩形范围。可选的 `dialogue` 提供按句出现的旁白、气泡和关键画面，支持 `translations.en.lines` 等逐句译文。每句的可选 `panelId` 指向同页画格，按原阅读顺序完整关联时可逐句跟读。整页无字图和换画图均与原页画格对齐时，可用 `dialogue.sheet: true` 按格裁切。分层和手动视差可单独提供。详见[完整格式和示例](dialogue.md)或[试读《明早的船》](https://themajunjian.github.io/starpage-post/?sample=ferry&ch=1&page=1)。
+普通页面保持原样。页面可加 `panels` 数组，标出整页上的阅读顺序和矩形范围。可选的 `dialogue` 提供按句出现的旁白、气泡和关键画面，支持 `translations.en.lines` 等逐句译文。每句的可选 `panelId` 指向同页画格，按原阅读顺序完整关联时可逐句跟读。整页无字图和换画图均与原页画格对齐时，可用 `dialogue.sheet: true` 按格裁切。分层和手动视差可单独提供。一格一页时每页分别提供原图和对白即可，保留已有分页。读者可在「阅读节奏」选择先看原画，首句前和末句后的停留由阅读器处理，不增加清单字段、图片或台词。详见[完整格式和示例](dialogue.md)或[试读《明早的船》](https://themajunjian.github.io/starpage-post/?sample=ferry&ch=1&page=1)。
 
 ## 漫画明信片
 

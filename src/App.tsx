@@ -251,9 +251,10 @@ export function App() {
       try {
         const source = sourceFromQuery(q)
         if (source) {
-          const target = q.has('ch') || q.has('page') || q.has('focus') || q.has('cue') ?
+          const target = q.has('ch') || q.has('page') || q.has('focus') || q.has('cue') || q.has('pace') ?
             {chapter: Number(q.get('ch') || '1') - 1, page: Number(q.get('page') || '1') - 1,
-              focus:(q.get('focus') || undefined) as Focus|undefined, cue:q.get('cue') || undefined, line:q.get('line') || undefined} : undefined
+              focus:(q.get('focus') || undefined) as Focus|undefined, cue:q.get('cue') || undefined, line:q.get('line') || undefined,
+              pace:q.get('pace')==='art'?'art' as const:undefined, phase:(q.get('phase')||undefined) as Position['phase']} : undefined
           void open(source, {target, fromUrl: true})
         } else {
           if (document.fullscreenElement) void document.exitFullscreen().catch(() => {})

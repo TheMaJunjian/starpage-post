@@ -3,7 +3,7 @@ import {
   ArrowLeftRight, Bookmark, ChevronLeft, ChevronRight, Eye, EyeOff, ImageOff, Layers,
   List, RotateCcw,
 } from 'lucide-react'
-import { entire, focusOf, linkedSteps, sceneAt, stepsFor, type Focus, type Line, type PictureMode, type Point, type Rect } from './guided.ts'
+import { artPoint, entire, focusOf, linkedSteps, sceneAt, stepsFor, type Focus, type Line, type PictureMode, type Point, type Rect } from './guided.ts'
 import type { Book, Edition, Page, Position } from './model.ts'
 import type { LiteImages } from './lite.ts'
 import { SceneZones, type ShowScene } from './SceneText.tsx'
@@ -123,10 +123,10 @@ function Artwork({book,page,pos,edition,images,lite,original,qualityError,retry,
   const translated=line&&translation?.lines?.[line.id]
   const url=(name:string)=>lite?images?.get(name)?.url:book.image(name)
   const unavailable=(name:string)=>failed.has(name)||(lite&&!!images&&!images.has(name))
-  let scene=dialogue?sceneAt(page,speech,mode):{src:page.src,layers:[]}
+  let scene=dialogue?sceneAt(page,speech,mode,pos.phase):{src:page.src,layers:[]}
   let warning=''
   if (mode==='layers' && (unavailable(scene.src)||scene.layers.some(l=>unavailable(l.src)))) {
-    scene=sceneAt(page,speech,'story')
+    scene=sceneAt(page,speech,'story',pos.phase)
     warning='图层未能加载，已切回整图。'
   }
   if (unavailable(scene.src)) {
@@ -229,7 +229,11 @@ export function GuidedStage(props:StageProps) {
   const [mode,setMode]=useState<PictureMode>('story')
   const [pan,setPan]=useState(0)
   const [hide,setHide]=useState<string>()
-  const hidden=!!pos.cue&&pos.cue===hide
+  const point=artPoint(page,pos)
+  const phase=point&&pos.phase
+  const opening=phase==='before'
+  const lastLine=point?.next?.phase==='after'
+  const hidden=!!phase||(!lastLine&&!!pos.cue&&pos.cue===hide)
   const [all,setAll]=useState(false)
   const active=useRef<HTMLButtonElement>(null)
   const list=useRef<HTMLDivElement>(null)
@@ -241,10 +245,20 @@ export function GuidedStage(props:StageProps) {
   const panelIndex=page.panels?.findIndex(p=>p.id===panelId)??-1
   const newPanel=linked&&step&&sequence?.[step]?.panelId!==panelId
   const wasPanel=linked&&step>1&&sequence?.[step-2]?.panelId!==panelId
-  const action=step===units.length?nextLabel:!step?linked?'开始跟读':d?'开始旁读':'开始逐格':newPanel?'下一格':d?'下一句':'下一格'
-  const previous=step===1?linked?'看整页':d?'看原画':'看整页':!step?(pos.page===0?'上一话':'上一页'):wasPanel?'上一格':d?'上一句':'上一格'
   const label=linked?'逐句跟读':d?'旁读':'逐格'
-  useEffect(()=>{setHide(undefined)},[pos.cue])
+  const backLabel=pos.page===0?'上一话':'上一页'
+  const first=point?!point.previous:!step
+  const done=point?!point.next:step===units.length
+  const pause=opening?'开场原画':phase==='after'?'收尾原画':undefined
+  const progress=opening?step-1:step
+  const location=(linked||(point&&sequence))&&panelIndex>=0?'第 '+(panelIndex+1)+' 格':'第 '+(pos.page+1)+' 页'
+  const action=done?nextLabel:point?
+    opening?'显示首句':lastLine?'收起气泡':phase||!current?'下一格':'下一句':
+    !step?linked?'开始跟读':d?'开始旁读':'开始逐格':newPanel?'下一格':d?'下一句':'下一格'
+  const previous=first?backLabel:point?
+    opening||!current?'上一格':phase==='after'?'看末句':point.previous?.phase==='before'?'看原画':'上一句':
+    step===1?d&&!linked?'看原画':'看整页':wasPanel?'上一格':d?'上一句':'上一格'
+  useEffect(()=>{setHide(undefined)},[pos.cue,phase,pos.pace])
   useLayoutEffect(()=>{
     const rail=list.current,button=active.current
     if (!rail) return
@@ -253,11 +267,13 @@ export function GuidedStage(props:StageProps) {
     if (t<rail.scrollTop || b>rail.scrollTop+rail.clientHeight) {
       rail.scrollTop=Math.max(0,t-Math.max(0,(rail.clientHeight-button.offsetHeight)/2))
     }
-  },[step,edition,mode,all])
+  },[step,edition,mode,all,phase,pos.pace])
   function select(id:string) {
     if (id===pos.cue) {
-      if (current) setHide(hidden?undefined:id)
-      else seek()
+      if (phase) seek(id)
+      else if (lastLine) turn(1)
+      else if (current) setHide(hidden?undefined:id)
+      else if (!point) seek()
     } else seek(id)
   }
   return <>
@@ -267,15 +283,15 @@ export function GuidedStage(props:StageProps) {
         {focus==='dialogue'&&<Pictures page={page} mode={mode} choose={m=>{setMode(m);setPan(0)}} pan={pan} setPan={setPan}/>}
       </section>
       <aside className="guided-rail" aria-label={d?'逐句旁读':'画格顺序'}>
-        <div className="guided-summary"><span>{linked&&panelIndex>=0?'第 '+(panelIndex+1)+' 格':'第 '+(pos.page+1)+' 页'} · {step} / {units.length} {linked?'步':d?'句':'格'}</span>
-          {d?step===units.length?<span>本页完</span>:<button onClick={()=>setAll(v=>!v)} aria-pressed={all}>{all?'逐句揭晓':'展开全文'}</button>:
+        <div className="guided-summary"><span>{location} · {progress} / {units.length} {linked?'步':d?'句':'格'}</span>
+          {d?done?<span>本页完</span>:<button onClick={()=>setAll(v=>!v)} aria-pressed={all}>{all?'逐句揭晓':'展开全文'}</button>:
             <button onClick={()=>seek()}><RotateCcw size={14}/>全页预览</button>}
         </div>
         {edition.language&&(!d||!lines)&&(!translation?.sceneText||translation.text||translation.src||lines)&&<button className="guided-translation-hint" onClick={()=>changeFocus('page')}>
           {translation?'当前显示原作，切到整页看翻译':'本页暂无译文，显示原作'}</button>}
         <div className={'guided-list'+(!d?' panel-list':'')} ref={list}>
           {d?(linked?sequence!:d.lines.map(line=>({id:line.id,line,panelId:line.panelId}))).map(({id,line:l,panelId:inPanel},i)=>{
-            const selected=i+1===step, known=all||i<Math.max(1,step)
+            const selected=i+1===step, known=all||i<(point?progress:Math.max(1,step))
             const panelNumber=inPanel?(page.panels?.findIndex(p=>p.id===inPanel)??-1)+1:0
             if (!l) return <button key={id} ref={selected?active:undefined} className="guided-panel silent-panel"
               aria-current={selected?'step':undefined} onClick={()=>select(id)}>第 {panelNumber} 格 · 无对白</button>
@@ -296,14 +312,14 @@ export function GuidedStage(props:StageProps) {
             </button>)}
         </div>
       </aside>
-      <span className="guided-status" aria-live="polite" aria-atomic="true">{!step?label+'，第 '+(pos.page+1)+' 页':current?
+      <span className="guided-status" aria-live="polite" aria-atomic="true">{pause?location+'，'+pause+'，点画面'+action:!step?label+'，第 '+(pos.page+1)+' 页':current?
         hidden?'已收起气泡':(current.speaker||'旁白')+'，'+(lines?.[current.id]||current.text):'第 '+(linked?panelIndex+1:step)+' 格'}</span>
     </div>
     <footer className="reader-bar guided-bar">
       <button className="toc" aria-label="目录" onClick={chapters}><List size={20}/><span>目录</span></button>
       <nav aria-label={label+'进度'}>
-        <button disabled={!step&&!prevPage} onClick={()=>turn(-1)}><ChevronLeft size={18}/>{previous}</button>
-        {d?<button className="bubble-switch" onClick={()=>setHide(hidden?undefined:pos.cue)} disabled={!current}>
+        <button disabled={first&&!prevPage} onClick={()=>turn(-1)}><ChevronLeft size={18}/>{previous}</button>
+        {pause||lastLine?<span className="art-state">{pause||'最后一句'}</span>:d?<button className="bubble-switch" onClick={()=>setHide(hidden?undefined:pos.cue)} disabled={!current}>
           {hidden||!step?<EyeOff size={17}/>:<Eye size={17}/>}{!step?linked?'整页':'无字原画':!current?'无对白':hidden?'显示气泡':'收起气泡'}</button>:
           <span>{step || '全页'} / {units.length}</span>}
         <button className="next-cue" onClick={()=>turn(1)}>{action}<ChevronRight size={18}/></button>

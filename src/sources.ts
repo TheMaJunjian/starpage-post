@@ -93,6 +93,8 @@ export function readerLink(source: Source, pos?: Position, base = PUBLIC_URL, ed
     if (pos.focus) q.set('focus', pos.focus)
     if (pos.cue) q.set('cue',pos.cue)
     if (pos.line) q.set('line',pos.line)
+    if (pos.pace) q.set('pace',pos.pace)
+    if (pos.phase) q.set('phase',pos.phase)
   }
   if (edition?.language) {
     q.set('lang', edition.language)

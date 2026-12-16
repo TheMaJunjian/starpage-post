@@ -10,6 +10,25 @@
 
 只有原页图片时，可以在顶部切换翻页和条漫。提供画格后才有「逐格」，提供对白后才有「旁读」。整页的对白都关联到画格且顺序一致时，才会出现「逐句跟读」。不用为显示更多按钮改稿。
 
+## 首句前、末句后看原画
+
+在有逐句对白的页面，打开「设置 → 阅读节奏 → 先看原画」，选「旁读」或「逐句跟读」。点画面显示首句，再点逐句读。读到末句，点一次收起气泡，留在最后的画面，再点才进入下一格或下一页。可以往回读，画面不会自行播放。默认是「快速跟读」。
+
+用《明早的船》第一话对照这两种排法。第一格的两句对白可以这样读。
+
+**码头原画 →「末班船离岸了。」→「你怎么没上船？」→ 码头原画 → 下一格原画**。下一格的「我改签了。」等你再点一下才出现。
+
+| 现有排版 | 作者的 AI 保留哪些数据 | 试读 |
+| --- | --- | --- |
+| 一页多格 | 在同一个页面保留 `panels` 和 `dialogue.lines`，用原有 `panelId` 对应画格。无字整页与画格对齐时可用 `dialogue.sheet` | [逐句跟读](https://themajunjian.github.io/starpage-post/?sample=ferry&ch=1&page=1&focus=linked&pace=art) |
+| 一格一页 | 每页用自己的 `src` 和 `dialogue.lines`。若 `src` 本身无字就可以直接用，无须另设画格或重复放图 | [分三页旁读](https://themajunjian.github.io/starpage-post/?sample=ferry-pages&ch=1&page=1&focus=dialogue&pace=art) · [看三页清单](https://themajunjian.github.io/starpage-post/samples/ferry-pages/comic.json) |
+
+两版都保留三张画和五句对白。画格完整且顺序一致时，逐句跟读和旁读按格停留。逐句跟读遇到没有对白的画格只停一次。没有画格或只关联了部分对白时，旁读按整页停留。单句同样有开场和收尾。开场用现有底图，后续格若在首句换画，就先展示那张图。收尾保留末句时的画面和可见图层。
+
+停留由阅读器处理。不要在 `comic.json` 里写播放参数、插入空对白、重复翻译或添加图片。已压成同一张图片的文字无法单独隐藏。只有带字图时仍可整页或逐格阅读。
+
+阅读进度和「分享漫画」里的当前阅读链接记住节奏与位置。链接中的 `pace=art` 开启先看原画，`phase=before` 表示首句前，`phase=after` 表示末句后。`cue` 仍是原句编号，切到整页或逐格后用 `line` 记住原句。分享时直接复制阅读器生成的链接即可。旧链接保留原来的节奏。
+
 ## 先交给作者的 AI
 
 只需把 [AI 入口](https://themajunjian.github.io/starpage-post/ai.txt) 发到创作对话。明确说「只学习」时，AI 只读公开示例。想让它练习，可复制下面这句。
@@ -24,7 +43,15 @@ node tools/mark-comic.mjs release --chapter 1
 node tools/mark-comic.mjs release --changes practice/annotations.json
 ```
 
-检查结果应有 2 话、2 页、9 张图片、3 格、9 句、2 次换画、2 层。最后一步只预演第一话第 1 页 `why` 的定位，`written` 为 `false`。练习到此结束。教学样例不占书城推荐位。
+检查结果应有 2 话、2 页、9 张图片、3 格、9 句、2 次换画、2 层。最后一步只预演第一话第 1 页 `why` 的定位，`written` 为 `false`。以上是完整样例的结果。教学样例不占书城推荐位。
+
+受托对照排版时，可另外检查同一教学包内的独立目录。请保留两个目录各自的 `comic.json`，不用覆盖或移动文件。
+
+```sh
+node tools/check-comic.mjs practice/one-per-page --release --strict --require-text en --json
+```
+
+这一版只含第一话，预期 3 页、3 张图片、5 句、0 个画格框，错误和警告均为 0。以上命令检查文件。获准试读时，再用浏览器核对开场、气泡和收尾。
 
 ## 标注整话并核对变化
 

@@ -206,7 +206,15 @@ export default function Guide({add, read, check, preview}: {preview:(work:Work)=
               </div>
             </div>
           </div>
-          <p>把教程交给 AI，它可以从现有整页标出画格。有无字画和原台词就能做旁读。把台词关联到对应画格，读者可逐句跟读或只看画格。换画、图层都可以省略。</p>
+          <div className="pace-examples">
+            <h4>先看原画，再点出对白</h4>
+            <p>同一话，三张画、五句对白。点画面逐句读，末句后再点一下收起气泡。可在「设置 → 阅读节奏」切回快速跟读。</p>
+            <div className="guide-buttons">
+              <a className="secondary" href="?sample=ferry&ch=1&page=1&focus=linked&pace=art">一页多格</a>
+              <a className="secondary" href="?sample=ferry-pages&ch=1&page=1&focus=dialogue&pace=art">一格一页</a>
+            </div>
+          </div>
+          <p>把教程交给 AI，按成稿原有的排版整理。只有合成图也能标出画格。有无字画和原台词就能做旁读，不用额外准备开场图或收尾图。</p>
           <div className="guide-buttons">
             <GuidedCopy/>
             <a className="secondary" href="?view=coordinates"><Crosshair size={16}/>标注画格与气泡</a>

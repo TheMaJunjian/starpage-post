@@ -13,12 +13,12 @@ function index(params,key) {
 export function publicTarget(input,source,work,novel) {
   if (!input.startsWith(PUBLIC_URL+'?')) return
   const q=new URL(input).searchParams
-  const keys=['ch','id','page','p','lang','images','focus','cue','line']
+  const keys=['ch','id','page','p','lang','images','focus','cue','line','pace','phase']
   if (!keys.some(k=>q.has(k))) return
   const ch=index(q,'ch')
   const language=q.get('lang')??''
   if (novel) {
-    if (['page','images','focus','cue','line'].some(k=>q.has(k))) throw new Error('小说阅读位置含有漫画参数。')
+    if (['page','images','focus','cue','line','pace','phase'].some(k=>q.has(k))) throw new Error('小说阅读位置含有漫画参数。')
     const chapter=q.has('id')?work.chapters.findIndex(c=>c.id===q.get('id')):ch
     const part=work.chapters[chapter]
     if (!part) throw new Error('链接中的小说章节或编号不存在。')
@@ -34,9 +34,10 @@ export function publicTarget(input,source,work,novel) {
   const p=index(q,'page')
   const page=work.chapters[ch]?.pages[p]
   if (!page) throw new Error('链接指定的话数或页码不存在。')
-  const explicit={focus:q.get('focus')??undefined,cue:q.get('cue')??undefined,line:q.get('line')??undefined}
+  const explicit={focus:q.get('focus')??undefined,cue:q.get('cue')??undefined,line:q.get('line')??undefined,
+    pace:q.get('pace')??undefined,phase:q.get('phase')??undefined}
   const location=focusPosition(page,explicit)
-  for (const key of ['focus','cue','line']) {
+  for (const key of ['focus','cue','line','pace','phase']) {
     if (q.has(key)&&location[key]!==explicit[key]) throw new Error('链接中的 '+key+' 与该页的阅读方式、画格或台词不符。')
   }
   const focus=focusOf(page,location)
@@ -53,7 +54,7 @@ export function publicTarget(input,source,work,novel) {
       // A language with only signs leaves the current original dialogue in place.
       const sceneOnly=translation?.sceneText&&!translation.text&&!translation.lines
       if (language&&((!translation?.lines&&!sceneOnly)||edition.images)) throw new Error('该位置无法按链接指定的语言逐句阅读。')
-      files.add(sceneAt(page,step,'story').src)
+      files.add(sceneAt(page,step,'story',location.phase).src)
     }
   }
   const pos={chapter:ch,page:p,...location}
