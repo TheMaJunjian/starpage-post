@@ -89,46 +89,48 @@ function Hero({ data, read, favorite, quality, setQuality, cache, format }: Comm
     const y = e.changedTouches[0].clientY - touch.current.y
     if (Math.abs(x) > Math.max(48, Math.abs(y) * 2)) move(x < 0 ? 1 : -1)
   }
-  return <section className={'hero hero-' + (book.novel?'novel':sample ? demo : 'cover')} aria-label={book.novel?'精选小说':'精选漫画'} aria-roledescription="轮播"
+  return <section className="featured" aria-label={book.novel?'精选小说':'精选漫画'} aria-roledescription="轮播"
     onTouchStart={e => { touch.current = {x: e.touches[0].clientX, y: e.touches[0].clientY} }}
     onTouchEnd={swipe}>
-    <picture>
-      {book.coverSmall && !book.novel && <source media={quality==='lite'?'all':'(max-width: 640px)'} srcSet={'./'+book.coverSmall}/>}
-      <img className="hero-art" src={url} fetchPriority="high" alt="" key={book.key} referrerPolicy="no-referrer"
-        srcSet={srcSet} sizes={srcSet?'(max-width: 515px) 640px, (max-width: 850px) 840px, (max-width: 1366px) 80vw, 1095px':undefined}/>
-    </picture>
-    <div className="hero-scrim"/>
-    <div className="hero-copy" aria-live="polite">
-      <span className="recommend">
-        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor">
-          <path d="M10 1C11 9 12 10 19 11C12 12 11 13 10 21C9 13 8 12 1 11C8 10 9 9 10 1ZM19 13C19.6 17 20 18 24 18.5C20 19 19.6 20 19 24C18.4 20 18 19 14 18.5C18 18 18.4 17 19 13Z"/>
-        </svg>
-        {book.novel?'精选小说':'精选漫画'}
-      </span>
-      <h1 title={book.title}>{book.title}</h1>
-      <div className="hero-meta">
-        {book.tags.slice(0,3).map(tag => <span key={tag}>{tag}</span>)}<span>{book.edition || lengthLabel(book)}</span>
-      </div>
-      <p>{book.intro}</p>
-      <div className="hero-actions">
-        <button className="primary" onClick={() => read(book.source)}><BookOpen size={20}/>
-          {readText(mark,book)}
-        </button>
-        <IconButton label={saved ? '取消收藏' : book.novel?'收藏小说':'收藏漫画'} aria-pressed={saved} className="save-feature" onClick={() => favorite(book.key)}>
-          <Bookmark size={20} fill={saved ? 'currentColor' : 'none'}/>
-        </IconButton>
-        {hasLite && <button className="lite-choice" aria-pressed={lite} onClick={()=>setQuality(lite?'original':'lite')}
-          title="开启后下载压缩图，并关闭翻页预加载"><span/>省流阅读</button>}
+    <div className={'hero hero-' + (book.novel?'novel':sample ? demo : 'cover')}>
+      <picture>
+        {book.coverSmall && !book.novel && <source media={quality==='lite'?'all':'(max-width: 640px)'} srcSet={'./'+book.coverSmall}/>}
+        <img className="hero-art" src={url} fetchPriority="high" alt="" key={book.key} referrerPolicy="no-referrer"
+          srcSet={srcSet} sizes={srcSet?'(max-width: 515px) 640px, (max-width: 850px) 840px, (max-width: 1366px) 80vw, 1095px':undefined}/>
+      </picture>
+      <div className="hero-scrim"/>
+      <div className="hero-copy" aria-live="polite">
+        <span className="recommend">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor">
+            <path d="M10 1C11 9 12 10 19 11C12 12 11 13 10 21C9 13 8 12 1 11C8 10 9 9 10 1ZM19 13C19.6 17 20 18 24 18.5C20 19 19.6 20 19 24C18.4 20 18 19 14 18.5C18 18 18.4 17 19 13Z"/>
+          </svg>
+          {book.novel?'精选小说':'精选漫画'}
+        </span>
+        <h1 title={book.title}>{book.title}</h1>
+        <div className="hero-meta">
+          {book.tags.slice(0,3).map(tag => <span key={tag}>{tag}</span>)}<span>{book.edition || lengthLabel(book)}</span>
+        </div>
+        <p>{book.intro}</p>
+        <div className="hero-actions">
+          <button className="primary" onClick={() => read(book.source)}><BookOpen size={20}/>
+            {readText(mark,book)}
+          </button>
+          <IconButton label={saved ? '取消收藏' : book.novel?'收藏小说':'收藏漫画'} aria-pressed={saved} className="save-feature" onClick={() => favorite(book.key)}>
+            <Bookmark size={20} fill={saved ? 'currentColor' : 'none'}/>
+          </IconButton>
+          {hasLite && <button className="lite-choice" aria-pressed={lite} onClick={()=>setQuality(lite?'original':'lite')}
+            title="开启后下载压缩图，并关闭翻页预加载"><span/>省流阅读</button>}
+        </div>
       </div>
     </div>
-    {featured.length>1 && <><div className="hero-dots">
-      {featured.map((b, i) => <button key={b.key} aria-label={'查看推荐「' + b.title + '」'}
-        aria-pressed={slide === i} onClick={() => setSlide(i)}/>)}
-    </div>
-    <div className="hero-nav">
+    {featured.length>1 && <div className="hero-nav" role="group" aria-label="切换推荐">
       <IconButton label="上一部推荐" onClick={() => move(-1)}><ChevronLeft/></IconButton>
+      <div className="hero-dots">
+        {featured.map((b, i) => <button key={b.key} aria-label={'查看推荐「' + b.title + '」'}
+          aria-pressed={slide === i} onClick={() => setSlide(i)}/>)}
+      </div>
       <IconButton label="下一部推荐" onClick={() => move(1)}><ChevronRight/></IconButton>
-    </div></>}
+    </div>}
   </section>
 }
 
@@ -196,27 +198,32 @@ function BookCard({row,props,eager}:{row:Row;props:ShelfProps;eager:boolean}) {
   const title=entry.title+(entry.key==='sample/wind-text'?' · 小说版':'')
   const origin=store?entry.tags.slice(0,2).join(' · '):entry.source.kind==='local'?'本地':
     entry.source.kind==='github'?entry.source.repo:entry.tags.join(' · ')
+  const kind=entry.preview?'预告':entry.novel?'小说':'漫画'
+  const length=entry.preview?entry.pages+' 页':lengthLabel(entry)
   return <article className="book">
     <button className="cover-link" onClick={()=>read(entry.source)}
-      aria-label={'阅读「'+title+'」'+(entry.preview?(entry.ad?' 广告 · 预告':' 预告'):'')+(progress?' '+progress:'')}>
+      aria-label={'阅读「'+title+'」 '+(entry.ad?'广告 · ':'')+kind+(progress?' '+progress:'')}>
       <Cover url={url} title={entry.title} key={url} eager={eager}/>
-      {entry.novel && <span className="novel-ribbon"><BookOpen size={13}/>小说</span>}
-      {entry.preview && <span className="film-ribbon">{entry.ad?'广告 · ':''}预告</span>}
-      {saved && !store && <span className="ribbon"><Bookmark size={14} fill="currentColor"/></span>}
-      {progress && <span className="progress-tag">{progress}</span>}
     </button>
-    {store && <IconButton className="card-save" label={(saved?'取消收藏':'收藏')+'「'+title+'」'}
-      aria-pressed={saved} onClick={()=>favorite(entry.key)}><Bookmark size={17} fill={saved?'currentColor':'none'}/></IconButton>}
     <div className="book-info">
+      <Heading><button title={title} onClick={()=>read(entry.source)}>{title}</button></Heading>
       <div className="book-row">
-        <Heading><button title={title} onClick={()=>read(entry.source)}>{title}</button></Heading>
-        <IconButton className="details-link" label={title+' 详情'} onClick={()=>details(entry)}><Ellipsis/></IconButton>
+        <p className="book-meta">
+          {entry.ad && <strong className="ad-notice">广告</strong>}
+          <span className="book-kind">{kind}</span>
+          <span>{length}</span>
+        </p>
+        <div className="book-actions">
+          <IconButton className="card-save" label={(saved?'取消收藏':'收藏')+'「'+title+'」'}
+            aria-pressed={saved} onClick={()=>favorite(entry.key)}><Bookmark size={17} fill={saved?'currentColor':'none'}/></IconButton>
+          <IconButton className="details-link" label={title+' 详情'} onClick={()=>details(entry)}><Ellipsis size={18}/></IconButton>
+        </div>
       </div>
-      <p><span>{origin}</span><span>{lengthLabel(entry)}</span></p>
+      {origin && <p className="book-origin">{origin}</p>}
+      {progress && <small className="progress-tag">{progress}</small>}
       {store && info && <div className="book-intro">{info.intro}</div>}
       {reason && <small className="reason">{reason}</small>}
       {view==='history' && mark && <time dateTime={new Date(mark.updated).toISOString()}>{timeLabel(mark.updated)}</time>}
-      {layout==='list' && progress && <small>{progress}</small>}
     </div>
     {layout==='list' && <button className="read-link link" onClick={()=>read(entry.source)}>{readText(mark,entry)}<ArrowRight size={16}/></button>}
   </article>

@@ -30,7 +30,7 @@ test('the public home is distinct from a reader’s private collection and never
   await expect(books(page)).toHaveCount(9)
   await expect(books(page).first()).toContainText('最后一个问题')
   await expect(books(page).first().locator('.cover')).toHaveAttribute('src','./covers/astra-small.webp')
-  await expect(books(page).filter({has:page.locator('.film-ribbon')}).locator('.cover')).toHaveAttribute('src',/lite\/fog\/images\//)
+  await expect(books(page).filter({has:page.locator('.book-kind',{hasText:'预告'})}).locator('.cover')).toHaveAttribute('src',/lite\/fog\/images\//)
   await button(page,'书架').click()
   await expect(books(page)).toHaveCount(0)
   await button(page,'去书城逛逛').click()

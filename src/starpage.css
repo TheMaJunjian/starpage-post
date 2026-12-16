@@ -43,13 +43,6 @@
 .media-tabs .book-count { font-weight:600; font-size:13px; letter-spacing:0; }
 .media-tabs button[aria-pressed="true"]::after { content:""; position:absolute; inset:auto 2% 3px; height:.35em; background:var(--gold); opacity:.24; border-radius:50%; z-index:-1; }
 .section-title .book-count { background:var(--tint); color:var(--accent); }
-.novel-ribbon {
-  display:flex; align-items:center; gap:4px; position:absolute; inset:auto auto 10px 10px;
-  background:#0c1a30eb; color:#ffdf99; font-size:12px; padding:5px 9px;
-  border-radius:6px; letter-spacing:.05em; box-shadow:0 1px 6px #1418292e; border:1px solid #fbdc914d;
-}
-.cover-link:has(.progress-tag) .novel-ribbon { bottom:39px; }
-.novel-ribbon + .ribbon { left:auto; right:10px; }
 .missing-cover {
   background:linear-gradient(0deg,#0a1b3696,#0a1b361a),var(--night-pages) center/cover;
   color:#ffdfac; padding-inline:12%; overflow-wrap:anywhere; line-height:1.6;
@@ -86,9 +79,6 @@
   .hero-novel .hero-scrim { background:linear-gradient(0deg,#06152c 0 40%,#06152ca6 52%,transparent 68%); }
   .hero-novel .hero-copy p { max-width:100%; margin-bottom:12px; }
   .hero-novel .hero-art { object-position:88% center; height:61%; }
-  .hero-novel .hero-copy .recommend { background:#0c1a30d6; color:#ffdd8f; }
-  .hero-novel .hero-copy .recommend svg { color:#ffdd8f; }
-  .novel-ribbon { bottom:8px; left:8px; font-size:11px; padding:4px 7px; }
 }
 @media(max-width:385px) {
   .media-tabs { gap:14px; }

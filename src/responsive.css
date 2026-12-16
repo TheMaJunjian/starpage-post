@@ -28,14 +28,11 @@
   .hero-copy p { font-size: 13px; margin: 9px 0 19px; }
   .recommend { font-size: 13px; }
   .hero-actions .primary { padding-inline: 20px; font-size: 14px; }
-  .hero-nav { right: 16px; bottom: 14px; }
-  .hero-nav .icon-btn { width: 32px; height: 32px; }
   .book-list.grid { gap: 24px 16px; }
   .book :is(h2,h3) { font-size: 15px; }
   .book-info p { font-size: 12px; }
-  .book-info p span + span::before { margin: 0 6px; }
   .book-row { gap: 3px; }
-  .book .details-link { width: 24px; }
+  .book-actions .icon-btn { width:28px; }
   .guide-books { right: -4%; transform: scale(.85); }
 }
 @media (max-width: 780px) {
@@ -47,7 +44,6 @@
   .hero-1 .hero-art, .hero-2 .hero-art { object-position: 66% center; }
   .hero-copy h1 { font-size: 55px; }
   .hero-copy p { margin: 7px 0 15px; max-width: 18em; }
-  .hero-dots { bottom: 6px; }
   .shelf-toolbar { margin-bottom: 16px; }
   .section-title :is(h1,h2) { font-size: 22px; }
   .search { width: 175px; }
@@ -85,8 +81,6 @@
   .hero-actions .primary { min-height: 40px; padding: 0 17px; gap: 7px; border-radius: 10px; }
   .hero-actions .save-feature { height: 40px; width: 40px; border-radius: 10px; }
   .hero-actions svg { width: 17px; }
-  .hero-nav { gap: 7px; }
-  .hero-nav .icon-btn { width: 30px; height: 30px; }
   .collection { margin-top: 26px; }
   .shelf-toolbar { gap: 10px; flex-wrap: wrap; }
   .section-title { gap: 7px; }
@@ -101,8 +95,7 @@
   .list .read-link { display:none; }
   .list .cover-link { flex-basis: 62px; width: 62px; }
   .book-info { padding: 8px 0 0; }
-  .book-info p { margin-top: 0; }
-  .progress-tag { font-size: 11px; left: 7px; bottom: 7px; }
+  .book-info .progress-tag { font-size:12px; }
   .site-footer { gap: 14px; font-size: 12px; margin-top: 44px; }
   .site-footer button { display: none; }
   .add-line { margin-top: 30px; }
@@ -145,20 +138,12 @@
   .hero-scrim::before { mask-image: linear-gradient(0deg, black 20%, transparent 60%); }
   .hero-copy { padding: 0 18px 19px; width: 100%; }
   .hero-copy h1 { font-size: 47px; line-height: 1.1; transform: rotate(-2deg); margin: 0 0 6px -2px; }
-  .hero-copy .recommend {
-    position: absolute; top: 12px; left: 12px; font-size: 11px; color: #261c15; gap: 5px;
-    background: #fff9ebf0; backdrop-filter: blur(6px); border-radius: 7px;
-    padding: 4px 8px; letter-spacing: .05em;
-  }
-  .recommend::after { display: none; }
-  .hero-copy .recommend svg { width: 14px; height: 14px; color: #dc412a; }
+  .hero-copy .recommend { display:none; }
+  .recommend::after { display:none; }
   .hero-copy p { max-width: 100%; font-size: 13px; margin: 5px 0 13px; }
-  .hero-nav { bottom: 24px; right: 18px; }
-  .hero-nav .icon-btn { background: #fffc; }
-  .hero-dots { bottom: auto; top: 14px; left: auto; right: 12px; transform: none; }
-  .hero-dots button { padding-inline: 3px; }
-  .hero-dots button::before { width: 6px; height: 6px; }
-  .hero-dots button[aria-pressed="true"]::before { width: 16px; }
+  .hero-nav { margin-top:4px; gap:2px; }
+  .hero-dots button { padding-inline:2px; }
+  .hero-dots button[aria-pressed="true"]::before { width:16px; }
   .shelf-toolbar { position: relative; flex-wrap: nowrap; justify-content: space-between; margin-bottom: 13px; }
   .search { max-width: 32px; width: 32px; flex: 0 0 32px; height: 33px; cursor: pointer; border: none; justify-content: center; padding: 0; background: none; }
   .search > svg { width: 19px; height: 19px; color: var(--muted); pointer-events: none; }
@@ -175,7 +160,6 @@
   .view-toggle { margin-left: -3px; gap: 0; }
   .book-list.grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 21px 16px; }
   .book :is(h2,h3) { font-size: 16px; }
-  .book-info p { margin-top: 2px; }
   .cover-link { border-radius: 11px; }
 }
 @media (max-width: 370px) {
@@ -187,7 +171,6 @@
   .open-repo { gap: 5px; padding: 0 9px; }
   .shell { width: calc(100% - 26px); }
   .hero-0 .hero-art { object-position: 58% 40%; }
-  .hero-copy .recommend { top: 9px; left: 9px; font-size: 10px; }
   .masthead nav button { padding: 0 4px; gap: 4px; font-size: 13px; }
   .hero-copy p { font-size: 12px; }
   .hero-copy { padding-inline: 13px; }

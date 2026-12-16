@@ -60,7 +60,7 @@ test('film teaser shows the setup before reading, remembers progress, and shares
   await expect(page).toHaveURL(/page=1/)
   await click(page,'返回电影简介')
   await click(page,'阅读历史')
-  await expect(page.locator('.film-ribbon')).toContainText('预告')
+  await expect(page.locator('.book-info .book-kind')).toContainText('预告')
 })
 
 test('creator prompt, kit, link builder, strict trailer requirement and web checker are connected',async({page})=>{
@@ -133,6 +133,12 @@ test('public GitHub subdirectories, optional film links, ad visibility and remov
   await click(page,'下一页')
   await expect(page.getByRole('dialog').locator('.film-destination')).toHaveAttribute('href',dest)
   await page.getByRole('dialog').getByRole('button',{name:'返回电影简介'}).click()
+  await click(page,'书架')
+  await expect(page.locator('.book-info .ad-notice')).toHaveText('广告')
+  await expect(page.locator('.book-info .book-kind')).toHaveText('预告')
+  await expect(page.locator('.cover-link')).toHaveAccessibleName(/广告 · 预告/)
+  await expect(page.locator('.cover-link')).toHaveText('')
+  await page.locator('.cover-link').click()
   await click(page,'移出书架')
   await click(page,'移除作品')
   await expect(page.locator('.book')).toHaveCount(0)

@@ -59,8 +59,6 @@
 .film-destination:hover { background:var(--hover); }
 .film-destination small { display:block; color:var(--muted); font-size:12px; font-weight:400; margin-top:2px; }
 .film-send { margin-top:16px; }
-.film-ribbon { position:absolute; left:0; top:11px; border-radius:0 4px 4px 0; color:#fff; background:#122a32ee; padding:4px 8px; font-size:12px; }
-.book:has(.film-ribbon) .cover { object-position:81% center; }
 .reader-film { font-size:12px; border:1px solid var(--rule); border-radius:5px; padding:3px 6px; flex:none; }
 .studio-top {
   margin-top:26px; padding:34px 38px; border-radius:19px; color:#fff8ea;

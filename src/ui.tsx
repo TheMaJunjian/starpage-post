@@ -34,12 +34,23 @@ export function Spinner() {
 }
 export function Cover({url, title, eager = false}: {url?: string; title: string; eager?: boolean}) {
   const [bad, setBad] = useState(false)
+  const matte = useRef<HTMLCanvasElement>(null)
   if (bad || !url) return <div className="missing-cover"><BookOpen /><span>{title}</span></div>
   const responsive = url.startsWith('./samples/') && !url.includes('/wind-text/') && url.endsWith('/cover.webp')
-  return <img className="cover" src={url} alt={title + ' 封面'} loading={eager ? 'eager' : 'lazy'} fetchPriority="low"
-    srcSet={responsive ? url.replace('/cover.webp','/thumb.webp') + ' 320w, ' + url + ' 500w' : undefined}
-    sizes={responsive ? '(max-width: 515px) 46vw, (max-width: 640px) 30vw, (max-width: 780px) 22vw, (max-width: 1340px) 17vw, 216px' : undefined}
-    decoding="async" onError={() => setBad(true)} referrerPolicy="no-referrer" />
+  // Use a tiny, softly scaled copy behind covers that differ from the frame without fetching the image twice.
+  function fillMargins(image: HTMLImageElement) {
+    const canvas = matte.current
+    if (!canvas) return
+    canvas.hidden = Math.abs(image.naturalWidth / image.naturalHeight - 2/3) < 0.01
+    if (!canvas.hidden) canvas.getContext('2d')?.drawImage(image, 0, 0, canvas.width, canvas.height)
+  }
+  return <>
+    <canvas ref={matte} className="cover-matte" width="12" height="18" aria-hidden="true" hidden/>
+    <img className="cover" src={url} alt={title + ' 封面'} loading={eager ? 'eager' : 'lazy'} fetchPriority="low"
+      srcSet={responsive ? url.replace('/cover.webp','/thumb.webp') + ' 320w, ' + url + ' 500w' : undefined}
+      sizes={responsive ? '(max-width: 515px) 46vw, (max-width: 640px) 30vw, (max-width: 780px) 22vw, (max-width: 1340px) 17vw, 216px' : undefined}
+      decoding="async" onLoad={e => fillMargins(e.currentTarget)} onError={() => setBad(true)} referrerPolicy="no-referrer" />
+  </>
 }
 export function CopyButton({text, label = '复制链接', className = 'primary', onFail}: {
   text: string; label?: string; className?: string; onFail?: () => void
