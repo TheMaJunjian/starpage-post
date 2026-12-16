@@ -12,6 +12,8 @@
 - 如果主分支已经发布原图，默认保留原图、原路径、原清单和既有读者链接。只需要额外的省流版时，使用下方第三节的独立分支方式，不要重写主分支。已有省流版时优先核对并沿用书城实际登记的 lite.ref 和 lite.path，不要擅自切换成新作的默认分支。禁止强制推送。
 - 若我已经用网页导出了 ZIP，先解压到互相独立的空目录，检查其中的 comic.json、images/、lite.json 和实际图片。已压好的成品核对通过后直接复用，不再反复压缩。不要把工具、本地笔记、工作目录或 ZIP 本身上传到漫画仓库。
 
+旁读和逐格属于可选阅读资料。若已确认的公开成稿含 panels 或 dialogue，保留编号与坐标。只压缩已获准的无字底图、动作图、背景和图层，不要再从私有工程提取素材。使用新版压缩工具，核对所有引用及透明度，不能按正文页数推断图片总数。用省流版检查一次换画和回看。格式 https://github.com/TheMaJunjian/starpage-post/blob/main/docs/dialogue.md 。
+
 二、准备单份 WebP
 - 格式说明 https://github.com/TheMaJunjian/starpage-post/blob/main/docs/format.md
 - 压缩与上架说明 https://github.com/TheMaJunjian/starpage-post/blob/main/docs/compression.md

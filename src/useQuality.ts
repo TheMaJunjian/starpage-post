@@ -1,13 +1,14 @@
 import {useCallback, useEffect, useState} from 'react'
 import {listedByKey, prefersLite, type Preferences} from './library.ts'
-import {loadLite, type LiteImages} from './lite.ts'
+import {hasSampleEdition, loadLite, type LiteImages} from './lite.ts'
 import {message, type Book} from './model.ts'
 
 // Avoid loading an original image even briefly while the lightweight index is being checked.
 export function useQuality(book:Book, prefs:Preferences, setPrefs:(p:Preferences)=>void) {
   const listing=listedByKey.get(book.key)
-  const supported=!!listing?.lite || book.source.kind==='github'
-  const available=supported && (book.comic.lite??!!listing?.lite)
+  const ready=!!listing?.lite||hasSampleEdition(book.source)
+  const supported=ready || book.source.kind==='github'
+  const available=supported && (book.comic.lite??ready)
   const [lite,setLite]=useState<boolean>(()=>{
     if (!supported) return false
     if (typeof history.state?.lite==='boolean') return history.state.lite

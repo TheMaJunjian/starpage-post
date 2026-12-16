@@ -85,6 +85,8 @@
 - 仅在我主动指定时，为顶层 support 填入我确认的爱发电或 Ko-fi 作者主页。不要替我选择收款人。
 - 译文格式可用 "translations": {"en": "translated line"}。同页有排字译图时用 "translations": {"en": {"text": "translated line", "src": "translations/en/pages/01.webp", "alt": "image description"}}。不要在目录里混入未发布的译文。
 
+仅当预告成稿本身含逐格或逐句素材时，按 https://github.com/TheMaJunjian/starpage-post/blob/main/docs/dialogue.md 核对 panels、dialogue、译文和图层范围。保持编号、台词和画面顺序。无字图、动作图、图层和未选中的分支都可能泄露内容，公开目录只能保留已获准公开且不剧透的引用。不要根据影片资料新增对白或制作图层。
+
 四、检查和发布
 1. 发布包样例 https://themajunjian.github.io/starpage-post/kit/trailer-template.zip 。样例中 release/ 是演示作品，tools/ 是工具。把我自己的作品放在另建的空目录中。机器可读规则 https://themajunjian.github.io/starpage-post/kit/comic.schema.json 。
 2. 在包含 release/ 与 tools/ 的目录，用 Node.js 运行 node tools/check-comic.mjs release --release --require-trailer --strict --json 。需要全书英文译文时再加 --require-text en，需要逐页译图时加 --require-images en。脚本可从 https://themajunjian.github.io/starpage-post/kit/check-comic.mjs 下载，校验值为同地址加 .sha256 。无法运行时说明未验证的项目，使用 https://themajunjian.github.io/starpage-post/?view=check&release=1&trailer=1 检查独立目录。

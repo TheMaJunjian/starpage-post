@@ -126,6 +126,17 @@
                       "additionalProperties": {
                         "$ref": "#/$defs/translation"
                       }
+                    },
+                    "panels": {
+                      "type": "array",
+                      "minItems": 1,
+                      "maxItems": 128,
+                      "items": {
+                        "$ref": "#/$defs/panel"
+                      }
+                    },
+                    "dialogue": {
+                      "$ref": "#/$defs/dialogue"
                     }
                   }
                 }
@@ -172,9 +183,18 @@
               "required": [
                 "text"
               ]
+            },
+            {
+              "required": [
+                "lines"
+              ]
             }
           ],
-          "dependentRequired": { "postcard": ["src"] },
+          "dependentRequired": {
+            "postcard": [
+              "src"
+            ]
+          },
           "properties": {
             "text": {
               "type": "string",
@@ -193,6 +213,17 @@
             "alt": {
               "type": "string",
               "maxLength": 1000
+            },
+            "lines": {
+              "type": "object",
+              "minProperties": 1,
+              "maxProperties": 256,
+              "propertyNames": {
+                "$ref": "#/$defs/key"
+              },
+              "additionalProperties": {
+                "$ref": "#/$defs/speech"
+              }
             }
           }
         }
@@ -304,6 +335,188 @@
         ],
         "releaseRegion": [
           "releaseStatus"
+        ]
+      }
+    },
+    "key": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$"
+    },
+    "speech": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 600,
+      "pattern": "\\S"
+    },
+    "point": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+      }
+    },
+    "panel": {
+      "type": "object",
+      "required": [
+        "id",
+        "rect"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/key"
+        },
+        "rect": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "prefixItems": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "exclusiveMaximum": 1
+            },
+            {
+              "type": "number",
+              "minimum": 0,
+              "exclusiveMaximum": 1
+            },
+            {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1
+            },
+            {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 1
+            }
+          ]
+        }
+      }
+    },
+    "line": {
+      "type": "object",
+      "required": [
+        "id",
+        "text"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/key"
+        },
+        "text": {
+          "$ref": "#/$defs/speech"
+        },
+        "speaker": {
+          "type": "string",
+          "maxLength": 48
+        },
+        "at": {
+          "$ref": "#/$defs/point"
+        },
+        "tail": {
+          "$ref": "#/$defs/point"
+        },
+        "src": {
+          "$ref": "#/$defs/file"
+        },
+        "follow": {
+          "$ref": "#/$defs/key"
+        }
+      }
+    },
+    "layer": {
+      "type": "object",
+      "required": [
+        "id",
+        "src"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/key"
+        },
+        "src": {
+          "$ref": "#/$defs/file"
+        },
+        "rect": {
+          "type": "array",
+          "minItems": 4,
+          "maxItems": 4,
+          "prefixItems": [
+            {
+              "type": "number",
+              "minimum": -1,
+              "exclusiveMaximum": 1
+            },
+            {
+              "type": "number",
+              "minimum": -1,
+              "exclusiveMaximum": 1
+            },
+            {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 3
+            },
+            {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 3
+            }
+          ]
+        },
+        "shift": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 0.12
+        },
+        "from": {
+          "$ref": "#/$defs/key"
+        },
+        "to": {
+          "$ref": "#/$defs/key"
+        }
+      }
+    },
+    "dialogue": {
+      "type": "object",
+      "required": [
+        "lines"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "cleanSrc": {
+          "$ref": "#/$defs/file"
+        },
+        "lines": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 256,
+          "items": {
+            "$ref": "#/$defs/line"
+          }
+        },
+        "background": {
+          "$ref": "#/$defs/file"
+        },
+        "layers": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 12,
+          "items": {
+            "$ref": "#/$defs/layer"
+          }
+        }
+      },
+      "dependentRequired": {
+        "background": [
+          "layers"
         ]
       }
     }

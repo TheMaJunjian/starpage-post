@@ -1,0 +1,235 @@
+{
+  "version": 1,
+  "title": "明早的船",
+  "author": "星页邮局编辑部",
+  "description": "末班船已经离岸。阿宁却在码头遇见了本该在船上的林舟。\n星页邮局原创教学样例，使用 AI 辅助绘制。",
+  "language": "zh-Hans",
+  "tags": [
+    "日常",
+    "恋爱"
+  ],
+  "cover": "pier.webp",
+  "mode": "paged",
+  "direction": "ltr",
+  "chapters": [
+    {
+      "title": "黄昏码头",
+      "pages": [
+        {
+          "src": "dusk.webp",
+          "alt": "落日下，阿宁与林舟在码头相遇。",
+          "text": "末班船离岸了。\n阿宁　你怎么没上船？\n林舟　我改签了。\n阿宁　改到什么时候？\n林舟　明早。一起走吗？",
+          "panels": [
+            {
+              "id": "dusk",
+              "rect": [
+                0.0225,
+                0.011364,
+                0.955,
+                0.320707
+              ]
+            },
+            {
+              "id": "hesitate",
+              "rect": [
+                0.0225,
+                0.339646,
+                0.955,
+                0.320707
+              ]
+            },
+            {
+              "id": "invite",
+              "rect": [
+                0.0225,
+                0.667929,
+                0.955,
+                0.320707
+              ]
+            }
+          ],
+          "dialogue": {
+            "cleanSrc": "pier.webp",
+            "lines": [
+              {
+                "id": "boat",
+                "text": "末班船离岸了。",
+                "at": [
+                  0.255,
+                  0.145
+                ]
+              },
+              {
+                "id": "why",
+                "speaker": "阿宁",
+                "text": "你怎么没上船？",
+                "at": [
+                  0.315,
+                  0.13
+                ],
+                "tail": [
+                  0.27,
+                  0.52
+                ],
+                "follow": "pair"
+              },
+              {
+                "id": "changed",
+                "speaker": "林舟",
+                "text": "我改签了。",
+                "at": [
+                  0.48,
+                  0.13
+                ],
+                "tail": [
+                  0.7,
+                  0.48
+                ],
+                "src": "hesitate.webp",
+                "follow": "pair"
+              },
+              {
+                "id": "when",
+                "speaker": "阿宁",
+                "text": "改到什么时候？",
+                "at": [
+                  0.32,
+                  0.135
+                ],
+                "tail": [
+                  0.27,
+                  0.51
+                ],
+                "follow": "pair"
+              },
+              {
+                "id": "together",
+                "speaker": "林舟",
+                "text": "明早。一起走吗？",
+                "at": [
+                  0.425,
+                  0.135
+                ],
+                "tail": [
+                  0.7,
+                  0.5
+                ],
+                "src": "invite.webp",
+                "follow": "pair"
+              }
+            ],
+            "background": "harbor.webp",
+            "layers": [
+              {
+                "id": "pair",
+                "src": "people.webp",
+                "rect": [
+                  -0.035,
+                  -0.033,
+                  1.07,
+                  1.07
+                ],
+                "shift": 0.0294
+              },
+              {
+                "id": "tickets",
+                "src": "tickets.webp",
+                "rect": [
+                  0.409,
+                  0.58,
+                  0.207,
+                  0.467
+                ],
+                "shift": 0.06,
+                "from": "together"
+              }
+            ]
+          },
+          "translations": {
+            "en": {
+              "lines": {
+                "boat": "The last ferry had left.",
+                "why": "Why are you still here?",
+                "changed": "I changed my ticket.",
+                "when": "To when?",
+                "together": "Tomorrow morning. Come with me?"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "title": "清晨甲板",
+      "pages": [
+        {
+          "src": "morning.webp",
+          "alt": "清晨的甲板上，阿宁和林舟倚着栏杆相视而笑。",
+          "text": "第二天，海风很轻。\n阿宁　你就知道我会来？\n林舟　哪敢啊。\n林舟　我还背了段告别词。",
+          "dialogue": {
+            "cleanSrc": "deck.webp",
+            "lines": [
+              {
+                "id": "breeze",
+                "text": "第二天，海风很轻。",
+                "at": [
+                  0.36,
+                  0.125
+                ]
+              },
+              {
+                "id": "sure",
+                "speaker": "阿宁",
+                "text": "你就知道我会来？",
+                "at": [
+                  0.335,
+                  0.12
+                ],
+                "tail": [
+                  0.34,
+                  0.51
+                ]
+              },
+              {
+                "id": "no",
+                "speaker": "林舟",
+                "text": "哪敢啊。",
+                "at": [
+                  0.54,
+                  0.13
+                ],
+                "tail": [
+                  0.7,
+                  0.49
+                ]
+              },
+              {
+                "id": "goodbye",
+                "speaker": "林舟",
+                "text": "我还背了段告别词。",
+                "at": [
+                  0.47,
+                  0.125
+                ],
+                "tail": [
+                  0.69,
+                  0.48
+                ]
+              }
+            ]
+          },
+          "translations": {
+            "en": {
+              "lines": {
+                "breeze": "A soft breeze the next morning.",
+                "sure": "You knew I’d come?",
+                "no": "Not at all.",
+                "goodbye": "I’d even rehearsed my goodbye."
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -90,6 +90,8 @@ export function readerLink(source: Source, pos?: Position, base = PUBLIC_URL, ed
   if (pos) {
     q.set('ch', String(pos.chapter + 1))
     q.set('page', String(pos.page + 1))
+    if (pos.focus) q.set('focus', pos.focus)
+    if (pos.cue) q.set('cue',pos.cue)
   }
   if (edition?.language) {
     q.set('lang', edition.language)
@@ -122,7 +124,7 @@ export function rawUrl(s: RepoSource, file: string) {
   return 'https://raw.githubusercontent.com/' + s.repo + '/' + encodePath(join(s.ref, s.path, relative(file)))
 }
 export function resolveRemote(s: RepoSource, data: unknown): Book {
-  return { key: sourceKey(s), source: s, comic: parseManifest(data), image: path => rawUrl(s, path) }
+  return { key: sourceKey(s), source: s, comic: parseManifest(data,{reading:true}), image: path => rawUrl(s, path) }
 }
 
 export class PickDirectory extends Error {

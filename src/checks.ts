@@ -3,6 +3,7 @@ import {
   allowsPostcard, isObject, languageCode, message, parseManifest, parsePage,
 } from './model.ts'
 import { filmStatus, TrailerError, trailerLabel } from './trailer.ts'
+import { guidedAssets } from './guided.ts'
 import { providers, readSupport } from './support.ts'
 
 export type Scope = 'local' | 'repository' | 'manifest'
@@ -25,6 +26,7 @@ export type Report = {
     checkedFiles: number; duplicates: number; errors: number; warnings: number
   }
   languages: Stats[]; issues: Finding[]; omitted: number
+  guided?: {panels:number; dialoguePages:number; lines:number; frames:number; layers:number}
   postcards?: {original:number;translations:number}
   supportProviders?: string[]
   trailer?: string
@@ -142,8 +144,8 @@ function extraFields(data:unknown) {
   for (const ch of data.chapters) {
     if (unexpected(ch,['title','pages'])) return true
     for (const page of ch.pages) {
-      if (unexpected(page,['src','text','alt','translations','postcard'])) return true
-      if (isObject(page?.translations) && Object.values(page.translations).some(t=>unexpected(t,['text','src','alt','postcard']))) return true
+      if (unexpected(page,['src','text','alt','translations','postcard','panels','dialogue'])) return true
+      if (isObject(page?.translations) && Object.values(page.translations).some(t=>unexpected(t,['text','src','alt','postcard','lines']))) return true
     }
   }
   return false
@@ -263,7 +265,18 @@ export function inspectComic(input: Input): {report: Report; comic?: Comic} {
     const original = rawChapters[i].pages[j]
     all.push({...here,item})
     s.pages++
-    if (item.text) s.transcripts++
+    if (item.text || item.dialogue) s.transcripts++
+    if (item.panels || item.dialogue) {
+      const summary=report.guided??={panels:0,dialoguePages:0,lines:0,frames:0,layers:0}
+      summary.panels+=item.panels?.length||0
+      if (item.dialogue) {
+        summary.dialoguePages++
+        summary.lines+=item.dialogue.lines.length
+        summary.frames+=item.dialogue.lines.filter(l=>l.src).length
+        summary.layers+=item.dialogue.layers?.length||0
+      }
+      for (const file of guidedAssets(item)) image(file.src,{...here,field:field+'.'+file.field})
+    }
     const earlier = seen.get(item.src)
     if (earlier) {
       s.duplicates++
@@ -283,7 +296,7 @@ export function inspectComic(input: Input): {report: Report; comic?: Comic} {
     for (const [code,entry] of Object.entries(item.translations||{})) {
       const stat=language(code)
       stat.covered++
-      if (entry.text) stat.textPages++
+      if (entry.text || entry.lines) stat.textPages++
       if (entry.src) {
         stat.imagePages++
         const info = {...here,language:code,field:field+'.translations.'+code+'.src'}
@@ -315,7 +328,7 @@ export function inspectComic(input: Input): {report: Report; comic?: Comic} {
       const positions: {chapter:number;page:number}[] = []
       for (const {item,chapter,page} of all) {
         const tr=item.translations?.[info.code]
-        if (!tr || (kind==='text' && !tr.text) || (kind==='images' && !tr.src)) positions.push({chapter,page})
+        if (!tr || (kind==='text' && !tr.text && !tr.lines) || (kind==='images' && !tr.src)) positions.push({chapter,page})
         if (positions.length>=100) break
       }
       add({severity:rules.length?'error':'warning',code:kind==='any'?'translation_gap':kind==='text'?'missing_text':'missing_art',

@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { ArrowUpRight, BookOpen, Clapperboard, ChevronDown, ClipboardCheck, Download, FolderOpen, Globe2, Heart, Link2, LockKeyhole, Sparkles } from 'lucide-react'
+import { ArrowUpRight, BookOpen, Clapperboard, Crosshair, ChevronDown, ClipboardCheck, Download, FolderOpen, Globe2, Heart, Link2, LockKeyhole, Sparkles } from 'lucide-react'
 import { SupportFields } from './SupportPanel.tsx'
 import { supportFromFields, type SupportLinks } from './support.ts'
 import type { Work } from './novel.ts'
@@ -12,6 +12,7 @@ import { FirstListing } from './FirstListing.tsx'
 const NovelGuide=lazy(()=>import('./NovelGuide.tsx'))
 
 declare const __PROMPT__: string
+declare const __ART_PREP_PROMPT__: string
 declare const __LITE_PROMPT__: string
 declare const __TRANSLATE_PROMPT__: string
 const manifest = JSON.stringify({
@@ -80,6 +81,8 @@ export default function Guide({add, read, check, preview}: {preview:(work:Work)=
   const {links,problem}=supportFromFields(profiles)
   const fragment=links?'"support": '+JSON.stringify(links,null,2):''
   const snippet=useRef<HTMLTextAreaElement>(null)
+  const artPrompt=useRef<HTMLTextAreaElement>(null)
+  const artBox=useRef<HTMLDetailsElement>(null)
   const supportBox=useRef<HTMLDetailsElement>(null)
   useEffect(()=>{
     const reveal=()=>{
@@ -88,6 +91,7 @@ export default function Guide({add, read, check, preview}: {preview:(work:Work)=
         supportBox.current.open=true
         supportBox.current.scrollIntoView({block:'start'})
       }
+      if (location.hash==='#dialogue') document.getElementById('dialogue')?.scrollIntoView({block:'start'})
       if (location.hash==='#catalog'||location.hash==='#listing') {
         const entry=document.getElementById(location.hash.slice(1))
         const section=location.hash==='#listing'?entry?.closest('.guide-step'):entry
@@ -124,6 +128,7 @@ export default function Guide({add, read, check, preview}: {preview:(work:Work)=
         <div className="guide-buttons">
           <a href="./kit/manga-template.zip" className="primary" download><Download size={18}/>下载样例包</a>
           <button className="link" onClick={check}><ClipboardCheck size={17}/>发布前检查</button>
+          <a className="link" href="#dialogue"><BookOpen size={17}/>逐格与旁读</a>
           <a className="link" href="?view=updates"><Sparkles size={17}/>上架作品更新</a>
           <a className="link" href="?view=studio"><Clapperboard size={17}/>发布漫画预告</a>
           <a className="link" href="#support" onClick={()=>{if(supportBox.current) supportBox.current.open=true}}><Heart size={17}/>接收打赏</a>
@@ -179,6 +184,39 @@ export default function Guide({add, read, check, preview}: {preview:(work:Work)=
               <a className="link" href={translate ? './kit/TRANSLATE_PROMPT.txt' : './kit/AI_PROMPT.txt'} download><Download size={15}/>下载文本</a>}
           </details>
           {translate && <a className="link demo-translation" href="?sample=wind&ch=1&page=1&lang=en"><BookOpen size={16}/>试读中英对照版</a>}
+        </section>
+        <section id="dialogue" className="guided-example" aria-labelledby="guided-heading">
+          <div className="guided-intro">
+            <a className="guided-cover" href="?sample=ferry&ch=1&page=1" aria-label="打开旁读样例">
+              <img loading="lazy" src="./samples/ferry/pier.webp" alt="黄昏码头，阿宁看见了林舟" width="764" height="508"/>
+            </a>
+            <div>
+              <span className="guided-kicker">可选阅读方式 · AI 辅助创作</span>
+              <h3 id="guided-heading">用《明早的船》试试旁读</h3>
+              <p>点台词，看看谁在说话。读到第五句切换画面，比较原画、换画和分层视差。</p>
+              <div className="guide-buttons">
+                <a className="ink-button" href="?sample=ferry&ch=1&page=1"><BookOpen size={16}/>试读旁读版</a>
+                <a className="link" href="?sample=ferry&ch=1&page=1&focus=panels&cue=dusk">逐格看原页</a>
+              </div>
+            </div>
+          </div>
+          <p>已有合成稿可直接发布。想让读者逐格放大，只需标出范围。需要逐句气泡时，再提供无字画和台词。换画、图层都可以省略。</p>
+          <div className="guide-buttons">
+            <a className="ink-button" href="?view=coordinates"><Crosshair size={16}/>标注画格与气泡</a>
+            <a href="./kit/dialogue-template.zip" className="secondary" download><Download size={16}/>下载旁读教学包</a>
+            <a className="link" href="./samples/ferry/comic.json" target="_blank" rel="noreferrer">示例清单<ArrowUpRight size={15}/></a>
+            <a className="link" href={PROJECT_URL+'/blob/main/docs/dialogue.md'} target="_blank" rel="noreferrer">旁读格式说明<ArrowUpRight size={15}/></a>
+          </div>
+          <details className="guide-support" ref={artBox}>
+            <summary>开画前可选 · 让创作 AI 保留素材<ChevronDown size={17}/></summary>
+            <p>这份提示词只帮助创作者提前保留需要的本地素材。已经定稿的作品可以直接使用上方的发布提示词。</p>
+            <textarea readOnly ref={artPrompt} aria-label="素材保留提示词" value={__ART_PREP_PROMPT__}/>
+            <div className="guide-buttons">
+              <CopyButton className="ink-button" text={__ART_PREP_PROMPT__} label="复制素材保留提示词"
+                onFail={()=>{if(artBox.current) artBox.current.open=true;artPrompt.current?.select()}}/>
+              <a className="link" href={PROJECT_URL+'/blob/main/docs/art-prep.md'} target="_blank" rel="noreferrer">开画前指南<ArrowUpRight size={15}/></a>
+            </div>
+          </details>
         </section>
         <details className="guide-support" id="support" ref={supportBox}>
           <summary><Heart size={17}/>让读者支持作者（可选）<ChevronDown size={16}/></summary>

@@ -131,6 +131,20 @@
 .guide-step:last-child { border: 0; }
 .step-num { color: var(--accent); font-size: 18px; font-weight: 800; font-style: italic; letter-spacing: -.025em; padding-top: 2px; }
 .guide-step > div:nth-child(2) { min-width: 0; flex: 1; }
+.guided-example {
+  margin-top:24px; padding:22px; border:1px solid var(--line); border-radius:18px;
+  background:var(--card); scroll-margin:80px; container-type:inline-size;
+}
+.guided-intro { display:grid; grid-template-columns:minmax(190px,36%) minmax(0,1fr); align-items:center; gap:26px; }
+.guided-intro h3 { font-size:20px; margin:7px 0 0; letter-spacing:-.02em; }
+.guided-cover, .guided-cover img { width:100%; height:auto; border-radius:11px; display:block; }
+.guided-example .guided-kicker { font-size:13px; color:var(--accent); font-weight:600; }
+.guide-step .guided-example p { margin:12px 0; font-size:14px; line-height:1.8; }
+.guided-example .guide-buttons { gap:10px 20px; margin:14px 0 0; }
+.guided-example .guide-support { border-top:1px solid var(--line); padding-top:13px; margin:17px 0 0; }
+.guided-example textarea { background:var(--soft); color:var(--ink); padding:14px; height:164px; font-size:14px; border-radius:10px; width:100%; }
+@container (max-width:560px) { .guided-intro { grid-template-columns:100%; gap:15px; } }
+@media (max-width:610px) { .guided-example { padding:14px; } }
 .guide-step h2 { display: flex; align-items: center; gap: 9px; font-size: 21px; letter-spacing: -.025em; }
 .guide-step p { margin: 11px 0 18px; line-height: 1.9; color: var(--muted); }
 .guide-step code { display: inline; background: var(--soft); color: var(--ink); padding: 3px 6px; font-size: 14px; border-radius: 4px; }

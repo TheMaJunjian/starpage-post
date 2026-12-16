@@ -3,6 +3,9 @@ import {rawUrl, repoSource, requestText} from './sources.ts'
 
 export const LITE_BRANCH = 'starpage-lite'
 declare const __SAMPLE_EDITIONS__: Record<string,unknown>
+export function hasSampleEdition(source:Source) {
+  return source.kind==='sample' && typeof __SAMPLE_EDITIONS__!=='undefined' && Object.hasOwn(__SAMPLE_EDITIONS__,source.id)
+}
 export const webProfile = {width:1280, quality:84}
 export const liteProfile = {width:840, quality:74}
 export type LiteSource = {ref?:string; path?:string}

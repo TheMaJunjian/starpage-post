@@ -1,15 +1,17 @@
 import { filmInfo, parseTrailer, type FilmInfo, type Trailer } from './trailer.ts'
 import { readSupport, type SupportLinks } from './support.ts'
 
-export const IMG = /\.(?:jpe?g|png|webp|gif|avif)$/i
+import { IMG, isObject, label, languageCode, picture } from './manifest.ts'
+import { focusPosition, guidedAssets, readGuides, translatedLines, type ArtPanel, type Dialogue, type Focus } from './guided.ts'
+export { IMG, isObject, label, languageCode, picture, relative } from './manifest.ts'
 export const MAX_PAGES = 20000
 export const MAX_CHAPTERS = 2000
 export const MAX_MANIFEST = 4 * 1024 * 1024
 export type Mode = 'paged' | 'scroll'
 export type Direction = 'ltr' | 'rtl'
-export type Translation = { postcard?: boolean; text?: string; src?: string; alt?: string }
+export type Translation = { lines?: Record<string,string>; postcard?: boolean; text?: string; src?: string; alt?: string }
 export type Edition = { language: string; images: boolean }
-export type Page = { src: string; postcard?: boolean; alt?: string; text?: string; translations?: Record<string, Translation> }
+export type Page = { src: string; dialogue?: Dialogue; panels?: ArtPanel[]; postcard?: boolean; alt?: string; text?: string; translations?: Record<string, Translation> }
 export type Chapter = { title: string; pages: Page[] }
 export type Comic = {
   title: string
@@ -55,15 +57,13 @@ export type Entry = {
   ad?: boolean
   pages: number
 }
-export type Position = { chapter: number; page: number }
+export type Position = { chapter: number; page: number; focus?: Focus; cue?: string }
 export type Progress = Position & {
   updated: number; src: string; chapterTitle: string; finished: boolean; edition?: Edition
   paragraph?: number; offset?: number; percent?: number
 }
 export type Marks = Record<string, Progress>
 export const message = (error: unknown) => error instanceof Error ? error.message : '读取失败，请稍后再试。'
-export const isObject = (v: unknown): v is Record<string, unknown> =>
-  typeof v === 'object' && v !== null && !Array.isArray(v)
 export function sourceKey(source: Source): string {
   switch (source.kind) {
     case 'sample': return 'sample/' + source.id
@@ -85,34 +85,7 @@ export function describe(book: Pick<Book,'comic'|'key'|'source'>): Entry {
     pages: c.chapters.reduce((n, ch) => n + ch.pages.length, 0),
   }
 }
-const control = /[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/
-export function label(value: unknown, field: string, max: number, fallback = '') {
-  if (value === undefined) return fallback
-  if (typeof value !== 'string' || value.length > max || control.test(value.replace(/[\n\r\t]/g, ''))) {
-    throw new Error(`${field} 应为不超过 ${max} 个字符的文字。`)
-  }
-  return value.trim() || fallback
-}
-export function relative(value: unknown, field = '路径'): string {
-  if (typeof value !== 'string' || !value.trim() || value.length > 1024 || /\p{Surrogate}/u.test(value) ||
-    control.test(value) || /[:\\]/.test(value) ||
-    value.split('/').some(part => !part || part === '.' || part === '..')) {
-    throw new Error(`${field} 应填写作品目录内的相对路径，例如 ch01/001.webp。`)
-  }
-  return value
-}
-export function picture(value: unknown, field: string) {
-  const file = relative(value, field)
-  if (!IMG.test(file)) throw new Error(`${field} 的图片格式不受支持。请用 JPG、PNG、WebP、GIF 或 AVIF。`)
-  return file
-}
-export function languageCode(value: unknown, field = '语言') {
-  if (typeof value === 'string' && /^[a-z]{2,3}(?:-[a-z0-9]{2,8}){0,3}$/i.test(value)) {
-    try { return Intl.getCanonicalLocales(value)[0] } catch { /* Report the offending field below. */ }
-  }
-  throw new Error(field + ' 的语言代码无效，请使用 en、ja、zh-Hans 等语言代码。')
-}
-function translationMap(value: unknown, field: string) {
+function translationMap(value: unknown, field: string, dialogue?: Dialogue, reading=false) {
   if (value === undefined) return
   if (!isObject(value)) throw new Error(field + ' 的 translations 应为以语言代码为键的对象。')
   const result: Record<string, Translation> = {}
@@ -125,8 +98,14 @@ function translationMap(value: unknown, field: string) {
     const text = label(part.text, where + ' 译文', 8000)
     const src = part.src === undefined ? undefined : picture(part.src, where + ' 译图')
     const alt = label(part.alt, where + ' 译图说明', 1000)
-    if (!text && !src) throw new Error(where + ' 需要译文 text 或译图 src。')
-    result[lang] = { ...(text && {text}), ...(src && {src}), ...(alt && {alt}),
+    let lines
+    try { lines=translatedLines(part.lines,where,dialogue) }
+    catch (e) {
+      if (!reading) throw e
+      if (!text && !src) continue
+    }
+    if (!text && !src && !lines) throw new Error(where + ' 需要译文 text、逐句译文 lines 或译图 src。')
+    result[lang] = { ...(lines && {lines}), ...(text && {text}), ...(src && {src}), ...(alt && {alt}),
         ...(src && typeof part.postcard==='boolean' && {postcard:part.postcard}) }
   }
   return Object.keys(result).length ? result : undefined
@@ -135,21 +114,30 @@ export function imagePaths(comic: Comic) {
   const paths = new Set([comic.cover])
   for (const ch of comic.chapters) for (const page of ch.pages) {
     paths.add(page.src)
+    for (const asset of guidedAssets(page)) paths.add(asset.src)
     for (const value of Object.values(page.translations || {})) {
       if (value.src) paths.add(value.src)
     }
   }
   return [...paths]
 }
-export function parsePage(p: unknown, field: string): Page {
+export function parsePage(p: unknown, field: string, reading=false): Page {
   if (!isObject(p)) return { src: picture(p, field) }
   const text = label(p.text, field + ' 原文', 8000)
   const alt = label(p.alt, field + ' 图片说明 alt', 1000)
-  const translations = translationMap(p.translations, field)
-  return { src: picture(p.src, field), ...(alt && {alt}), ...(text && {text}), ...(translations && {translations}),
+  // When reading a public book, a malformed optional feature must not hide the original page.
+  // Local imports, publication, compression and the checker always use the strict path.
+  const guides:Pick<Page,'panels'|'dialogue'>={}
+  for (const key of ['panels','dialogue'] as const) {
+    if (p[key]===undefined) continue
+    try { Object.assign(guides,readGuides({[key]:p[key]},field)) }
+    catch (e) { if (!reading) throw e }
+  }
+  const translations = translationMap(p.translations, field, guides.dialogue, reading)
+  return { src: picture(p.src, field), ...guides, ...(alt && {alt}), ...(text && {text}), ...(translations && {translations}),
     ...(typeof p.postcard==='boolean' && {postcard:p.postcard}) }
 }
-export function parseManifest(data: unknown): Comic {
+export function parseManifest(data: unknown, options?: { reading?: boolean }): Comic {
   if (!isObject(data)) throw new Error('comic.json 最外层应是一个 JSON 对象。')
   if (data.version !== undefined && data.version !== 1) throw new Error('目前支持 comic.json 的 version 1。')
   const title = label(data.title, 'title', 120)
@@ -168,7 +156,7 @@ export function parseManifest(data: unknown): Comic {
     }
     total += chapter.pages.length
     if (total > MAX_PAGES) throw new Error(`每部作品最多支持 ${MAX_PAGES} 页，请拆分成多卷。`)
-    const pages = chapter.pages.map((p,j) => parsePage(p, `${where}第 ${j + 1} 页`))
+    const pages = chapter.pages.map((p,j) => parsePage(p, `${where}第 ${j + 1} 页`,options?.reading))
     return { title: label(chapter.title, where + '标题', 120, where), pages }
   })
   if (data.direction !== undefined && data.direction !== 'rtl' && data.direction !== 'ltr') {
@@ -206,7 +194,7 @@ export function allowsPostcard(comic:Comic, picture?:Translation) {
 export function serialize(comic: Comic) {
   return JSON.stringify({
     version: 1, ...comic,
-    chapters: comic.chapters.map(ch => ({ ...ch, pages: ch.pages.map(p => p.alt || p.text || p.translations || p.postcard!==undefined ? p : p.src) })),
+    chapters: comic.chapters.map(ch => ({ ...ch, pages: ch.pages.map(p => p.panels || p.dialogue || p.alt || p.text || p.translations || p.postcard!==undefined ? p : p.src) })),
   }, null, 2) + '\n'
 }
 
@@ -270,13 +258,16 @@ export function clamp(n: number, max: number) {
 export function positionFor(comic: Comic, desired?: Partial<Progress>): Position {
   const chapter = clamp(desired?.chapter ?? 0, comic.chapters.length - 1)
   const page = clamp(desired?.page ?? 0, comic.chapters[chapter].pages.length - 1)
+  const lookup = (c: number, p: number): Position => ({
+    chapter:c, page:p, ...focusPosition(comic.chapters[c].pages[p], desired)
+  })
   if (desired?.src && comic.chapters[chapter].pages[page].src !== desired.src) {
     for (const [c, ch] of comic.chapters.entries()) {
       const p = ch.pages.findIndex(img => img.src === desired.src)
-      if (p >= 0) return { chapter: c, page: p }
+      if (p >= 0) return lookup(c,p)
     }
   }
-  return { chapter, page }
+  return lookup(chapter,page)
 }
 export function adjacent(comic: Comic, pos: Position, step: 1 | -1): Position | undefined {
   const { chapter: c, page: p } = pos

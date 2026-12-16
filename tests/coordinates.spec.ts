@@ -1,0 +1,101 @@
+import {test,expect,type Page} from '@playwright/test'
+import {resolve} from 'node:path'
+import {readFileSync} from 'node:fs'
+import {parsePage} from '../src/model.ts'
+
+const button=(p:Page,name:string)=>p.getByRole('button',{name,exact:true})
+const file=(name:string)=>resolve('public/samples/ferry',name+'.webp')
+
+test('annotate a local finished page and wordless picture, preview and export data with no upload',async({page})=>{
+  await page.goto('./?view=guide#dialogue')
+  await page.getByRole('link',{name:'标注画格与气泡'}).click()
+  const board=page.locator('.marker-sheet')
+  await expect(board).toBeVisible()
+  await expect(page.locator('.marker-box')).toHaveCount(3)
+  const requests:string[]=[]
+  page.on('request',r=>{
+    if (/^https?:/.test(r.url())&&(r.method()!=='GET'||/dusk\.webp|pier\.webp|private/.test(r.url()))) requests.push(r.url())
+  })
+  await page.getByLabel('选择本机漫画',{exact:true}).setInputFiles(file('dusk'))
+  await expect(board.locator('img')).toHaveAttribute('src',/^blob:/)
+  await expect(page.locator('.marker-box')).toHaveCount(0)
+  await expect(button(page,'复制本页')).toHaveCount(0)
+  const box=(await board.boundingBox())!
+  await page.mouse.move(box.x+box.width*.03,box.y+box.height*.02)
+  await page.mouse.down()
+  await page.mouse.move(box.x+box.width*.98,box.y+box.height*.32,{steps:5})
+  await page.mouse.up()
+  await expect(page.locator('.marker-box')).toHaveCount(1)
+  await button(page,'试读效果').click()
+  await expect(page.locator('.marker-box')).toHaveCount(0)
+  const preview=(await board.boundingBox())!
+  expect(preview.width/preview.height).toBeGreaterThan(1.4)
+  await button(page,'继续标注').click()
+  await button(page,'气泡').click()
+  await page.getByLabel('选择单独的无字图').setInputFiles(file('pier'))
+  await expect(page.locator('.marker-info')).toContainText('pier.webp')
+  await button(page,'添加台词').click()
+  await page.getByLabel('说话人',{exact:true}).fill('角色甲')
+  await page.getByLabel('第 1 句台词').fill('local/private 台词')
+  await expect(board).toBeVisible()
+  const clean=(await board.boundingBox())!
+  await board.click({position:{x:clean.width*.26,y:clean.height*.18}})
+  await button(page,'尾巴指向').click()
+  await board.click({position:{x:clean.width*.32,y:clean.height*.55}})
+  await button(page,'试读效果').click()
+  await expect(page.locator('.marker-dot')).toHaveCount(0)
+  await expect(page.locator('.speech-words')).toHaveText('local/private 台词')
+  const download=page.waitForEvent('download')
+  await button(page,'下载 JSON').click()
+  const saved=await download
+  expect(saved.suggestedFilename()).toBe('page.json')
+  const data=parsePage(JSON.parse(readFileSync(await saved.path(),'utf8')),'marked')
+  expect(data.panels).toHaveLength(1)
+  expect(data.panels![0].rect[2]).toBeCloseTo(.95,1)
+  expect(data.dialogue?.cleanSrc).toBe('pier.webp')
+  expect(data.dialogue?.lines).toHaveLength(1)
+  const [first]=data.dialogue!.lines
+  expect(first.at![0]).toBeCloseTo(.26,1)
+  expect(first.tail![1]).toBeCloseTo(.55,1)
+  expect(first.speaker).toBe('角色甲')
+  expect(data.translations).toBeUndefined()
+  await page.getByLabel('选择本机漫画',{exact:true}).setInputFiles({name:'bad.webp',mimeType:'image/webp',buffer:Buffer.from('broken')})
+  await expect(page.getByRole('alert')).toContainText('当前标注已保留')
+  expect(JSON.parse(await page.locator('.marker-export textarea').inputValue())).toEqual(data)
+  expect(requests).toEqual([])
+  expect(page.url()).not.toContain('private')
+})
+
+test('phone tap corners work in reverse order, reorder and undo keep stable ids and never mix in the sample',async({browser,baseURL})=>{
+  const page=await browser.newPage({baseURL,viewport:{width:360,height:780},hasTouch:true,isMobile:true})
+  try {
+    await page.goto('./?view=coordinates')
+    await page.getByLabel('选择本机漫画',{exact:true}).setInputFiles(file('dusk'))
+    const board=page.locator('.marker-sheet')
+    await expect(board.locator('img')).toHaveAttribute('src',/^blob:/)
+    await expect(board).toBeVisible()
+    const box=(await board.boundingBox())!
+    const tap=(x:number,y:number)=>board.tap({position:{x:box.width*x,y:box.height*y}})
+    await tap(.9,.35)
+    await expect(button(page,'取消选框')).toBeVisible()
+    await tap(.08,.01)
+    await tap(.1,.4)
+    await tap(.9,.68)
+    await expect(page.locator('.marker-box')).toHaveCount(2)
+    await button(page,'向前移动').click()
+    const value=async()=>JSON.parse(await page.locator('.marker-export textarea').inputValue())
+    expect((await value()).panels.map((p:{id:string})=>p.id)).toEqual(['p2','p1'])
+    await button(page,'撤销上一步').click()
+    const data=await value()
+    expect(data.panels[0].id).toBe('p1')
+    expect(data.panels[0].rect[0]).toBeCloseTo(.08,1)
+    expect(data.dialogue).toBeUndefined()
+    await button(page,'删除此格').click()
+    expect((await value()).panels).toHaveLength(1)
+    await button(page,'重标此格').click()
+    await expect(button(page,'复制本页')).toHaveCount(0)
+    await button(page,'取消选框').click()
+    await expect(button(page,'复制本页')).toBeEnabled()
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(360)
+  } finally {await page.close()}
+})

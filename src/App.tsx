@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { BookOpen, Bookmark, Check, ChevronRight, ExternalLink, Languages, Share2, Trash2 } from 'lucide-react'
+import { atEnd, type Focus } from './guided.ts'
 import { describe, message, positionFor, resumePosition, sourceKey, type Book, type Edition, type Entry, type Position, type Progress, type RepoSource, type Source } from './model.ts'
 import { describeWork, initialPlace, novelLanguages, type NovelBook, type Place, type Work } from './novel.ts'
 import { languageName, availableLanguages, resolveEdition } from './editions.ts'
@@ -20,6 +21,7 @@ type Dialog = {type: 'import'; state?: ImportState} | {type: 'info'; book: Work}
   {type: 'share'; url: string; novel?: boolean; pitch?: string} | {type: 'remove'; entry: Entry} | {type: 'unavailable'; entry: Entry; error: string}
 
 const NovelReader = lazy(()=>import('./NovelReader.tsx'))
+const CoordinateTool=lazy(()=>import('./CoordinateTool.tsx'))
 const Guide = lazy(()=>import('./Guide.tsx'))
 const CheckPage = lazy(()=>import('./CheckPage.tsx'))
 const UpdatePage = lazy(()=>import('./UpdatePage.tsx'))
@@ -28,7 +30,7 @@ const start = {chapter: 0, page: 0}
 const homeLink = (view: View) => window.location.pathname + (view === 'store' ? '' : view === 'trailer' ? '?format=preview' : '?view=' + view)
 function viewName(params: URLSearchParams): View {
   const view = params.get('view')
-  return view === 'history' || view === 'guide' || view === 'check' || view === 'updates' || view === 'studio' || view === 'shelf' ? view : 'store'
+  return view === 'history' || view === 'guide' || view === 'coordinates' || view === 'check' || view === 'updates' || view === 'studio' || view === 'shelf' ? view : 'store'
 }
 
 export function App() {
@@ -63,7 +65,7 @@ export function App() {
     const title = (story?.book || book)?.source.kind === 'local' ? '本地试读' :
       story ? story.book.novel.title+' · 小说' :
       book ? book.comic.title + (book.comic.trailer ? ' · 漫画预告' : '') :
-      previewChannel ? '漫画预告' : view === 'studio' ? '发布漫画预告' : view === 'guide' ? '发布指南' : view === 'updates' ? '上架作品更新' : view === 'check' ? '发布前检查' : view === 'history' ? '阅读历史' : view === 'shelf' ? '我的书架' : ''
+      previewChannel ? '漫画预告' : view === 'studio' ? '发布漫画预告' : view === 'coordinates' ? '画格与气泡标注' : view === 'guide' ? '发布指南' : view === 'updates' ? '上架作品更新' : view === 'check' ? '发布前检查' : view === 'history' ? '阅读历史' : view === 'shelf' ? '我的书架' : ''
     document.title = title ? title + ' · 星页邮局' : '星页邮局 Starpage Post · 漫画、小说与预告'
   }, [reading?.book, preview, story?.book, view, previewChannel])
   useEffect(() => {
@@ -117,7 +119,7 @@ export function App() {
   const record = useCallback((book: Book, pos: Position, edition: Edition) => {
     const {chapter, page} = pos
     const ch = book.comic.chapters[chapter]
-    const finished = chapter === book.comic.chapters.length - 1 && page === ch.pages.length - 1
+    const finished = chapter === book.comic.chapters.length - 1 && page === ch.pages.length - 1 && atEnd(ch.pages[page],pos)
     setData(d => ({...d,
       entries:book.source.kind==='sample' && !d.entries.some(e=>e.key===book.key)?[describe(book),...d.entries]:d.entries,
       marks: {...d.marks, [book.key]: { ...pos, edition, updated: Date.now(), finished,
@@ -239,8 +241,9 @@ export function App() {
       try {
         const source = sourceFromQuery(q)
         if (source) {
-          const target = q.has('ch') || q.has('page') ?
-            {chapter: Number(q.get('ch') || '1') - 1, page: Number(q.get('page') || '1') - 1} : undefined
+          const target = q.has('ch') || q.has('page') || q.has('focus') || q.has('cue') ?
+            {chapter: Number(q.get('ch') || '1') - 1, page: Number(q.get('page') || '1') - 1,
+              focus:(q.get('focus') || undefined) as Focus|undefined, cue:q.get('cue') || undefined} : undefined
           void open(source, {target, fromUrl: true})
         } else {
           if (document.fullscreenElement) void document.exitFullscreen().catch(() => {})
@@ -248,7 +251,7 @@ export function App() {
           setReading(undefined)
           setView(viewName(q))
           setStoreFilters(filtersFrom(q))
-          if (viewName(q)!=='guide' || !['#support','#catalog','#listing'].includes(location.hash)) {
+          if (viewName(q)!=='guide' || !['#support','#catalog','#listing','#dialogue'].includes(location.hash)) {
             requestAnimationFrame(() => window.scrollTo(0, shelfTop.current))
           }
         }
@@ -290,6 +293,8 @@ export function App() {
           <TrailerStudio add={addLocal} read={open}/>
         </Suspense> : view === 'check' ? <Suspense fallback={<div className="shell" role="status"><Spinner/> 正在加载检查工具…</div>}>
         <CheckPage guide={()=>go('guide')} open={book=>enter(book)}/>
+      </Suspense> : view === 'coordinates' ? <Suspense fallback={<div className="shell" role="status"><Spinner/> 正在打开本地标注工具…</div>}>
+        <CoordinateTool/>
       </Suspense> : view === 'guide' ? <Suspense fallback={<div className="shell" role="status"><Spinner/> 正在打开发布指南…</div>}>
         <Guide add={addLocal} read={open} preview={b=>enter(b)} check={()=>go('check')}/>
       </Suspense> :

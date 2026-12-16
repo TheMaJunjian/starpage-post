@@ -1,5 +1,7 @@
 # 星页邮局 · 发布前检查
 
+含[逐格与旁读](dialogue.md)的漫画或预告会得到 `guided` 摘要。检查器会核对坐标范围、画格和对白编号、逐句译文是否齐全、图层的出现范围与资源路径。已覆盖本页全部句子的译文可满足 `--require-text`。图片中谁在说话、字框是否遮脸和素材公开授权仍需人工核对。
+
 [打开网页检查工具](https://themajunjian.github.io/starpage-post/?view=check) · [下载独立脚本](https://themajunjian.github.io/starpage-post/kit/check-comic.mjs) · [SHA-256](https://themajunjian.github.io/starpage-post/kit/check-comic.mjs.sha256) · [完整发布提示词](../public/kit/AI_PROMPT.txt) · [清单格式](format.md)
 
 ## 网文小说

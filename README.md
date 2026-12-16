@@ -2,6 +2,10 @@
 
 **每个星夜，寄你一页。**
 
+[试读《明早的船》](https://themajunjian.github.io/starpage-post/?sample=ferry&ch=1&page=1) · [逐格与逐句旁读](docs/dialogue.md) · [标注画格与气泡](https://themajunjian.github.io/starpage-post/?view=coordinates) · [下载教学包](https://themajunjian.github.io/starpage-post/kit/dialogue-template.zip) · [可选的素材保留指南](docs/art-prep.md)
+
+漫画可以按原页发布，或用坐标标出画格。旁读时，读者点一句显示对应气泡，也可以按作者提供的画面切换动作。独立图层和手动视差按需启用，已有漫画无须修改。[开发计划](docs/roadmap.md)
+
 **创作者专注于创作，AI 负责整理和发布，邮局负责阅读和分发。**
 
 星页邮局是一款支持漫画、网文小说和电影漫画预告的静态阅读器。创作者把已完成的章节保存在自己的 GitHub 公开仓库，读者打开链接就能阅读、切换译文、收藏和续读。作者可以自行整理，也可以把确认过的成稿交给 AI。发布提示词保留作者的内容、风格和编排，只处理文件、获准的翻译、检查、发布和上架。

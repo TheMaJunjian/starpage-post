@@ -2,7 +2,7 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { existsSync, readFileSync } from 'node:fs'
 
-const samples = Object.fromEntries(['wind', 'neon', 'tanuki', 'orbit', 'mountain', 'fog'].map(id => [
+const samples = Object.fromEntries(['wind', 'neon', 'tanuki', 'orbit', 'mountain', 'fog', 'ferry'].map(id => [
   id, JSON.parse(readFileSync(`public/samples/${id}/comic.json`, 'utf8')),
 ]))
 const novels = Object.fromEntries(['stars','wind-text'].map(id=>[
@@ -27,6 +27,7 @@ export default defineConfig({
     __SAMPLE_EDITIONS__: JSON.stringify(sampleEditions),
     __NOVEL_PROMPT__: JSON.stringify(readFileSync('public/kit/NOVEL_PROMPT.txt', 'utf8')),
     __TRAILER_PROMPT__: JSON.stringify(readFileSync('public/kit/TRAILER_PROMPT.txt', 'utf8')),
+    __ART_PREP_PROMPT__: JSON.stringify(readFileSync('public/kit/ART_PREP_PROMPT.txt','utf8')),
     __PROMPT__: JSON.stringify(readFileSync('public/kit/AI_PROMPT.txt', 'utf8')),
     __LITE_PROMPT__: JSON.stringify(readFileSync('public/kit/LITE_PROMPT.txt', 'utf8')),
     __TRANSLATE_PROMPT__: JSON.stringify(readFileSync('public/kit/TRANSLATE_PROMPT.txt', 'utf8')),

@@ -48,12 +48,16 @@
 | `mode` | `paged` 翻页或 `scroll` 条漫，默认翻页。读者可在阅读设置中覆盖 |
 | `direction` | `ltr` 从左到右或 `rtl` 从右到左。两种都按剧情顺序写数组，不要倒排 |
 | `chapters` | 1 到 2000 话，每话一个对象。标题省略时显示默认话数 |
-| `chapters[].pages` | 每话至少一页。可用路径字符串，或含 `src` 和可选 `alt`、`text`、`translations`、`postcard` 的对象。读屏说明最多 1000 字符 |
+| `chapters[].pages` | 每话至少一页。可用路径字符串，或含 `src` 和可选 `alt`、`text`、`translations`、`postcard`、`panels`、`dialogue` 的对象。读屏说明最多 1000 字符 |
 
 - 支持 JPG、JPEG、PNG、WebP、GIF 和 AVIF，扩展名不区分大小写。文件路径区分大小写。漫画总计不超过 20000 页，清单不超过 4 MiB。
 - 路径使用正斜线，不加 `./` 前缀，中文、空格和 `#` 原样填写。不能使用外部网址、绝对路径、空目录段、`..` 或反斜线。
 - 请把图片作为可以直接访问的普通文件提交。Git LFS 指针文本不是图片。建议在公开前压缩超大原稿，并在手机上查看对白清晰度。
 - 编辑器可通过 `"$schema": "https://themajunjian.github.io/starpage-post/kit/comic.schema.json"` 开启字段提示。文件存在性、总页数等还需单独校验。
+
+## 逐格、旁读与换画
+
+普通页面保持原样。页面可加 `panels` 数组，标出整页上的阅读顺序和矩形范围。可选的 `dialogue` 提供按句出现的旁白、气泡和关键画面，支持 `translations.en.lines` 等逐句译文。分层和手动视差可单独提供。详见[完整格式和示例](dialogue.md)或[试读《明早的船》](https://themajunjian.github.io/starpage-post/?sample=ferry&ch=1&page=1)。
 
 ## 漫画明信片
 

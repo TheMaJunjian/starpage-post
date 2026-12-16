@@ -53,8 +53,8 @@ export function Cover({url, title, eager = false}: {url?: string; title: string;
       decoding="async" onLoad={e => fillMargins(e.currentTarget)} onError={() => setBad(true)} referrerPolicy="no-referrer" />
   </>
 }
-export function CopyButton({text, label = '复制链接', className = 'primary', onFail}: {
-  text: string; label?: string; className?: string; onFail?: () => void
+export function CopyButton({text, label = '复制链接', className = 'primary', onFail, onCopied}: {
+  text: string; label?: string; className?: string; onFail?: () => void; onCopied?: () => void
 }) {
   const [copied, setCopied] = useState(false)
   const [error, setError] = useState(false)
@@ -68,7 +68,7 @@ export function CopyButton({text, label = '复制链接', className = 'primary',
   async function copy() {
     try {
       await navigator.clipboard.writeText(text)
-      setCopied(true); setError(false)
+      setCopied(true); setError(false); onCopied?.()
     } catch {
       setError(true); onFail?.()
     }

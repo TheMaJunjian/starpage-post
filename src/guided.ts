@@ -1,0 +1,200 @@
+import { isObject, label, picture } from './manifest.ts'
+import type { Page, Position } from './model.ts'
+
+export type Point = [number,number]
+export type Rect = [number,number,number,number]
+export type ArtPanel = { id:string; rect:Rect }
+export type Line = {
+  id:string; text:string; speaker?:string; at?:Point; tail?:Point
+  src?:string; follow?:string
+}
+export type Layer = {
+  id:string; src:string; rect?:Rect; shift?:number; from?:string; to?:string
+}
+export type Dialogue = { cleanSrc?:string; lines:Line[]; background?:string; layers?:Layer[] }
+export type Focus = 'page'|'panels'|'dialogue'
+export type PictureMode = 'story'|'still'|'layers'
+export const entire:Rect=[0,0,1,1]
+
+const idPattern=/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,47}$/
+function id(value:unknown, where:string) {
+  if (typeof value!=='string' || !idPattern.test(value)) {
+    throw new Error(where+' 应以字母或数字开头，只含英文字母、数字、短横线和下划线，最长 48 位。')
+  }
+  return value
+}
+function row(value:unknown, keys:string[], where:string) {
+  if (!isObject(value)) throw new Error(where+' 应为对象。')
+  const unknown=Object.keys(value).find(key=>!keys.includes(key))
+  if (unknown!==undefined) throw new Error(where+' 包含无法读取的字段 '+unknown.slice(0,64)+'。请核对后移除。')
+  return value
+}
+function items<T>(raw:unknown, where:string, max:number, read:(value:unknown, key:string)=>T) {
+  if (!Array.isArray(raw)||!raw.length||raw.length>max) throw new Error(where+' 应包含 1 到 '+max+' 项。')
+  return raw.map((value,i)=>read(value,where+'['+i+']'))
+}
+function distinct(raw:unknown, where:string, names:Set<string>) {
+  const value=id(raw,where+'.id')
+  if (names.has(value)) throw new Error(where+' 的 id 重复了。')
+  names.add(value)
+  return value
+}
+const number=(n:unknown):n is number=>typeof n==='number'&&Number.isFinite(n)
+function point(raw:unknown,where:string):Point {
+  if (!Array.isArray(raw)||raw.length!==2||!raw.every(n=>number(n)&&n>=0&&n<=1)) {
+    throw new Error(where+' 应为两个 0 到 1 之间的坐标 [x,y]。')
+  }
+  return [raw[0],raw[1]]
+}
+function box(raw:unknown,where:string,bleed=false):Rect {
+  if (!Array.isArray(raw)||raw.length!==4||!raw.every(number)) throw new Error(where+' 应为 [左,上,宽,高] 四个数字。')
+  const [x,y,w,h]=raw
+  if (w<=0 || h<=0 || (bleed ?
+    x< -1||y< -1||w>3||h>3||x>=1||y>=1||x+w<=0||y+h<=0 :
+    x<0||y<0||x+w>1+1e-9||y+h>1+1e-9)) {
+    throw new Error(where+(bleed?' 图层必须与画面相交，左上在 [-1,1) 内，宽高大于 0 且不超过 3。':' 画格的宽高必须大于 0，不能超出整页。'))
+  }
+  return [x,y,w,h]
+}
+export function readGuides(page:Record<string,unknown>,field:string):Pick<Page,'dialogue'|'panels'> {
+  const result:Pick<Page,'dialogue'|'panels'>={}
+  if (page.panels!==undefined) {
+    const ids=new Set<string>()
+    result.panels=items(page.panels,field+'.panels',128,(entry,where)=>{
+      const p=row(entry,['id','rect'],where)
+      return {id:distinct(p.id,where,ids),rect:box(p.rect,where+'.rect')}
+    })
+  }
+  if (page.dialogue===undefined) return result
+  const where=field+'.dialogue'
+  const d=row(page.dialogue,['cleanSrc','lines','background','layers'],where)
+  const ids=new Set<string>()
+  const lines=items<Line>(d.lines,where+'.lines',256,(entry,key)=>{
+    const line=row(entry,['id','text','speaker','at','tail','src','follow'],key)
+    const text=label(line.text,key+'.text',600)
+    if (!text) throw new Error(key+'.text 不能为空。')
+    const speaker=label(line.speaker,key+'.speaker',48)
+    const parsed:Line={id:distinct(line.id,key,ids),text}
+    if (speaker) parsed.speaker=speaker
+    if (line.src!==undefined) parsed.src=picture(line.src,key+'.src')
+    if (line.at!==undefined) parsed.at=point(line.at,key+'.at')
+    if (line.tail!==undefined) parsed.tail=point(line.tail,key+'.tail')
+    if (line.follow!==undefined) parsed.follow=id(line.follow,key+'.follow')
+    return parsed
+  })
+  const spec:Dialogue={lines}
+  if (d.cleanSrc!==undefined) spec.cleanSrc=picture(d.cleanSrc,where+'.cleanSrc')
+  if (d.background!==undefined) {
+    if (d.layers===undefined) throw new Error(where+'.background 需要配合 layers 使用。')
+    spec.background=picture(d.background,where+'.background')
+  }
+  const layerNames=new Set<string>()
+  if (d.layers!==undefined) spec.layers=items<Layer>(d.layers,where+'.layers',12,(entry,key)=>{
+    const l=row(entry,['id','src','rect','shift','from','to'],key)
+    const layer:Layer={id:distinct(l.id,key,layerNames),src:picture(l.src,key+'.src')}
+    if (l.rect!==undefined) layer.rect=box(l.rect,key+'.rect',true)
+    if (l.shift!==undefined) {
+      if (!number(l.shift)||l.shift<0||l.shift>0.12) throw new Error(key+'.shift 的范围是 0 到 0.12。')
+      layer.shift=l.shift
+    }
+    for (const k of ['from','to'] as const) if (l[k]!==undefined) {
+      layer[k]=id(l[k],key+'.'+k)
+      if (!ids.has(layer[k])) throw new Error(key+'.'+k+' 未指向本页的对白编号。')
+    }
+    if (layer.from && layer.to && lineNumber(spec,layer.from)>lineNumber(spec,layer.to)) throw new Error(key+' 的 from 不能晚于 to。')
+    return layer
+  })
+  lines.forEach((line,i)=>{
+    if (!line.follow) return
+    const layer=spec.layers?.find(l=>l.id===line.follow)
+    if (!layer || !visibleAt(spec,layer,i+1)) throw new Error(where+'.lines['+i+'].follow 必须指向本句可见的图层。')
+  })
+  result.dialogue=spec
+  return result
+}
+export function translatedLines(raw:unknown,where:string,dialogue?:Dialogue) {
+  if (raw===undefined) return
+  if (!dialogue||!isObject(raw)) throw new Error(where+'.lines 应为本页 dialogue 的逐句译文对象。')
+  const map:Record<string,string>={}
+  for (const line of dialogue.lines) {
+    const text=label(Object.hasOwn(raw,line.id)?raw[line.id]:undefined,where+'.lines.'+line.id,600)
+    if (!text) throw new Error(where+'.lines 缺少 '+line.id+' 的译文。')
+    map[line.id]=text
+  }
+  if (Object.keys(raw).length!==dialogue.lines.length) throw new Error(where+'.lines 有多余的对白编号。')
+  return map
+}
+export function transcript(dialogue:Dialogue,translated?:Record<string,string>) {
+  return dialogue.lines.map(l=>(l.speaker?l.speaker+'　':'')+(translated?.[l.id]??l.text)).join('\n')
+}
+
+// Shared by readers, validation, release selection and both compression paths.
+export function guidedAssets(page:Page) {
+  const d=page.dialogue
+  const assets:{src:string; field:string}[]=[]
+  if (d?.cleanSrc) assets.push({src:d.cleanSrc,field:'dialogue.cleanSrc'})
+  d?.lines.forEach((l,i)=>{if(l.src) assets.push({src:l.src,field:'dialogue.lines['+i+'].src'})})
+  if (d?.background) assets.push({src:d.background,field:'dialogue.background'})
+  d?.layers?.forEach((l,i)=>assets.push({src:l.src,field:'dialogue.layers['+i+'].src'}))
+  return assets
+}
+export function remapDialogue(d:Dialogue, file:(src:string)=>string, layers=true):Dialogue {
+  const result:Dialogue={lines:d.lines.map(({src,follow,...rest})=>({
+    ...rest,...(src && {src:file(src)}),...(layers && follow && {follow})
+  }))}
+  if (d.cleanSrc) result.cleanSrc=file(d.cleanSrc)
+  if (layers && d.background) result.background=file(d.background)
+  if (layers && d.layers) result.layers=d.layers.map(l=>({...l,src:file(l.src)}))
+  return result
+}
+
+export function focusOf(page:Page,pos:Partial<Position>) :Focus {
+  if (pos.focus==='page') return 'page'
+  if (pos.focus==='panels' && page.panels) return 'panels'
+  return page.dialogue?'dialogue':'page'
+}
+export function stepsFor(page:Page,focus:Focus) {
+  return focus==='dialogue'?page.dialogue?.lines:focus==='panels'?page.panels:undefined
+}
+export function focusPosition(page:Page,pos?:Partial<Position>):Pick<Position,'focus'|'cue'> {
+  if (!pos || (!page.panels&&!page.dialogue)) return {}
+  const focus=focusOf(page,pos)
+  const cue=stepsFor(page,focus)?.find(x=>x.id===pos.cue)?.id
+  return {...((focus!=='page'||pos.focus==='page')&&{focus}),...(cue&&{cue})}
+}
+export function guidedTurn(page:Page,pos:Position,delta:1|-1,target?:{pos:Position;page:Page}):Position|undefined {
+  const focus=focusOf(page,pos)
+  const items=stepsFor(page,focus)
+  if (items) {
+    const next=items.findIndex(item=>item.id===pos.cue)+1+delta
+    if (next>=0 && next<=items.length) return {chapter:pos.chapter,page:pos.page,focus,...(next>0&&{cue:items[next-1].id})}
+  }
+  if (!target) return
+  const intent=pos.focus==='page'?'page':focus==='panels'?'panels':undefined
+  const chosen=focusOf(target.page,{focus:intent})
+  const steps=stepsFor(target.page,chosen)
+  if (!steps) return {...target.pos,...(intent==='page'&&{focus:intent})}
+  const cue=delta===-1 ? steps.at(-1)?.id : chosen==='panels'?steps[0].id:undefined
+  return {...target.pos,focus:chosen,...(cue&&{cue})}
+}
+export function atEnd(page:Page,pos:Position) {
+  const steps=stepsFor(page,focusOf(page,pos))
+  return !steps || steps.at(-1)?.id===pos.cue
+}
+function lineNumber(d:Dialogue,id:string) {
+  return d.lines.findIndex(l=>l.id===id)+1
+}
+export function visibleAt(d:Dialogue,l:Layer,step:number) {
+  return (!l.from || step>=lineNumber(d,l.from)) && (!l.to || step<=lineNumber(d,l.to))
+}
+export function sceneAt(page:Page,step:number,mode:PictureMode) {
+  const d=page.dialogue
+  let src=d?.cleanSrc??page.src
+  const layers=mode==='layers'&&d?.layers ? d.layers.filter(l=>visibleAt(d,l,step)) : []
+  if (mode==='layers' && d?.background) src=d.background
+  else if (mode!=='still' && d) {
+    // Seeking backwards must not depend on which pictures happened to load.
+    for (const line of d.lines.slice(0,step)) if (line.src) src=line.src
+  }
+  return {src,layers}
+}

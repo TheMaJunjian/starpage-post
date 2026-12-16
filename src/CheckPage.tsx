@@ -67,6 +67,7 @@ function ReportView({report,scopeNote,preview,previewing,url}:{
       {report.novel?<p>小说 · {s.chapters} 章{report.scope!=='manifest' && ' · 找到 '+s.checkedFiles+' 个文件'}</p>:<p>{s.chapters} 话 · {s.pages} 页 · {s.transcripts} 页原文 · {s.images} 张引用图片
         {report.scope!=='manifest' && ' · 找到 '+s.checkedFiles+' 张'}</p>}
         {report.trailer && <p>漫画预告 · {report.trailer}。请人工核对上映资料、授权、片方声明、链接，以及每张画面和译文是否剧透。</p>}
+        {report.guided && <p>分格与旁读 · {report.guided.panels} 格，{report.guided.dialoguePages} 页旁读，{report.guided.lines} 句，{report.guided.frames} 次换画，{report.guided.layers} 个图层。请核对公开范围和实际位置。</p>}
         {report.postcards && <p>漫画明信片 · 原图 {report.postcards.original} 页 · 译图 {report.postcards.translations} 张。请逐张确认作者同意读者摘图分享。</p>}
         {report.supportProviders && <p>支持作者 · {report.supportProviders.join('、')}。仅检查地址格式，发布前请打开主页核对收款人。</p>}
     </div>}

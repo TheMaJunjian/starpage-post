@@ -16,7 +16,7 @@ export function availableLanguages(comic: Comic) {
         entry = {code, name: languageName(code), textCount: 0, imageCount: 0}
         stats.set(code,entry)
       }
-      if (translation.text) entry.textCount++
+      if (translation.text || translation.lines) entry.textCount++
       if (translation.src) entry.imageCount++
     }
   }

@@ -143,6 +143,10 @@ export function run(args) {
       else console.log(`${report.ok?'✓ 通过':'✗ 未通过'}  ${s.title||'comic.json'} · ${s.chapters} 话 · ${s.pages} 页 · ${s.checkedFiles} 个文件`)
       if (report.trailer) console.log('  漫画预告 · '+report.trailer+' · 需人工复核授权、外链、画面和译文是否剧透。')
       if (report.supportProviders) console.log('  支持作者 · '+report.supportProviders.join('、')+' · 只检查地址格式，请自行核对收款人。')
+      if (report.guided) {
+        const g=report.guided
+        console.log('  分格与旁读 · '+g.panels+' 格，'+g.dialoguePages+' 页，'+g.lines+' 句，'+g.frames+' 次换画，'+g.layers+' 个图层。请核对公开范围。')
+      }
       if (report.postcards) console.log('  漫画明信片 · 原图 '+report.postcards.original+' 页 · 译图 '+report.postcards.translations+' 张，请逐张确认作者同意摘图分享。')
       for (const l of report.languages) if (report.novel) console.log('  '+l.code+'  译文 '+l.covered+'/'+s.chapters+' 章')
       else console.log(`  ${l.code}  翻译 ${l.covered}/${s.pages} 页 · 译文 ${l.textPages} · 译图 ${l.imagePages}`)

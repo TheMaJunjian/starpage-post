@@ -1,3 +1,4 @@
+import { transcript } from './guided.ts'
 import { useRef } from 'react'
 import { Check, ChevronDown, Languages, RefreshCw, X } from 'lucide-react'
 import { languageName, ORIGINAL, type LanguageInfo } from './editions.ts'
@@ -61,6 +62,8 @@ export function Caption({edition, page, original, index, failed, translated, sel
   const lang = edition.language
   const entry = page.translations?.[lang]
   const language = languageName(lang)
+  const text=entry?.text || (entry?.lines && page.dialogue ? transcript(page.dialogue,entry.lines):'')
+  const originalText=page.text || (page.dialogue ? transcript(page.dialogue):'')
   return <aside className="caption" aria-label="逐页译文">
     <header>
       <button className="language-trigger" onClick={select} aria-label={'选择翻译语言，当前为 ' + language}>
@@ -78,16 +81,16 @@ export function Caption({edition, page, original, index, failed, translated, sel
         译图未能加载，已显示原图。
         <button onClick={()=>retry(entry.src!)}><RefreshCw size={13}/>重试译图</button>
       </div>}
-      {entry?.text ?
+      {text ?
         <div className="caption-text">
           <div className="caption-label">第 {index + 1} 页 · 译文</div>
-          <p lang={lang} dir="auto">{entry.text}</p>
+          <p lang={lang} dir="auto">{text}</p>
         </div> :
         <p className="caption-hint">{!entry ? '本页暂无翻译，已显示原图。' :
           translated ? '本页为作者提供的译图。' : '本页仅提供译图。'}</p>}
-      {page.text && <div className="caption-original">
+      {originalText && <div className="caption-original">
         <div className="caption-label">原文</div>
-        <p lang={original} dir="auto">{page.text}</p>
+        <p lang={original} dir="auto">{originalText}</p>
       </div>}
     </div>
   </aside>

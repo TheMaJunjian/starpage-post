@@ -3,6 +3,7 @@ import {lstat, mkdir, readFile, readdir, realpath, stat, writeFile} from 'node:f
 import {dirname, isAbsolute, join, relative, resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import sharp from 'sharp'
+import {remapDialogue} from '../src/guided.ts'
 import {imagePaths, MAX_MANIFEST, parseManifest, serialize} from '../src/model.ts'
 import {assetName, digest, identity, liteProfile, parseLite, webProfile} from '../src/lite.ts'
 
@@ -92,6 +93,7 @@ export async function webEdition(source,destination,progress) {
   delete book.lite
   for (const chapter of book.chapters) for (const page of chapter.pages) {
     page.src=mapping.get(page.src)
+    if (page.dialogue) page.dialogue=remapDialogue(page.dialogue,path=>mapping.get(path))
     for (const t of Object.values(page.translations??{})) if (t.src) t.src=mapping.get(t.src)
   }
   const json=serialize(parseManifest(book))

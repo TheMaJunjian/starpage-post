@@ -2,8 +2,10 @@ import { lazy, memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo,
 import {
   Archive, ArrowLeft, ArrowRight, BookOpen, Bookmark, Check, ChevronDown, ChevronLeft, ChevronRight,
   Columns2, Download, ExternalLink, GalleryVertical, ImageOff, Languages, List, Maximize, Minimize, Minus,
-  Plus, RefreshCw, Settings2, Share2, X,
+  MessageCircle, PanelsTopLeft, Plus, RefreshCw, Settings2, Share2, X,
 } from 'lucide-react'
+import { focusOf, guidedTurn, stepsFor, type Focus } from './guided.ts'
+import { GuidedStage } from './GuidedStage.tsx'
 import { adjacent, allowsPostcard, clamp, describe, serialize, type Book, type Edition, type Position } from './model.ts'
 import { availableLanguages, displayPage } from './editions.ts'
 import { useQuality } from './useQuality.ts'
@@ -147,6 +149,8 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
   const {chapter: c, page: p} = pos
   const ch = book.comic.chapters[c]
   const page = ch.pages[p]
+  const focus=focusOf(page,pos)
+  const guided=focus!=='page'
   const current = displayPage(page, edition, broken)
   const sheetProps = {book, chapter:c, edition, broken, failedArt,lite,images,original}
   const asset=images?.get(current.src)
@@ -162,7 +166,7 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
   const intro=trailer && direct ? introductionLink(book.source,location.href) : undefined
   const back=trailer?'返回电影简介':backToStore?'返回书城':'返回书架'
   const close = () => setPanel(undefined)
-  const hasCard=direct && allowsPostcard(book.comic,current.translated?current.translation:page) && (!lite || !!asset)
+  const hasCard=!guided && direct && allowsPostcard(book.comic,current.translated?current.translation:page) && (!lite || !!asset)
   function createCard() {
     if (!hasCard) return
     const image=viewport.current?.querySelector<HTMLImageElement>('.sheet.ok[data-page="'+p+'"] img')??null
@@ -175,7 +179,17 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
     cancelAnimationFrame(scrollFrame.current)
     readingScroll.current = -1
     setImmersive(false)
-    move(pos, next)
+    const fullPage=guided&&next.language&&(next.images||!page.translations?.[next.language]?.lines)
+    move(fullPage?{chapter:c,page:p,focus:'page'}:pos,next)
+    close()
+  }
+  function changeFocus(mode:Focus) {
+    cancelAnimationFrame(scrollFrame.current)
+    readingScroll.current=-1
+    setImmersive(false)
+    setZoom(100)
+    const cue=mode==='panels'?page.panels?.[0].id:undefined
+    move({chapter:c,page:p,focus:mode,cue})
     close()
   }
   function jump(target: Position) {
@@ -185,12 +199,13 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
     if (target.chapter === c && target.page === p) scrollToPage(p)
   }
   function turn(delta: 1 | -1) {
-    const target = delta === 1 ? next : prev
+    const destination = delta === 1 ? next : prev
+    const target=guidedTurn(page,pos,delta,destination&&{pos:destination,page:book.comic.chapters[destination.chapter].pages[destination.page]})
     if (target) jump(target)
     else if (delta === 1) setPanel('finish')
   }
   function toPage(index: number) {
-    jump({chapter: c, page: clamp(index, total-1)})
+    jump({chapter:c,page:clamp(index,total-1),...(pos.focus==='page'&&{focus:'page'})})
   }
   function scrollToPage(page: number) {
     const view = viewport.current
@@ -222,20 +237,21 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
     observer.observe(content.current)
     observer.observe(viewport.current)
     return () => observer.disconnect()
-  }, [strip, c, restorePosition])
+  }, [strip, c, guided, restorePosition])
   useLayoutEffect(() => {
     if (!strip || readingScroll.current !== p) scrollToPage(p)
     readingScroll.current = -1
     setPageInput(String(p + 1))
-  }, [c, p, strip])
+  }, [c, p, strip, guided])
   useLayoutEffect(() => {
+    if (guided || !viewport.current) return
     if (strip) restorePosition()
     else {
-      const view = viewport.current!
+      const view = viewport.current
       view.scrollLeft = (view.scrollWidth - view.clientWidth) / 2
       if (zoom === 100) view.scrollTop = 0
     }
-  }, [zoom, width, strip, edition.language, edition.images, broken, lite, images, restorePosition])
+  }, [zoom, width, strip, guided, edition.language, edition.images, broken, lite, images, restorePosition])
   useLayoutEffect(() => () => cancelAnimationFrame(scrollFrame.current), [])
   useEffect(() => {
     const changed = () => setFull(!!document.fullscreenElement)
@@ -261,11 +277,12 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
       anchor.current = stripPosition(view, pages.children[left] as HTMLElement)
       if (left !== p && left < total) {
         readingScroll.current = left
-        move({chapter: c, page: left})
+        move({chapter: c, page: left,...((ch.pages[left].dialogue||ch.pages[left].panels)&&{focus:'page'})})
       }
     })
   }
   function toggleMode() {
+    if (guided) changeFocus('page')
     readingScroll.current = -1
     setZoom(100)
     setPrefs({...prefs, mode: strip ? 'paged' : 'scroll'})
@@ -282,10 +299,11 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
     if (panel || e.metaKey || e.altKey || e.ctrlKey || e.defaultPrevented) return
     const target = e.target as HTMLElement
     if (target.tagName === 'INPUT' || target.tagName === 'SELECT' || target.tagName === 'TEXTAREA') return
-    if (target.closest('.caption-body') && ['PageUp','PageDown','ArrowUp','ArrowDown','Home','End',' '].includes(e.key)) return
+    if (target.closest('.caption-body,.guided-list') && ['PageUp','PageDown','ArrowUp','ArrowDown','Home','End',' '].includes(e.key)) return
     if (target.closest('button,a') && (e.key === 'Enter' || e.key === ' ')) return
     const view = viewport.current!
-    const canScroll = strip || zoom > 100 || width
+    const canScroll = !guided&&(strip || zoom > 100 || width)
+    if (guided && ['+','=','-','0'].includes(e.key)) return
     switch (e.key) {
       case 'ArrowLeft': turn(rtl ? 1 : -1); break
       case 'ArrowRight': turn(rtl ? -1 : 1); break
@@ -298,8 +316,11 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
         if (canScroll && view.scrollTop > 1) view.scrollBy({top: e.key === 'ArrowUp' ? -80 : -view.clientHeight * 0.86})
         else turn(-1)
         break
-      case 'Home': toPage(0); break
-      case 'End': toPage(total - 1); break
+      case 'Home': if (guided) move({chapter:c,page:p,focus});else toPage(0);break
+      case 'End':
+        if (guided) move({chapter:c,page:p,focus,cue:stepsFor(page,focus)?.at(-1)?.id})
+        else toPage(total-1)
+        break
       case '+': case '=': zoomBy(25); break
       case '-': zoomBy(-25); break
       case '0': setZoom(100); break
@@ -309,7 +330,8 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
       case 't': case 'T': setPanel('languages'); break
       case 'Escape':
         if (document.fullscreenElement) return
-        if (immersive) setImmersive(false)
+        if (guided) changeFocus('page')
+        else if (immersive) setImmersive(false)
         else leave()
         break
       default: return
@@ -340,7 +362,7 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
     }
   }
   const modeLabel = strip ? '切换翻页模式' : '切换条漫模式'
-  return <section aria-label="漫画阅读器" className={'reader ' + (immersive ? 'immersive ' : '') + 'paper-' + (prefs.paper || 'ink')}
+  return <section aria-label="漫画阅读器" className={'reader ' + (guided?'guided-reader ':immersive ? 'immersive ' : '') + 'paper-' + (prefs.paper || 'ink')}
     style={{'--zoom': zoom / 100, '--progress': percent + '%'} as CSSProperties}>
     <header className="reader-top">
       <IconButton label={back} onClick={leave}><ArrowLeft/></IconButton>
@@ -356,9 +378,13 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
         {quality.supported && (lite || quality.available) && <button className="quality-toggle"
           title={lite?'当前为省流版，切换至原图':'当前为原图，切换至省流版'}
           aria-label={lite?'省流中，切换到原画质':'原画质，切换到省流版'} onClick={()=>quality.choose(!lite)}>{lite?'省流':'原画质'}</button>}
-        <IconButton label={modeLabel} className="mode-switch" onClick={toggleMode}>
+        {!guided&&(page.panels||page.dialogue)&&<IconButton className="mode-switch guided-trigger"
+          label={page.dialogue?'开启旁读':'开启逐格阅读'} onClick={()=>changeFocus(page.dialogue?'dialogue':'panels')}>
+          {page.dialogue?<MessageCircle/>:<PanelsTopLeft/>}<span>{page.dialogue?'旁读':'逐格'}</span>
+        </IconButton>}
+        {!guided&&<IconButton label={modeLabel} className="mode-switch" onClick={toggleMode}>
           {strip ? <Columns2/> : <GalleryVertical/>}<span>{strip ? '翻页' : '条漫'}</span>
-        </IconButton>
+        </IconButton>}
         <IconButton label="漫画翻译" className="mode-switch translate-tool" aria-pressed={!!edition.language}
           onClick={() => setPanel('languages')}>
           <Languages/><span>翻译</span>
@@ -374,6 +400,11 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
       </div>
     </header>
 
+    {guided ? <GuidedStage key={c+':'+p+':'+focus} book={book} pos={pos} edition={edition}
+      prevPage={!!prev} nextLabel={!next?trailer?'预告结束':'阅读完成':next.chapter===c?'下一页':entry.volumes?'下一卷':'下一话'}
+      original={original} images={images} lite={lite} retry={quality.retry} qualityError={quality.error}
+      turn={turn} changeFocus={changeFocus} seek={cue=>move({chapter:c,page:p,focus,cue})}
+      chapters={()=>setPanel('chapters')} favorite={favorite} saved={saved}/> : <>
     <div className={'stage' + (edition.language && !immersive ? ' has-caption' : '')}>
       <div className="visual-pages">
       <div className={'viewport ' + (strip ? 'strip' : width ? 'fit-width' : 'fit-page')} ref={viewport}
@@ -432,14 +463,16 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
         <Bookmark fill={saved ? 'currentColor' : 'none'}/>
       </IconButton>
     </footer>
+    </>}
 
     {panel === 'chapters' && <Modal title="章节目录" close={close} variant="reader-panel chapter-dialog">
       <p>{book.comic.title} · {lengthLabel(entry)} · {entry.pages} 页</p>
+      {book.key==='sample/ferry' && <a className="link companion" href="?view=guide#dialogue"><BookOpen size={16}/>了解这部样例的做法</a>}
       {book.key==='sample/wind' && <a className="link companion" href="?sample=wind-text"><BookOpen size={16}/>读《风的来信》小说版</a>}
       <div className="chapter-list">
         {book.comic.chapters.map((item,i) => <button key={i} className={i === c ? 'selected' : ''} aria-current={i === c ? 'true' : undefined}
           ref={el => { if (el && i === c) requestAnimationFrame(() => el.scrollIntoView({block:'nearest'})) }}
-          onClick={() => jump({chapter:i, page:0})}>
+          onClick={() => jump({chapter:i,page:0,...(pos.focus==='page'&&{focus:'page'})})}>
           <span>{chapterLabel(item.title,i)}</span><small>{item.pages.length} 页</small>{i === c ? <Check size={16}/> : <ChevronRight size={16}/>}
         </button>)}
       </div>
@@ -452,11 +485,16 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
             <button aria-pressed={!lite} className={!lite?'active':''} onClick={original}>原画质</button>
             <button aria-pressed={lite} className={lite?'active':''} onClick={()=>quality.choose(true)}>省流版</button>
           </div></div>
-          <p className="quality-note">{lite ? asset ? '本页 '+byteLabel(asset.bytes)+'，原图 '+byteLabel(asset.original)+'。翻页时不预载下一页。' :
+          <p className="quality-note">{guided && lite && images?'已启用省流版。只按需加载当前画面，未开启的图层不会下载。':lite ? asset ? '本页 '+byteLabel(asset.bytes)+'，原图 '+byteLabel(asset.original)+'。翻页时不预载下一页。' :
             quality.error || '正在读取省流版…' : quality.available ?
               '选择省流版可减少下载量。你的选择会保存在此浏览器中。' : '可尝试加载作者在同一仓库发布的省流版。'}</p>
         </>}
-        <div><span>阅读模式</span><div className="segments">
+        {(page.dialogue || page.panels)&&<div><span>漫画画面</span><div className="segments">
+          <button className={!guided?'active':''} aria-pressed={!guided} onClick={()=>changeFocus('page')}>整页</button>
+          {page.panels&&<button className={focus==='panels'?'active':''} aria-pressed={focus==='panels'} onClick={()=>changeFocus('panels')}>逐格</button>}
+          {page.dialogue&&<button className={focus==='dialogue'?'active':''} aria-pressed={focus==='dialogue'} onClick={()=>changeFocus('dialogue')}>旁读</button>}
+        </div></div>}
+        {!guided&&<><div><span>阅读模式</span><div className="segments">
           <button className={!strip ? 'active':''} aria-pressed={!strip} onClick={() => strip && toggleMode()}>翻页</button>
           <button className={strip ? 'active':''} aria-pressed={strip} onClick={() => !strip && toggleMode()}>条漫</button>
         </div></div>
@@ -475,15 +513,16 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
           <button onClick={() => setZoom(100)}>{zoom}%</button>
           <IconButton label="放大页面" disabled={zoom >= 300} onClick={() => zoomBy(25)}><Plus/></IconButton>
         </div></div>
+        </>}
         <div><span>阅读背景</span><div className="paper-options">
           {(['ink','sepia','white'] as const).map((paper,i) => <IconButton key={paper} label={['深灰','暖纸','白色'][i]}
             className={paper} aria-pressed={prefs.paper === paper} onClick={() => setPrefs({...prefs,paper})}>
             {prefs.paper === paper && <Check size={16}/>}</IconButton>)}
         </div></div>
       </div>
-      <p className="hint">点画面中间可收起或显示工具栏。翻页时可点两侧、左右滑动，或使用方向键。</p>
+      {guided?<p className="hint">点画面继续，用方向键前进或后退。再次点当前台词可收起气泡，切换到整页可使用缩放与条漫。</p>:<p className="hint">点画面中间可收起或显示工具栏。翻页时可点两侧、左右滑动，或使用方向键。</p>}
       <p className="hint keys">C 目录　T 翻译　M 模式　F 全屏　Esc 返回</p>
-      {book.source.kind === 'local' && <p className="hint">「导出清单」包含全部章节和翻译。只分享部分成稿，请选「导出发布包」。</p>}
+      {book.source.kind === 'local' && <p className="hint">「导出清单」包含全部章节、翻译和旁读资料。只分享部分成稿，请选「导出发布包」。</p>}
       <div className="settings-bottom">
         {book.source.kind === 'github' && <a href={sourcePage(book.source)} target="_blank" rel="noreferrer">
           <ExternalLink size={16}/>查看仓库</a>}
@@ -508,6 +547,7 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
         {direct && <button className="link film-send" onClick={()=>setPanel('share')}><Share2 size={16}/>分享漫画预告</button>}
       </> : <p>《{book.comic.title}》{lengthLabel(entry)}，共 {entry.pages} 页。</p>}
       <SupportPanel book={book}/>
+      {book.key==='sample/ferry' && <a className="link companion" href="?view=guide#dialogue"><BookOpen size={16}/>查看旁读指南和教学包</a>}
       <div className="modal-actions">
         <button className="secondary" onClick={() => jump({chapter:0,page:0})}><BookOpen size={17}/>再读一次</button>
         <button className="primary" onClick={leave}>{back}<ArrowRight size={17}/></button>

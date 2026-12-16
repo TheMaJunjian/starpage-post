@@ -1,3 +1,4 @@
+import { guidedAssets, remapDialogue } from './guided.ts'
 import { imagePaths, MAX_MANIFEST, parseManifest, serialize, type Book, type Comic, type Page, type Translation } from './model.ts'
 import { readSupport, type SupportLinks } from './support.ts'
 import { assetName, digest, identity, liteProfile, parseLite, webProfile } from './lite.ts'
@@ -12,6 +13,9 @@ export type ReleaseOptions = {
   intro?: boolean
   trailer?: boolean
   transcripts?: boolean
+  panels?:boolean
+  dialogue?:boolean
+  layers?:boolean
   descriptions?: boolean
   languages?: Record<string,TranslationSelection>
   format?: OutputFormat
@@ -88,6 +92,11 @@ export function prepareVolume(book: Book, selected: boolean[], title: string, au
       const p=ch.pages[pos]
       const stem = `ch${String(number).padStart(2,'0')}/${String(j+1).padStart(3,'0')}`
       const page:Page={src:add(p.src,stem)}
+      if (p.panels && options.panels) page.panels=p.panels
+      if (p.dialogue && options.dialogue) {
+        let serial=0
+        page.dialogue=remapDialogue(p.dialogue,path=>add(path,'dialogue/'+stem+'-'+(++serial)),!!options.layers)
+      }
       if (allowed.get('original')?.has(pos)) page.postcard=true
       if (options.transcripts && p.text) page.text=p.text
       if (options.descriptions && p.alt) page.alt=p.alt
@@ -96,12 +105,20 @@ export function prepareVolume(book: Book, selected: boolean[], title: string, au
         if (!choice) continue
         const t:Translation={}
         if (choice.text && variant.text) t.text=variant.text
+        if (choice.text && variant.lines && p.dialogue) {
+          if (page.dialogue) t.lines=variant.lines
+          else if (!t.text) {
+            // A selected translation can stand alone. Keep original names, IDs and dialogue private.
+            t.text=p.dialogue.lines.map(line=>variant.lines![line.id]).join('\n')
+            if (t.text.length>8000) throw new Error('第 '+(index+1)+' 话第 '+(pos+1)+' 页的 '+code+' 逐句译文超过整页译文长度限制。请提供已确认的整页译文，或调整发布选择。')
+          }
+        }
         if (choice.images && variant.src) {
           t.src=add(variant.src,'translations/'+code+'/'+stem)
           if (allowed.get(code)?.has(pos)) t.postcard=true
           if (options.descriptions && variant.alt) t.alt=variant.alt
         }
-        if (t.text || t.src) (page.translations??={})[code]=t
+        if (t.text || t.lines || t.src) (page.translations??={})[code]=t
       }
       return page
     })
@@ -109,6 +126,7 @@ export function prepareVolume(book: Book, selected: boolean[], title: string, au
   }
   // Referenced covers must never reintroduce an omitted page or a rejected language.
   const fromPages = comic.chapters.some(ch => ch.pages.some(p => p.src === comic.cover ||
+    guidedAssets(p).some(a=>a.src===comic.cover) ||
     Object.values(p.translations ?? {}).some(t => t.src === comic.cover)))
   const cover = options.cover ? (fromPages ? names.get(comic.cover) : add(comic.cover,'cover')) : undefined
   const output=parseManifest({
