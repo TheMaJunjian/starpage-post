@@ -139,7 +139,7 @@ test('panel reading uses the original sheet, advances through three crops and ex
   await button(page,'整页').click()
   await expect(page.locator('.sheet.ok').first()).toBeVisible()
   await expect(page.locator('.guided-rail')).toHaveCount(0)
-  await button(page,'开启旁读').click()
+  await button(page,'旁读').click()
   await openFrame(page)
   await expect(page.locator('.reader-top')).toBeInViewport({ratio:.98})
   await expect(page.locator('.next-cue')).toBeInViewport({ratio:.98})

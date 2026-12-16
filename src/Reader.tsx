@@ -2,9 +2,9 @@ import { lazy, memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo,
 import {
   Archive, ArrowLeft, ArrowRight, BookOpen, Bookmark, Check, ChevronDown, ChevronLeft, ChevronRight,
   Columns2, Download, ExternalLink, GalleryVertical, ImageOff, Languages, List, Maximize, Minimize, Minus,
-  MessageCircle, PanelsTopLeft, Plus, RefreshCw, Settings2, Share2, X,
+  MessageCircle, MessagesSquare, PanelsTopLeft, PanelTopOpen, Plus, RefreshCw, Settings2, Share2, Square,
 } from 'lucide-react'
-import { focusOf, guidedTurn, sceneRegions, stepsFor, switchFocus, type Focus } from './guided.ts'
+import { focusOf, guidedTurn, linkedSteps, sceneRegions, stepsFor, switchFocus, type Focus } from './guided.ts'
 import { SceneButton, SceneDialog, SceneZones, type SceneSelection, type ShowScene } from './SceneText.tsx'
 import { GuidedStage } from './GuidedStage.tsx'
 import { adjacent, allowsPostcard, clamp, describe, serialize, type Book, type Edition, type Position } from './model.ts'
@@ -20,6 +20,13 @@ import { SupportPanel } from './SupportPanel.tsx'
 import { FilmDestination } from './TrailerPage.tsx'
 import { trailerLabel, trailerPitch } from './trailer.ts'
 import type { CardProps } from './PostcardDialog.tsx'
+
+const readingModes = [
+  {id:'page', label:'整页', description:'看完整页面，可缩放或切到条漫', icon:Square},
+  {id:'panels', label:'逐格', description:'按顺序放大原页中的画格', icon:PanelsTopLeft},
+  {id:'dialogue', label:'旁读', description:'看原画，点按逐句显示气泡', icon:MessageCircle},
+  {id:'linked', label:'逐句跟读', description:'读完当前格的对白，再进入下一格', icon:MessagesSquare},
+] as const
 
 const PostcardDialog=lazy(()=>import('./PostcardDialog.tsx'))
 
@@ -379,12 +386,20 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
       turn((dx > 0) === rtl ? 1 : -1)
     }
   }
+  // The same choices stay in reach after switching to the full page.
+  const modes=(page.panels || page.dialogue) && readingModes.map(({id,label,description,icon:Icon})=>{
+    if ((id==='panels'&&!page.panels)||(id==='dialogue'&&!page.dialogue)||(id==='linked'&&!linkedSteps(page))) return null
+    return <button key={id} title={description} aria-description={description} aria-pressed={focus===id}
+      onClick={()=>focus===id ? close() : changeFocus(id)}><Icon size={16}/>{label}</button>
+  })
   const modeLabel = strip ? '切换翻页模式' : '切换条漫模式'
   return <section ref={surface} aria-label="漫画阅读器" className={'reader ' + (guided?'guided-reader ':immersive ? 'immersive ' : '') + 'paper-' + (prefs.paper || 'ink')}
     style={{'--zoom': zoom / 100, '--progress': percent + '%'} as CSSProperties}>
     <header className="reader-top">
       <IconButton label={back} onClick={leave}><ArrowLeft/></IconButton>
-      {trailer && <span className="reader-film" title={trailerLabel(trailer)}>{trailer.ad?'广告 · ':''}预告{trailer.ai!=='none'?' · AI':''}</span>}
+      {trailer && <span className="reader-film" title={trailerLabel(trailer)}>
+        {trailer.ad&&<span>广告</span>}<span>预告</span>{trailer.ai!=='none'&&<span>AI</span>}
+      </span>}
       <div className="reader-name">
         <h1 title={book.comic.title}>{proof&&'试读 · '}{book.comic.title}</h1>
         <span aria-hidden="true">/</span>
@@ -392,14 +407,11 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
           <span>{chapterLabel(ch.title, c)}</span><ChevronDown size={16}/>
         </button>
       </div>
+      {modes&&<div className="reading-modes" role="group" aria-label="漫画阅读方式">{modes}</div>}
       <div className="reader-tools">
         {quality.supported && (lite || quality.available) && <button className="quality-toggle"
           title={lite?'当前为省流版，切换至原图':'当前为原图，切换至省流版'}
           aria-label={lite?'省流中，切换到原画质':'原画质，切换到省流版'} onClick={()=>quality.choose(!lite)}>{lite?'省流':'原画质'}</button>}
-        {!guided&&(page.panels||page.dialogue)&&<IconButton className="mode-switch guided-trigger"
-          label={page.dialogue?'开启旁读':'开启逐格阅读'} onClick={()=>changeFocus(page.dialogue?'dialogue':'panels')}>
-          {page.dialogue?<MessageCircle/>:<PanelsTopLeft/>}<span>{page.dialogue?'旁读':'逐格'}</span>
-        </IconButton>}
         {!guided&&<IconButton label={modeLabel} className="mode-switch" onClick={toggleMode}>
           {strip ? <Columns2/> : <GalleryVertical/>}<span>{strip ? '翻页' : '条漫'}</span>
         </IconButton>}
@@ -411,8 +423,8 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
         {favorite&&<IconButton label={saved ? '取消收藏' : '收藏漫画'} className="reader-save" aria-pressed={saved} onClick={favorite}>
           <Bookmark fill={saved ? 'currentColor' : 'none'}/>
         </IconButton>}
-        {direct && <IconButton label={trailer?'分享漫画预告':'分享漫画'} onClick={() => setPanel('share')}><Share2/></IconButton>}
-        <IconButton label="阅读设置" onClick={() => setPanel('settings')}><Settings2/></IconButton>
+        {direct && <IconButton label={trailer?'分享漫画预告':'分享漫画'} onClick={() => setPanel('share')}><Share2/><span className="phone-label">分享</span></IconButton>}
+        <IconButton label="阅读设置" onClick={() => setPanel('settings')}><Settings2/><span className="phone-label">设置</span></IconButton>
         <IconButton label={full ? '退出全屏' : '全屏阅读'} className="full-toggle" onClick={toggleFull}>
           {full ? <Minimize/> : <Maximize/>}
         </IconButton>
@@ -451,7 +463,7 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
         <IconButton className="turn-right" label={rtl ? '向右翻到上一页' : '向右翻到下一页'}
           disabled={rtl && !prev} onClick={() => turn(rtl ? -1 : 1)}><ChevronRight/></IconButton>
       </div>}
-      {immersive && <IconButton className="wake" label="显示工具栏" onClick={() => setImmersive(false)}><X/></IconButton>}
+      {immersive && <IconButton className="wake" label="显示工具栏" onClick={() => setImmersive(false)}><PanelTopOpen/>{modes&&<span>工具栏</span>}</IconButton>}
       </div>
       {edition.language && !immersive && <Caption key={c} edition={edition} page={page} index={p}
         original={book.comic.language} failed={current.failed} translated={current.translated}
@@ -513,11 +525,9 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
             quality.error || '正在读取省流版…' : quality.available ?
               '选择省流版可减少下载量。你的选择会保存在此浏览器中。' : '可尝试加载作者在同一仓库发布的省流版。'}</p>
         </>}
-        {(page.dialogue || page.panels)&&<div><span>漫画画面</span><div className="segments">
-          <button className={!guided?'active':''} aria-pressed={!guided} onClick={()=>changeFocus('page')}>整页</button>
-          {page.panels&&<button className={focus==='panels'||focus==='linked'?'active':''} aria-pressed={focus==='panels'||focus==='linked'} onClick={()=>changeFocus('panels')}>逐格</button>}
-          {page.dialogue&&<button className={focus==='dialogue'?'active':''} aria-pressed={focus==='dialogue'} onClick={()=>changeFocus('dialogue')}>旁读</button>}
-        </div></div>}
+        {modes&&<div className="mode-setting"><span>漫画画面</span>
+          <div className="reading-modes" role="group" aria-label="漫画画面">{modes}</div>
+        </div>}
         {!guided&&<><div><span>阅读模式</span><div className="segments">
           <button className={!strip ? 'active':''} aria-pressed={!strip} onClick={() => strip && toggleMode()}>翻页</button>
           <button className={strip ? 'active':''} aria-pressed={strip} onClick={() => !strip && toggleMode()}>条漫</button>

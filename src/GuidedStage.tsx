@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import {
   ArrowLeftRight, Bookmark, ChevronLeft, ChevronRight, Eye, EyeOff, ImageOff, Layers,
-  List, MessageCircle, PanelsTopLeft, RotateCcw, Square, X,
+  List, RotateCcw,
 } from 'lucide-react'
 import { entire, focusOf, linkedSteps, sceneAt, stepsFor, type Focus, type Line, type PictureMode, type Point, type Rect } from './guided.ts'
 import type { Book, Edition, Page, Position } from './model.ts'
@@ -265,22 +265,8 @@ export function GuidedStage(props:StageProps) {
       <section className="guided-visual" aria-label="漫画画面">
         <Artwork {...props} setPan={setPan} page={page} step={step} mode={mode} pan={pan} hidden={hidden} advance={action}/>
         {focus==='dialogue'&&<Pictures page={page} mode={mode} choose={m=>{setMode(m);setPan(0)}} pan={pan} setPan={setPan}/>}
-        {sequence&&(focus==='panels'||linked)&&<div className="picture-choices follow-choice">
-          <div role="group" aria-label="逐格方式">
-            <button aria-pressed={!linked} onClick={()=>changeFocus('panels')}><PanelsTopLeft size={15}/>只看画格</button>
-            <button aria-pressed={linked} onClick={()=>changeFocus('linked')}><MessageCircle size={15}/>逐句跟读</button>
-          </div>
-        </div>}
       </section>
-      <aside className={'guided-rail'+(units.length>=100||pos.page>=999?' long-count':'')} aria-label={d?'逐句旁读':'画格顺序'}>
-        <header>
-          <div className="guided-tabs" role="group" aria-label="漫画阅读方式">
-            <button onClick={()=>changeFocus('page')}><Square size={15}/>整页</button>
-            {page.panels&&<button aria-pressed={focus==='panels'||linked} onClick={()=>changeFocus('panels')}><PanelsTopLeft size={16}/>逐格</button>}
-            {page.dialogue&&<button aria-pressed={focus==='dialogue'} onClick={()=>changeFocus('dialogue')}><MessageCircle size={16}/>旁读</button>}
-          </div>
-          <IconButton label={'退出'+label} onClick={()=>changeFocus('page')}><X size={17}/></IconButton>
-        </header>
+      <aside className="guided-rail" aria-label={d?'逐句旁读':'画格顺序'}>
         <div className="guided-summary"><span>{linked&&panelIndex>=0?'第 '+(panelIndex+1)+' 格':'第 '+(pos.page+1)+' 页'} · {step} / {units.length} {linked?'步':d?'句':'格'}</span>
           {d?step===units.length?<span>本页完</span>:<button onClick={()=>setAll(v=>!v)} aria-pressed={all}>{all?'逐句揭晓':'展开全文'}</button>:
             <button onClick={()=>seek()}><RotateCcw size={14}/>全页预览</button>}

@@ -41,7 +41,7 @@ test('mode switching and sharing preserve a specific line, including when its pa
   await button(page,'整页').click()
   await expect(page.locator('.sheet.ok').first()).toBeVisible()
   await page.reload()
-  await button(page,'开启旁读').click()
+  await button(page,'旁读').click()
   await cue(page,'when')
   await button(page,'逐格').click()
   await button(page,'第 3 格').click()
@@ -72,7 +72,7 @@ test('linked art supports bilingual bubbles and small screens, then falls back t
     await expect(page.locator('.guided-line[aria-current]')).toBeInViewport({ratio:.55})
     expect(await page.evaluate(()=>document.documentElement.scrollWidth-window.innerWidth)).toBeLessThanOrEqual(1)
   }
-  await button(page,'只看画格').click()
+  await button(page,'逐格').click()
   await button(page,'逐句跟读').click()
   await expect(words).toHaveText('Why are you still here?')
   await page.locator('.guided-line').last().click()
@@ -99,8 +99,11 @@ test('a whole clean sheet uses cropped positions, unvoiced panels remain visible
   expect((await sheet.boundingBox())!.height).toBeGreaterThan(3*(await frame.boundingBox())!.height)
   async function checkBubble() {
     await expect(words).toBeVisible()
-    const b=(await words.boundingBox())!,f=(await frame.boundingBox())!
-    expect(Math.abs(b.y+b.height/2-f.y-f.height/2)).toBeLessThan(2)
+    // Wait for the entrance animation to settle before comparing the two centres.
+    await expect.poll(async()=>{
+      const b=(await words.boundingBox())!,f=(await frame.boundingBox())!
+      return Math.abs(b.y+b.height/2-f.y-f.height/2)
+    }).toBeLessThan(2)
   }
   await checkBubble()
   await button(page,'下一格').click()

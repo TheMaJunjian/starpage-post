@@ -49,16 +49,19 @@
 }
 @media(max-width:640px) {
   .reader-start { gap:0; }
-  .scene-button { padding:0 5px; min-width:36px; }
+  .scene-button { padding:0 5px; min-width:44px; min-height:44px; }
 }
-@media(min-width:365px) and (max-width:640px) {
+@media(min-width:354px) and (max-width:640px) {
   .reader-start .scene-button span { display:inline; font-size:12px; }
 }
 @media(max-width:420px) {
   .scene-button b { display:none; }
   .scene-nav { gap:7px; }
 }
+@media(max-width:409px) {
+  .reader-bar:has(.scene-button) .page-controls { justify-content:space-between; }
+  .reader-bar:has(.scene-button) .page-controls input[type="range"] { display:none; }
+}
 @media(max-width:345px) {
-  .reader-bar:has(.scene-button) .page-controls input[type="range"] { min-width:16px; margin-right:3px; }
   .scene-nav > div { gap:0; }
 }

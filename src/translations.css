@@ -87,8 +87,6 @@
 @media (max-width: 390px) {
   .language-list button { padding-inline: 13px; }
   .language-list span { font-size: 15px; }
-  .reader .reader-tools .mode-switch:not(.modal *) { width: 33px; }
-  .reader .reader-tools { gap: 0; }
   .language-list button { gap: 6px; }
   .language-list button small { font-size: 11px; }
 }

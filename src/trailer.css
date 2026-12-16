@@ -62,6 +62,11 @@
 .film-destination small { display:block; color:var(--muted); font-size:12px; font-weight:400; margin-top:2px; }
 .film-send { margin-top:16px; }
 .reader-film { font-size:12px; border:1px solid var(--rule); border-radius:5px; padding:3px 6px; flex:none; }
+.reader-film span + span::before { content:' · '; }
+@media (max-width:460px) {
+  .reader-top .reader-film { display:grid; font-size:11px; padding:2px 4px; line-height:1.15; text-align:center; }
+  .reader-film span + span::before { content:none; }
+}
 .studio-top {
   margin-top:26px; padding:34px 38px; border-radius:19px; color:#fff8ea;
   background:linear-gradient(90deg,#0d2730 15%,#0d2730f5 40%,#0d273087 60%,transparent 83%),

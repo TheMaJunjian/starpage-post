@@ -205,7 +205,6 @@
   .book-actions { margin-right:-4px; }
 }
 @media (max-width:350px) {
-  .reader .reader-tools .quality-toggle { display:none; }
   .hero .hero-actions { gap:7px; }
   .masthead nav button { font-size:12px; padding:0 2px; }
   .hero-cover .hero-copy p { font-size:12px; }
