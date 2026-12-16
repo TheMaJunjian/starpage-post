@@ -45,6 +45,8 @@ test('mobile navigation fits short landscape and narrow portrait screens without
   await button(page,'分层视差').tap()
   await expect(page.locator('.guided-layer')).toHaveCount(2)
   const frame=page.locator('.guided-frame')
+  // Layer nodes are mounted before the network images have loaded and set the frame ratio.
+  await expect(frame).toBeVisible()
   for(const [width,height] of [[300,568],[320,568],[375,667],[390,844],[430,932],[568,320],[640,360],[740,360],[844,390]]){
     await page.setViewportSize({width,height})
     await expect(frame).toBeInViewport({ratio:.98})
