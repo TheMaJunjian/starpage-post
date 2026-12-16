@@ -74,7 +74,7 @@ function changes(work,snapshot,prior) {
 export async function prepare(directory,options) {
   const root=realpathSync(directory)
   const {report,comic,novel}=inspectDirectory(root,{release:true,strict:options.strict,novel:options.novel,requireTrailer:options.trailer})
-  const local={ok:report.ok,summary:report.summary,issues:report.issues,omitted:report.omitted,languages:report.languages}
+  const local={ok:report.ok,summary:report.summary,issues:report.issues,omitted:report.omitted,languages:report.languages,sceneText:report.sceneText}
   if (!report.ok) return {local}
   const work=novel??comic
   const format=formatOf(work,!!novel)

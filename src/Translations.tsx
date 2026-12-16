@@ -1,6 +1,6 @@
 import { transcript } from './guided.ts'
 import { useRef } from 'react'
-import { Check, ChevronDown, Languages, RefreshCw, X } from 'lucide-react'
+import { Check, ChevronDown, Languages, RefreshCw, ScanText, X } from 'lucide-react'
 import { languageName, ORIGINAL, type LanguageInfo } from './editions.ts'
 import { CopyButton, IconButton, Modal } from './ui.tsx'
 import type { Edition, Page } from './model.ts'
@@ -29,11 +29,11 @@ export function TranslationChoices({languages, original, edition, change, close}
             language: l.code, images: !!l.imageCount && (edition.images || !l.textCount),
           })}>
           <span lang={l.code}>{l.name}</span>
-          <small>{[l.textCount && l.textCount + ' 页译文',l.imageCount && l.imageCount + ' 页译图'].filter(Boolean).join(' · ')}</small>
+          <small>{[l.textCount && l.textCount + ' 页译文',l.imageCount && l.imageCount + ' 页译图',l.sceneCount && l.sceneCount + ' 处画内译文'].filter(Boolean).join(' · ')}</small>
           {edition.language === l.code && <Check size={18}/>}
         </button>)}
       </div>
-    </> : <p>作者还没有为这部漫画添加翻译。可以把下方提示词交给能读取作品仓库的 AI，准备逐页译文或译图。</p>}
+    </> : <p>作者还没有为这部漫画添加翻译。可以把下方提示词交给能读取作品仓库的 AI，准备逐页译文、译图或画内文字翻译。</p>}
     <details ref={more} className="add-language" open={languages.length === 0 || undefined}>
       <summary>为作品添加翻译 <ChevronDown size={16}/></summary>
       <textarea readOnly aria-label="翻译提示词" ref={prompt} value={__TRANSLATE_PROMPT__}/>
@@ -54,11 +54,12 @@ type CaptionProps = {
   index: number
   failed: boolean
   translated: boolean
+  openScene: () => void
   select: () => void
   change: (edition: Edition) => void
   retry: (src: string) => void
 }
-export function Caption({edition, page, original, index, failed, translated, select, change, retry}: CaptionProps) {
+export function Caption({edition, page, original, index, failed, translated, select, change, retry, openScene}: CaptionProps) {
   const lang = edition.language
   const entry = page.translations?.[lang]
   const language = languageName(lang)
@@ -87,7 +88,10 @@ export function Caption({edition, page, original, index, failed, translated, sel
           <p lang={lang} dir="auto">{text}</p>
         </div> :
         <p className="caption-hint">{!entry ? '本页暂无翻译，已显示原图。' :
-          translated ? '本页为作者提供的译图。' : '本页仅提供译图。'}</p>}
+          translated ? '本页为作者提供的译图。' : entry.sceneText ? '本页未提供整页译文。' : '本页仅提供译图。'}</p>}
+      {page.sceneText && <button className="scene-caption" onClick={openScene} aria-haspopup="dialog">
+        <ScanText size={16}/>{translated?'查看画内文字':'可点原图中的文字'} · {page.sceneText.length} 处
+      </button>}
       {originalText && <div className="caption-original">
         <div className="caption-label">原文</div>
         <p lang={original} dir="auto">{originalText}</p>

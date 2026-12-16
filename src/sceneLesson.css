@@ -1,0 +1,25 @@
+#scene-text .guided-kicker { display:inline-flex; align-items:center; gap:6px; }
+.tea-shop {
+  aspect-ratio:10/7; width:100%; position:relative; container-type:inline-size;
+  border-radius:12px; overflow:hidden; background:linear-gradient(#e6c48b 35%,#bc8c58 45%,#f4d499 65%);
+  box-shadow:inset 0 -8px #ad6640, inset 0 0 0 1px #59352e22;
+}
+.tea-shop > div { position:absolute; display:grid; place-items:center; }
+.shop-store {
+  background:#195448; color:#fff0cc; font:700 7.4cqw/1.1 "Songti SC","SimSun",serif;
+  letter-spacing:.36em; text-indent:.36em; border-radius:5px;
+  box-shadow:0 1cqw #7f4e33,inset 0 0 0 1cqw #713f2a,inset 0 0 0 1.5cqw #ffd687;
+}
+.shop-awning {
+  top:30%; left:0; width:100%; height:12%; background:repeating-linear-gradient(90deg,#bd5032 0 8.33%,#fff1cc 8.33% 16.66%);
+  box-shadow:0 1.6cqw 0 #743e2b77; border-block:1px solid #793a2459;
+}
+.shop-window {
+  left:6%; top:49%; width:36%; height:38%; color:#ffebb6; background:linear-gradient(135deg,#317364 20%,#195448 20% 66%,#286451 66%);
+  border:1.7cqw solid #793e26; outline:.8cqw solid #c78a53;
+}
+.shop-window svg { width:47%; height:auto; }
+.shop-prices {
+  color:#412919; white-space:pre; line-height:1.85; font-size:4.5cqw; font-weight:600;
+  background:#ffedc5; box-shadow:inset 0 0 0 1.3cqw #81482b,0 1cqw 0 #a05b2c59;
+}

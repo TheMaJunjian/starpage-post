@@ -97,6 +97,12 @@
 | 缩放 | 阅读设置或底部按钮 | + / − / 0 |
 | 全屏 | 桌面顶部全屏按钮 | F |
 
+## 点招牌、菜单和信件看翻译
+
+试试[点信封上的「致十年前的我」](https://themajunjian.github.io/starpage-post/?sample=wind&ch=1&page=2)切换英文、日文，或[点预告里的旧船票](https://themajunjian.github.io/starpage-post/?sample=fog&ch=1&page=3&lang=en&images=0)。有标注的页面可用「画内字」逐处浏览。原画保留不变。
+
+创作者可以把[画内文字教程](https://themajunjian.github.io/starpage-post/kit/SCENE_TEXT_PROMPT.txt)交给自己的 AI。用一张合成图和一份 [`sceneText` 文字与位置数据](docs/scene-text.md)即可。另用 `--require-scene en,ja` 核对每处是否有英日译文。
+
 ## 我想看翻译
 
 试读《风的来信》的[中英对照](https://themajunjian.github.io/starpage-post/?sample=wind&ch=1&page=1&lang=en)、[英文译图](https://themajunjian.github.io/starpage-post/?sample=wind&ch=1&page=1&lang=en&images=1)或[日文译文](https://themajunjian.github.io/starpage-post/?sample=wind&ch=1&page=1&lang=ja)。

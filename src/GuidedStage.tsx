@@ -6,6 +6,7 @@ import {
 import { entire, focusOf, linkedSteps, sceneAt, stepsFor, type Focus, type Line, type PictureMode, type Point, type Rect } from './guided.ts'
 import type { Book, Edition, Page, Position } from './model.ts'
 import type { LiteImages } from './lite.ts'
+import { SceneZones, type ShowScene } from './SceneText.tsx'
 import { IconButton, Spinner } from './ui.tsx'
 import './guided.css'
 
@@ -14,7 +15,7 @@ type StageProps={
   prevPage:boolean; nextLabel:string; changeFocus:(focus:Focus)=>void
   seek:(cue?:string)=>void; turn:(direction:1|-1)=>void
   chapters:()=>void; original:()=>void; retry:()=>void; qualityError:string
-  favorite?:()=>void; saved:boolean
+  favorite?:()=>void; saved:boolean; showScene:ShowScene; regions?:Page['sceneText']
 }
 
 const pct=(n:number)=>100*n+'%'
@@ -76,7 +77,8 @@ export function Bubble({line,text,lang,shift}:{line:Line;text:string;lang?:strin
   </span>
 }
 
-function Art({src,layers,rect,url,problem,alt,pan,bubble,loading,background}:{
+function Art({src,layers,rect,url,problem,alt,pan,bubble,loading,background,regions}:{
+  regions?:Page['sceneText']
   background:boolean
   src:string;layers:ReturnType<typeof sceneAt>['layers'];rect:Rect;url:(src:string)=>string|undefined
   problem:(src:string)=>void;alt:string;pan:number;bubble?:{line:Line;text:string;lang?:string};loading:boolean
@@ -97,12 +99,13 @@ function Art({src,layers,rect,url,problem,alt,pan,bubble,loading,background}:{
       {layers.map(l=><img className="guided-layer" key={l.id} alt="" draggable={false} referrerPolicy="no-referrer"
         style={layerStyle(l.rect??entire,-(l.shift??0)*pan,rect)}
         src={url(l.src)} onLoad={()=>setLoaded(set=>new Set(set).add(l.src))} onError={()=>problem(l.src)}/>)}
+      {regions&&ready&&<SceneZones regions={regions} style={frameStyle(base)}/>}
       {bubble&&<Bubble key={bubble.line.id} {...bubble} shift={shift}/>}
     </span>
   </>
 }
 
-function Artwork({book,page,pos,edition,images,lite,original,qualityError,retry,turn,step,mode,pan,hidden,advance,setPan}:StageProps&{
+function Artwork({book,page,pos,edition,images,lite,original,qualityError,retry,turn,step,mode,pan,hidden,advance,setPan,showScene,regions}:StageProps&{
   setPan:(x:number)=>void
   page:Page;step:number;mode:PictureMode;pan:number;hidden:boolean;advance:string
 }) {
@@ -178,8 +181,14 @@ function Artwork({book,page,pos,edition,images,lite,original,qualityError,retry,
         onPointerUp={()=>{drag.current=undefined}}
         onLostPointerCapture={()=>{drag.current=undefined}}
         onPointerCancel={()=>{drag.current=undefined}}
-        onClick={e=>{if(!e.detail||!moved.current) turn(1)}}>
+        onClick={e=>{
+          if (e.detail&&moved.current) return
+          const id=(e.target as HTMLElement).dataset.scene
+          if (id) showScene(pos.page,id,regions)
+          else turn(1)
+        }}>
         <Art key={JSON.stringify([scene.src,scene.layers.map(l=>l.id),lite,attempt])} {...scene} rect={rect} url={url} problem={problem}
+          regions={scene.src===page.src&&!scene.layers.length&&!canDrag?regions:undefined}
           background={!!(canDrag&&dialogue?.background)} alt={page.alt||'第 '+(pos.page+1)+' 页'} pan={pan} bubble={bubble} loading={lite&&!images}/>
       </button>
       {warning&&<div className="guided-warning" role="status">{warning}<button onClick={retryArt}>重试</button></div>}
@@ -276,7 +285,7 @@ export function GuidedStage(props:StageProps) {
           {d?step===units.length?<span>本页完</span>:<button onClick={()=>setAll(v=>!v)} aria-pressed={all}>{all?'逐句揭晓':'展开全文'}</button>:
             <button onClick={()=>seek()}><RotateCcw size={14}/>全页预览</button>}
         </div>
-        {edition.language&&(!d||!lines)&&<button className="guided-translation-hint" onClick={()=>changeFocus('page')}>
+        {edition.language&&(!d||!lines)&&(!translation?.sceneText||translation.text||translation.src||lines)&&<button className="guided-translation-hint" onClick={()=>changeFocus('page')}>
           {translation?'当前显示原作，切到整页看翻译':'本页暂无译文，显示原作'}</button>}
         <div className={'guided-list'+(!d?' panel-list':'')} ref={list}>
           {d?(linked?sequence!:d.lines.map(line=>({id:line.id,line,panelId:line.panelId}))).map(({id,line:l,panelId:inPanel},i)=>{

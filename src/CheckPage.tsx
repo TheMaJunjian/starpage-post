@@ -26,7 +26,7 @@ const checks = {
   repository:'核对公开仓库的清单、文件名和文件大小。不会下载正文或图片。编码和文件内容请在本地检查。',
   manifest:'仅核对 JSON 格式、章节与翻译声明。核实文件请再选择作品目录。',
 }
-const policyNames: Record<Coverage,string> = {any:'译文或译图',text:'必须有译文',images:'必须有译图'}
+const policyNames: Record<Coverage,string> = {any:'译文或译图',text:'必须有译文',images:'必须有译图',scene:'每处画内文字都有译文'}
 function ReportView({report,scopeNote,preview,previewing,url}:{
   report:Report;scopeNote:string;preview?:()=>void;previewing:boolean;url?:string
 }) {
@@ -67,9 +67,20 @@ function ReportView({report,scopeNote,preview,previewing,url}:{
       {report.novel?<p>小说 · {s.chapters} 章{report.scope!=='manifest' && ' · 找到 '+s.checkedFiles+' 个文件'}</p>:<p>{s.chapters} 话 · {s.pages} 页 · {s.transcripts} 页原文 · {s.images} 张引用图片
         {report.scope!=='manifest' && ' · 找到 '+s.checkedFiles+' 张'}</p>}
         {report.trailer && <p>漫画预告 · {report.trailer}。请人工核对上映资料、授权、片方声明、链接，以及每张画面和译文是否剧透。</p>}
+        {report.sceneText && <p>画内文字 · {report.sceneText.pages} 页，共 {report.sceneText.regions} 处。请点原图核对位置、原文和译文。</p>}
         {report.guided && <p>分格与旁读 · {report.guided.panels} 格，{report.guided.dialoguePages} 页旁读，{report.guided.lines} 句，{report.guided.frames} 次换画，{report.guided.layers} 个图层。请核对公开范围和实际位置。</p>}
         {report.postcards && <p>漫画明信片 · 原图 {report.postcards.original} 页 · 译图 {report.postcards.translations} 张。请逐张确认作者同意读者摘图分享。</p>}
         {report.supportProviders && <p>支持作者 · {report.supportProviders.join('、')}。仅检查地址格式，发布前请打开主页核对收款人。</p>}
+    </div>}
+    {report.sceneText && report.sceneText.languages.length>0 && <div className="coverage">
+      <h3><Languages size={18}/>画内文字翻译</h3>
+      {report.sceneText.languages.map(l=><div className="language-stat" key={l.code}>
+        <div><strong>{languageName(l.code)} <small>{l.code}</small></strong>
+          <span>{l.translated} / {report.sceneText!.regions} 处 {l.missing ? '· 缺 '+l.missing+' 处':<Check size={15}/>}</span>
+        </div>
+        <progress value={l.translated} max={report.sceneText!.regions} aria-label={l.code+' 画内文字覆盖率'}/>
+      </div>)}
+      <p className="result-note">仅统计已标注的区域，和整页翻译分开计算。</p>
     </div>}
     {report.languages.length>0 && <div className="coverage">
       <h3><Languages size={18}/>翻译覆盖情况</h3>
@@ -295,7 +306,7 @@ export default function CheckPage({guide,open}:Props) {
             </select>
           </label>
         </div>
-        <p>小说按章、漫画按页检查。留空时允许分批翻译。指定语言后，缺译将计为错误。</p>
+        <p>{policy==='scene'?'填写语言后，所有标注的招牌、菜单等都须有该语言的译文。仅适用于漫画和预告。':'小说按章、漫画按页检查。留空时允许分批翻译。指定语言后，缺译将计为错误。'}</p>
         {mode==='local' && <label><input type="checkbox" checked={decode} onChange={e=>{reset();setDecode(e.target.checked)}}/>
           在本机逐张解码，检查损坏图片</label>}
         <label><input type="checkbox" checked={strict} onChange={e=>{reset();setStrict(e.target.checked)}}/>

@@ -6,10 +6,10 @@ import {guidedAssets, linkedSteps, type ArtPanel, type Dialogue, type Point} fro
 // One-based page references match reader links. Each change is relative to an exact manuscript.
 export type PageRef={chapter:number;page:number;src:string}
 export type Placement={id:string;at?:Point|null;tail?:Point|null;panelId?:string|null}
-export type Markup=PageRef & {panels?:ArtPanel[];positions?:Placement[];dialogue?:Dialogue}
+export type Markup=PageRef & {panels?:ArtPanel[];positions?:Placement[];scenePositions?:ArtPanel[];dialogue?:Dialogue}
 export type ChangeSet={manifestSha256:string;pages:Markup[]} & ({version:1}|{version:2;imageSha256:Record<string,string>})
 export type Original={text:string;hash:string;comic:Comic}
-export type Revision={text:string;comic:Comic;changes:(PageRef&{fields:string[];lineIds?:string[];panelIds?:string[]})[]}
+export type Revision={text:string;comic:Comic;changes:(PageRef&{fields:string[];lineIds?:string[];panelIds?:string[];sceneIds?:string[]})[]}
 const limit=MAX_MANIFEST*4
 function checked(text:string) {
   const {report,comic}=inspectComic({scope:'manifest',text})
@@ -46,6 +46,7 @@ export function templateFor(base:Original,chapter?:number):ChangeSet {
   for (const {ref,item} of pagesOf(base.comic,chapter)) {
     const {panels,dialogue}=item
     pages.push({...ref,...(panels&&{panels}),
+      ...(item.sceneText&&{scenePositions:item.sceneText.map(({id,rect})=>({id,rect}))}),
       ...(dialogue&&{positions:dialogue.lines.map(({id,at,tail,panelId})=>({id,...(at&&{at}),...(tail&&{tail}),...(panelId&&{panelId})}))})})
   }
   return changeSet(base,pages)
@@ -72,8 +73,8 @@ export function applyChanges(base:Original,input:unknown):Revision {
   const changes:Revision['changes']=[]
   const seen=new Set<string>()
   for (const [n,row] of input.pages.entries()) {
-    fields(row,['chapter','page','src','panels','positions','dialogue'],'标注第 '+(n+1)+' 项')
-    const {chapter,page,src,panels,positions,dialogue}=row
+    fields(row,['chapter','page','src','panels','positions','scenePositions','dialogue'],'标注第 '+(n+1)+' 项')
+    const {chapter,page,src,panels,positions,scenePositions,dialogue}=row
     if (!positive(chapter)||!positive(page)) throw new Error('话数与页码从 1 开始。')
     const where='第 '+chapter+' 话第 '+page+' 页'
     const item=base.comic.chapters[chapter-1]?.pages[page-1]
@@ -90,6 +91,20 @@ export function applyChanges(base:Original,input:unknown):Revision {
     if (dialogue!==undefined) {
       if (item.dialogue||positions!==undefined) throw new Error(where+' 已有对白请只用 positions 调整位置，不能替换原对白。')
       next.dialogue=dialogue
+    }
+    if (scenePositions!==undefined) {
+      if (!item.sceneText||!Array.isArray(scenePositions)||!scenePositions.length||scenePositions.length>128) {
+        throw new Error(where+' 的 scenePositions 须对应已有画内文字。')
+      }
+      const ids=new Set<string>()
+      for (const region of scenePositions) {
+        fields(region,['id','rect'],where+' 的画内文字定位')
+        const {id,rect}=region
+        const i=item.sceneText.findIndex(r=>r.id===id)
+        if (typeof id!=='string'||i<0||ids.has(id)) throw new Error(where+' 的画内文字编号不存在或重复。')
+        ids.add(id)
+        next.sceneText[i]={...next.sceneText[i],rect}
+      }
     }
     if (positions!==undefined) {
       if (!item.dialogue||!Array.isArray(positions)||positions.length>256) throw new Error(where+' 的 positions 须对应已有对白。')
@@ -110,11 +125,15 @@ export function applyChanges(base:Original,input:unknown):Revision {
     }
     const parsed=parsePage(next,where)
     const keys:string[]=[]
+    if (!same(item.sceneText,parsed.sceneText)) keys.push('scenePositions')
     if (!same(item.panels,parsed.panels)) keys.push('panels')
     if (!same(item.dialogue,parsed.dialogue)) keys.push(item.dialogue?'positions':'dialogue')
     if (keys.length) {
       target[page-1]=next
       const detail:Revision['changes'][number]={chapter,page,src,fields:keys}
+      if (keys.includes('scenePositions')) {
+        detail.sceneIds=parsed.sceneText!.filter((r,i)=>!same(item.sceneText?.[i].rect,r.rect)).map(r=>r.id)
+      }
       if (keys.includes('panels')) {
         const nextPanels=parsed.panels??[]
         const prevPanels=item.panels??[]
@@ -134,9 +153,17 @@ export function applyChanges(base:Original,input:unknown):Revision {
   return {text,comic:checked(text),changes}
 }
 
-export function adjustments(ref:PageRef,source:Page,panels:ArtPanel[],lines:Dialogue['lines'],cleanSrc?:string):Markup|undefined {
+export function adjustments(ref:PageRef,source:Page,panels:ArtPanel[],lines:Dialogue['lines'],cleanSrc?:string,regions=source.sceneText):Markup|undefined {
   const patch:Markup={...ref}
   if (!same(panels,source.panels??[])) patch.panels=panels
+  if (!same(regions,source.sceneText)) {
+    if (!regions||regions.length!==source.sceneText?.length) throw new Error('请保留已有画内文字。')
+    patch.scenePositions=regions.flatMap(({id,rect,text,kind},i)=>{
+      const previous=source.sceneText![i]
+      if (previous.id!==id||previous.text!==text||previous.kind!==kind) throw new Error('请保留已有画内文字及编号。')
+      return same(rect,previous.rect)?[]:[{id,rect}]
+    })
+  }
   const original=source.dialogue
   if (original) {
     const positions:Placement[]=[]
@@ -153,7 +180,7 @@ export function adjustments(ref:PageRef,source:Page,panels:ArtPanel[],lines:Dial
   } else if (lines.length) {
     patch.dialogue={lines,...(cleanSrc&&{cleanSrc})}
   }
-  return patch.panels||patch.positions||patch.dialogue?patch:undefined
+  return patch.panels||patch.positions||patch.scenePositions||patch.dialogue?patch:undefined
 }
 
 export type ImageReview=PageRef & {changed:string[];unverified:string[]}

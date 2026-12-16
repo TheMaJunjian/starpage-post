@@ -17,3 +17,5 @@
 
 已提供画格及原作对白时，按需保留每句对应的 panelId 和整页对齐标记 dialogue.sheet。用标注 v2 核对同名换图，遇到 artwork.pending 只复核相关页。不要直接刷新摘要。
 本机版本对比或线上验收可按 tools/RELEASE_PROMPT.txt 或 https://themajunjian.github.io/starpage-post/kit/RELEASE_PROMPT.txt 使用 release-review.mjs。仅对获准的完整发布副本比较，快照和报告留在目录外。移出清单的文件单列，不自动删除。只在获准验收时加 --published 检查公开地址，按需用 --catalog 核对书城。区分抽查、全量文件核验和实际试读，报告未验证项。此流程不授权推送或发帖。
+
+画内文字为可选功能。已有漫画及预告无需改稿。仅在作者委托范围内保留或补充 sceneText 和 translations.<语言>.sceneText，按 https://themajunjian.github.io/starpage-post/kit/SCENE_TEXT_PROMPT.txt 处理。更换带字画页时，核对选区与新原图是否相符。仅变动文字或位置、图片路径顺序和文件及书名不变时，省流图可继续使用。

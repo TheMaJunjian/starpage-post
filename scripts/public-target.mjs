@@ -50,7 +50,9 @@ export function publicTarget(input,source,work,novel) {
   if (focus==='dialogue'||focus==='linked') {
     const step=page.dialogue.lines.findIndex(l=>l.id===location.cue)+1
     if (focus==='dialogue'||step) {
-      if (language&&(!translation?.lines||edition.images)) throw new Error('该位置无法按链接指定的语言逐句阅读。')
+      // A language with only signs leaves the current original dialogue in place.
+      const sceneOnly=translation?.sceneText&&!translation.text&&!translation.lines
+      if (language&&((!translation?.lines&&!sceneOnly)||edition.images)) throw new Error('该位置无法按链接指定的语言逐句阅读。')
       files.add(sceneAt(page,step,'story').src)
     }
   }

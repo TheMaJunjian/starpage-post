@@ -124,6 +124,8 @@ export function repairRequest(report: Report) {
     ...(report.issues.some(i=>i.code==='invalid_support') ? ['请向作者核对赞助主页。不要猜测、替换收款人或把订单、收款码和密钥放进清单。']:[]),
     ...(!report.novel && (report.postcards || report.issues.some(issue=>issue.code==='invalid_postcard')) ?
       ['漫画明信片默认关闭。逐图核对作者已确认的授权，原图与译图分开。不得擅自开启 postcard 或复制其他图片的许可。']:[]),
+    ...(!report.novel && (report.sceneText || report.required.some(r=>r.kind==='scene') || report.issues.some(i=>i.message.includes('sceneText'))) ?
+      ['参考 https://themajunjian.github.io/starpage-post/kit/SCENE_TEXT_PROMPT.txt 。保留画内文字编号、位置和已有翻译。缺失或看不清的文字请作者核对，不能为了通过检查而移除选区。']:[]),
     ...(report.release ? ['仅检查独立发布目录。发现多余文件或字段时，新建干净副本，只复制作者确认的成稿和必要清单字段。不要删除原件或把无关文件补进清单。']:[]),
     '独立检查器 https://themajunjian.github.io/starpage-post/kit/'+(report.novel?'check-novel.mjs':'check-comic.mjs'),
     '将下行脚本路径换成实际位置，在作品目录运行。若无法运行，请按报告逐项核对并说明未验证的内容。',
@@ -134,12 +136,12 @@ export function repairRequest(report: Report) {
 }
 
 export function commandFor(options: CheckOptions & {novel?:boolean}) {
-  const flags={any:'--require-lang',text:'--require-text',images:'--require-images'} as const
+  const flags={any:'--require-lang',text:'--require-text',images:'--require-images',scene:'--require-scene'} as const
   const name=options.novel?'check-novel.mjs':'check-comic.mjs'
   const args=['node',(options.release?'../':'')+name,'.','--json']
   if (options.release) args.push('--release')
   if (options.requireTrailer) args.push('--require-trailer')
-  for (const kind of ['any','text','images'] as const) {
+  for (const kind of ['any','text','images','scene'] as const) {
     const codes=options.required?.filter(r=>r.kind===kind).map(r=>r.code)
     if (codes?.length) args.push(flags[kind],codes.join(','))
   }

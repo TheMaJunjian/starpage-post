@@ -2,6 +2,32 @@
   "version": 1,
   "updates": [
     {
+      "id": "2026-12-scene-text",
+      "date": "2026-12-16",
+      "scope": "comic",
+      "level": "optional",
+      "title": "读者可点招牌、菜单等画内文字看译文",
+      "summary": "作者可用原图配文字和位置，按语言提供翻译。原有作品无需改稿，未换图时无需重做省流版。",
+      "steps": [
+        "需要时在成稿页的 sceneText 标出原文和位置，按编号填写各语言的画内译文。",
+        "用检查器核对标注和缺译，试读时点原图复核位置、专名与价格。"
+      ],
+      "guide": "format"
+    },
+    {
+      "id": "2026-12-preview-scene-text",
+      "date": "2026-12-16",
+      "scope": "preview",
+      "level": "optional",
+      "title": "漫画预告可提供票据、招牌等画内译文",
+      "summary": "预告沿用漫画的画内文字格式。已发布的预告无需操作。",
+      "steps": [
+        "只给成稿上已获准公开、清楚可辨的文字标位置，确认各语言和编号都不透露谜底。",
+        "按需用 --require-scene 核对指定语言，和 --require-trailer 一起使用。"
+      ],
+      "guide": "format"
+    },
+    {
       "id": "2026-12-publication-review",
       "date": "2026-12-16",
       "scope": "all",

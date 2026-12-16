@@ -43,3 +43,7 @@ node tools/check-comic.mjs . --json --require-lang en,ja --require-images en
 已有成稿时可用 `tools/LISTING_PROMPT.txt`。正在使用发布提示词时，直接告诉 AI 需要申请上架即可。首次申请时，AI 会确认能否把 `tools/AGENTS.example.md` 中的约定和本作的公开位置合并到本地创作仓库的项目指引。以后只有本次内容定稿且你要求发布、上架或更新公开版本时，读取约定的 AI 才会主动核对邮局的新要求。创作、改稿或本地试读期间不查公告，无需重复复制提示词。
 
 已上架的作品可在下次发布时用 `tools/UPDATE_PROMPT.txt` 或[上架作品更新](https://themajunjian.github.io/starpage-post/?view=updates)补充或修正旧约定，保留作品表和核对历史。工具和记录都放在纯发布目录之外。无需开启 Issues，详见[更新与提醒流程](https://github.com/TheMaJunjian/starpage-post/blob/main/docs/updates.md)。
+
+## 点信封试读画内文字
+
+打开第一话第二页，点信封上的「致十年前的我」。原图上的同一处文字可切换英文和日文。看英文译图时用「画内字」打开。让 AI 阅读 [画内文字说明](https://themajunjian.github.io/starpage-post/kit/SCENE_TEXT_PROMPT.txt) 或包内 `tools/SCENE_TEXT_PROMPT.txt` 即可学习如何把自己的招牌、菜单或信件按原图位置标出。检查示例可加 `--require-scene en,ja`。

@@ -35,3 +35,5 @@ node tools/release-review.mjs release --published "https://themajunjian.github.i
 
 四、只在作者明确要求练习增量流程时
 在独立临时目录用《明早的船》教学包。读取 tools/ai.json 中的 releaseExercise，只执行该项授权的离线练习。为 release 生成 previous.json。整份复制 release 到另一个新目录 next。用 mark-comic.mjs 对 release 和 practice/annotations.json 预演并在外部另存 review.json。仅在练习副本 next 中用它替换 comic.json，然后以 previous.json 为基准比较 next，将增量另存到 changed。预期只涉及第一话，只有 comic.json 改变，9 张图片保持相同，原 release 不变。报告实际结果并停止，不联网、不碰作者文件、不发布练习内容。
+
+漫画和预告含画内文字时，分别看本地和线上报告的 sceneText 摘要。区域计数与整页翻译分开。若要求所有已标区域都译成某种语言，用 check-comic.mjs 另加 --require-scene en 等目标语言。试读时点原画上对应的字，核对位置、专名、换行、价格与单位。具体格式见 https://themajunjian.github.io/starpage-post/kit/SCENE_TEXT_PROMPT.txt 。

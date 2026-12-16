@@ -4,7 +4,8 @@ import {
   Columns2, Download, ExternalLink, GalleryVertical, ImageOff, Languages, List, Maximize, Minimize, Minus,
   MessageCircle, PanelsTopLeft, Plus, RefreshCw, Settings2, Share2, X,
 } from 'lucide-react'
-import { focusOf, guidedTurn, stepsFor, switchFocus, type Focus } from './guided.ts'
+import { focusOf, guidedTurn, sceneRegions, stepsFor, switchFocus, type Focus } from './guided.ts'
+import { SceneButton, SceneDialog, SceneZones, type SceneSelection, type ShowScene } from './SceneText.tsx'
 import { GuidedStage } from './GuidedStage.tsx'
 import { adjacent, allowsPostcard, clamp, describe, serialize, type Book, type Edition, type Position } from './model.ts'
 import { availableLanguages, displayPage } from './editions.ts'
@@ -35,7 +36,7 @@ type ReaderProps = {
   favorite?: () => void
   proof?: boolean | 'inspect'
 }
-type Panel = 'chapters' | 'settings' | 'share' | 'finish' | 'publish' | 'languages' | Omit<CardProps,'close'|'back'>
+type Panel = 'chapters' | 'settings' | 'share' | 'finish' | 'publish' | 'languages' | {scene:SceneSelection} | Omit<CardProps,'close'|'back'>
 
 // Anchor the line the reader is looking at to its position within a page.
 // Browsers differ in how they adjust scrollTop when a long strip reflows.
@@ -48,8 +49,8 @@ function stripPosition(view: HTMLElement, item: HTMLElement) {
   return {item, top, height, width, viewportHeight: view.clientHeight, fraction}
 }
 
-const Sheet = memo(function Sheet({book, chapter, page, strip, edition, broken, failedArt, lite, images, original}: {
-  lite:boolean; images?:LiteImages; original:()=>void
+const Sheet = memo(function Sheet({book, chapter, page, strip, edition, broken, failedArt, lite, images, original, showScene}: {
+  lite:boolean; images?:LiteImages; original:()=>void; showScene:ShowScene
   book: Book; chapter: number; page: number; strip: boolean
   edition: Edition; broken: ReadonlySet<string>; failedArt: (path:string) => void
 }) {
@@ -57,7 +58,7 @@ const Sheet = memo(function Sheet({book, chapter, page, strip, edition, broken, 
   const [retry, setRetry] = useState(0)
   const [slow, setSlow] = useState(false)
   const [visible, setVisible] = useState(!strip)
-  const [ratio, setRatio] = useState('2 / 3')
+  const [ratio, setRatio] = useState(2/3)
   const frame = useRef<HTMLDivElement>(null)
   const originalPage=book.comic.chapters[chapter].pages[page]
   const item = displayPage(originalPage, edition, broken)
@@ -79,14 +80,15 @@ const Sheet = memo(function Sheet({book, chapter, page, strip, edition, broken, 
     return () => clearTimeout(timer)
   }, [state, visible, retry])
   const reload = () => { setSlow(false); setState('loading'); setRetry(n => n+1) }
-  return <div ref={frame} className={'sheet ' + state} data-page={page} style={strip ? {aspectRatio: ratio} : {}}>
+  const regions=!item.translated && originalPage.sceneText
+  return <div ref={frame} className={'sheet ' + state+(regions?' has-scene':'')} data-page={page} style={strip ? {aspectRatio: ratio} : {}}>
     {src && state !== 'error' && <img key={String(cors)+retry} crossOrigin={cors?'anonymous':undefined} src={url} alt={item.alt || `第 ${page + 1} 页`}
       lang={item.translated ? edition.language : book.comic.language}
       draggable={false} decoding="async" referrerPolicy="no-referrer" fetchPriority={strip ? 'auto' : 'high'}
       onLoad={e => {
         const img = e.currentTarget
-        if (strip) setRatio(img.naturalWidth + ' / ' + img.naturalHeight)
-        else {
+        if (strip||regions) setRatio(img.naturalWidth / img.naturalHeight)
+        if (!strip) {
           const next = adjacent(book.comic,{chapter, page},1)
           // External repositories can contain multi-megabyte PNGs. Fetch only the requested page.
           if (next && !lite && book.source.kind==='sample') {
@@ -104,6 +106,8 @@ const Sheet = memo(function Sheet({book, chapter, page, strip, edition, broken, 
         else if (item.translated) failedArt(item.src)
         else setState('error')
       }}/>}
+    {regions && src && state==='ok' && <SceneZones regions={regions} style={{aspectRatio:ratio,'--scene-ratio':ratio} as CSSProperties}
+      open={id=>showScene(page,id)}/>}
     {visible && state === 'loading' && <div className="sheet-loading" role="status" aria-label="加载漫画页">
       <Spinner/>{slow && <>
         <span>图片仍在加载，可以继续等待或重试。</span>
@@ -127,6 +131,7 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
   const entry=useMemo(()=>describe(book),[book])
   const original=useCallback(()=>quality.choose(false),[quality.choose])
   const [panel, setPanel] = useState<Panel>()
+  const [sceneLanguage,rememberSceneLanguage]=useState('')
   const [immersive, setImmersive] = useState(false)
   const [full, setFull] = useState(!!document.fullscreenElement)
   const [zoom, setZoom] = useState(100)
@@ -153,7 +158,16 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
   const focus=focusOf(page,pos)
   const guided=focus!=='page'
   const current = displayPage(page, edition, broken)
-  const sheetProps = {book, chapter:c, edition, broken, failedArt,lite,images,original}
+  const surface=useRef<HTMLElement>(null)
+  const regions=guided?sceneRegions(page,pos):page.sceneText
+  const showScene=useCallback<ShowScene>((index,id,subset)=>{
+    if (id && Date.now()<suppress.current) return
+    const item=ch.pages[index]
+    if (!item?.sceneText || subset?.length===0) return
+    const frame=surface.current?.querySelector<HTMLElement>('.sheet[data-page="'+index+'"],.guided-frame')??null
+    setPanel({scene:{page:subset?{...item,sceneText:subset}:item,index,id,surface:frame}})
+  },[ch])
+  const sheetProps = {book, chapter:c, edition, broken, failedArt,lite,images,original,showScene}
   const asset=images?.get(current.src)
   const artKey=lite?'lite:':'original:'
   const total = ch.pages.length
@@ -180,7 +194,10 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
     cancelAnimationFrame(scrollFrame.current)
     readingScroll.current = -1
     setImmersive(false)
-    const fullPage=guided&&next.language&&(next.images||!page.translations?.[next.language]?.lines)
+    if (next.language!==edition.language) rememberSceneLanguage('')
+    const entry=page.translations?.[next.language]
+    const sceneOnly=entry?.sceneText&&!entry.lines&&!entry.text
+    const fullPage=guided&&next.language&&(next.images||(!entry?.lines&&!sceneOnly))
     move(fullPage?switchFocus(page,pos,'page'):pos,next)
     close()
   }
@@ -363,7 +380,7 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
     }
   }
   const modeLabel = strip ? '切换翻页模式' : '切换条漫模式'
-  return <section aria-label="漫画阅读器" className={'reader ' + (guided?'guided-reader ':immersive ? 'immersive ' : '') + 'paper-' + (prefs.paper || 'ink')}
+  return <section ref={surface} aria-label="漫画阅读器" className={'reader ' + (guided?'guided-reader ':immersive ? 'immersive ' : '') + 'paper-' + (prefs.paper || 'ink')}
     style={{'--zoom': zoom / 100, '--progress': percent + '%'} as CSSProperties}>
     <header className="reader-top">
       <IconButton label={back} onClick={leave}><ArrowLeft/></IconButton>
@@ -386,6 +403,7 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
         {!guided&&<IconButton label={modeLabel} className="mode-switch" onClick={toggleMode}>
           {strip ? <Columns2/> : <GalleryVertical/>}<span>{strip ? '翻页' : '条漫'}</span>
         </IconButton>}
+        {guided && <SceneButton regions={regions} open={()=>showScene(p,undefined,regions)}/>}
         <IconButton label="漫画翻译" className="mode-switch translate-tool" aria-pressed={!!edition.language}
           onClick={() => setPanel('languages')}>
           <Languages/><span>翻译</span>
@@ -401,7 +419,7 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
       </div>
     </header>
 
-    {guided ? <GuidedStage key={c+':'+p+':'+focus} book={book} pos={pos} edition={edition}
+    {guided ? <GuidedStage regions={regions} showScene={showScene} key={c+':'+p+':'+focus} book={book} pos={pos} edition={edition}
       prevPage={!!prev} nextLabel={!next?trailer?'预告结束':'阅读完成':next.chapter===c?'下一页':entry.volumes?'下一卷':'下一话'}
       original={original} images={images} lite={lite} retry={quality.retry} qualityError={quality.error}
       turn={turn} changeFocus={changeFocus} seek={cue=>move({chapter:c,page:p,focus,cue})}
@@ -437,11 +455,14 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
       </div>
       {edition.language && !immersive && <Caption key={c} edition={edition} page={page} index={p}
         original={book.comic.language} failed={current.failed} translated={current.translated}
-        select={() => setPanel('languages')} change={changeEdition} retry={retryArt}/>}
+        openScene={()=>showScene(p)} select={() => setPanel('languages')} change={changeEdition} retry={retryArt}/>}
     </div>
 
     <footer className="reader-bar">
-      <button className="toc" aria-label="目录" onClick={() => setPanel('chapters')}><List size={20}/><span>目录</span></button>
+      <div className="reader-start">
+        <button className="toc" aria-label="目录" onClick={() => setPanel('chapters')}><List size={20}/><span>目录</span></button>
+        <SceneButton regions={page.sceneText} open={()=>showScene(p)}/>
+      </div>
       <div className="page-controls">
         <IconButton label={rtl ? '下一页' : '上一页'} disabled={!rtl && !prev} onClick={() => turn(rtl ? 1 : -1)}><ChevronLeft/></IconButton>
         <input aria-label="阅读进度" type="range" dir={rtl ? 'rtl' : 'ltr'} min={1} max={total}
@@ -537,7 +558,9 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
     {panel === 'publish' && <PublishDialog book={book} close={close}/>}
     {panel === 'languages' && <TranslationChoices languages={languages} original={book.comic.language}
       edition={edition} change={changeEdition} close={close}/>}
-    {typeof panel==='object' && <Suspense fallback={<Modal title="漫画明信片" close={close}><Spinner/></Modal>}>
+    {typeof panel==='object' && 'scene' in panel && <SceneDialog selection={panel.scene} language={sceneLanguage||edition.language} remember={rememberSceneLanguage}
+      original={book.comic.language} close={close}/>}
+    {typeof panel==='object' && !('scene' in panel) && <Suspense fallback={<Modal title="漫画明信片" close={close}><Spinner/></Modal>}>
       <PostcardDialog {...panel} close={close} back={()=>setPanel('share')}/>
     </Suspense>}
     {panel === 'share' && <Share close={close} pitch={trailerPitch(book.comic)} postcard={hasCard?createCard:undefined}

@@ -30,7 +30,7 @@ export const metadata = (source:Source,comic:Comic) => ({
   intro:comic.description.split(/\r?\n/)[0].slice(0,220),
   ...(comic.language && {language:comic.language}),
   ...(comic.lite && source.kind==='github' && {lite:{ref:LITE_BRANCH,path:source.path}}),
-  translations:availableLanguages(comic).map(item=>item.code),
+  translations:availableLanguages(comic).filter(l=>l.textCount||l.imageCount).map(item=>item.code),
 })
 
 export const novelMetadata=(source:Source,novel:Novel)=>({

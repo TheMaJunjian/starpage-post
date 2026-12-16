@@ -130,3 +130,7 @@ node tools/check-comic.mjs release --release --require-trailer --strict --requir
 已有成稿时可用 `tools/LISTING_PROMPT.txt`。正在使用发布提示词时，直接告诉 AI 需要申请上架即可。首次申请时，AI 会确认能否把 `tools/AGENTS.example.md` 中的约定和本作的公开位置合并到本地创作仓库的项目指引。以后只有本次内容定稿且你要求发布、上架或更新公开版本时，读取约定的 AI 才会主动核对邮局的新要求。创作、改稿或本地试读期间不查公告，无需重复复制提示词。
 
 已上架的作品可在下次发布时用 `tools/UPDATE_PROMPT.txt` 或[上架作品更新](https://themajunjian.github.io/starpage-post/?view=updates)补充或修正旧约定，保留作品表和核对历史。工具和记录都放在纯发布目录之外。无需开启 Issues，详见[更新与提醒流程](https://github.com/TheMaJunjian/starpage-post/blob/main/docs/updates.md)。
+
+## 画面里的线索
+
+[点《雾里多了一站》第三页的船票](https://themajunjian.github.io/starpage-post/?sample=fog&ch=1&page=3&lang=en&images=0)，可以单独看「白鹭湾」的翻译。预告沿用[画内文字格式](scene-text.md)，可给作者的 AI [专用教程](https://themajunjian.github.io/starpage-post/kit/SCENE_TEXT_PROMPT.txt)。逐项确认原文、译文和编号没有泄露谜底。用 `--require-trailer --require-scene en` 检查预告资料与已标注位置的英文翻译。

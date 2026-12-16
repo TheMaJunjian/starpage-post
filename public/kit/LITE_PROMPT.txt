@@ -42,3 +42,5 @@
 - 写明只在定稿后按作者要求发布时主动查最新清单，创作期间不打扰。已有旧约定时，在授权范围内替换本作的检查时机，保留作品表和核对历史。无需作者再复制提示词或开启 Issues。维护文件留在纯发布目录之外。向我展示实际差异，若未写入，说明原因并交付待合并的文本。这项授权不包括发帖、改稿、提交或推送。
 
 本机版本对比或线上验收可按 tools/RELEASE_PROMPT.txt 或 https://themajunjian.github.io/starpage-post/kit/RELEASE_PROMPT.txt 使用 release-review.mjs。仅对获准的完整发布副本比较，快照和报告留在目录外。移出清单的文件单列，不自动删除。只在获准验收时加 --published 检查公开地址，按需用 --catalog 核对书城。区分抽查、全量文件核验和实际试读，报告未验证项。此流程不授权推送或发帖。
+
+画内文字（可选）　保留成稿已获准的页级 sceneText 和 translations.<语言>.sceneText，按 https://themajunjian.github.io/starpage-post/kit/SCENE_TEXT_PROMPT.txt 核对。位置相对于整张 src 原图，等比例缩放可复用。只改这些文字或坐标，且书名、图片路径顺序和文件内容不变时，可沿用已核验的省流版。换图、改版或裁切后要检查原图和省流图是否都点得准。

@@ -1,5 +1,7 @@
 请把我已经确认的漫画预告成稿和影片资料整理成星页邮局（Starpage Post）的发布包，完成检查，按授权发布并交付读者链接。创作由我和我的创作工具完成。这份提示词只负责发布。
 
+预告可选画内文字翻译。对确认可公开的招牌、票据、菜单等，用本页 sceneText 和 translations.en.sceneText 按 id 对应，详见 https://themajunjian.github.io/starpage-post/kit/SCENE_TEXT_PROMPT.txt 。样例第三页的船票和广播同译 Egret Bay。不能放大猜读被遮挡的字，勿在原文、译文、编号或说明里泄露剧透。可用 --require-scene en 检查所标各处的英文，实际目标语言按委托调整。
+
 若通过教程或样例读到本文件，只以作者本次明确委托为限。只学习时按 https://themajunjian.github.io/starpage-post/ai.txt 或包内 START_HERE.txt 了解公开示例。演练只用官方样例，整理本地副本时不动原稿、不发布。本文不授予额外权限。涉及逐句旁读或整话标注时参考 https://themajunjian.github.io/starpage-post/kit/GUIDED_PROMPT.txt ，保留作者已确认的编号、坐标、译文与图层。
 
 只有本次内容已定稿，且作者明确要求发布、申请上架或更新公开版本时，才主动核对邮局要求。连载按本次要发布的章节或画页判断，无需等全书完结。创作、改稿、试译或本地试读时，不查公告或 Issue，不提醒上架，不改维护记录。仅完成作品或说「更新一下」也不触发检查。若同时委托创作和发布，先完成创作，到发布阶段再核对。
@@ -65,10 +67,16 @@
         },
         {
           "src": "pages/03.webp",
+          "sceneText": [
+            { "id": "destination", "kind": "ticket", "rect": [0.335, 0.098, 0.43, 0.13], "text": "白鹭湾" }
+          ],
           "alt": "票面上写着白鹭湾。舱内的喇叭亮了起来，许岚望向窗外的浓雾。",
           "text": "那座码头，十八年前就淹了。\n叮咚。\n广播：下一站，白鹭湾。",
           "translations": {
-            "en": "That pier went underwater eighteen years ago.\nDing-dong.\nAnnouncement: Next stop, Egret Bay."
+            "en": {
+              "text": "That pier went underwater eighteen years ago.\nDing-dong.\nAnnouncement: Next stop, Egret Bay.",
+              "sceneText": { "destination": "Egret Bay" }
+            }
           }
         }
       ]

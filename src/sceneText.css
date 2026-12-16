@@ -1,0 +1,64 @@
+/* The same invisible hit areas follow the contained page, full-width strips
+   and cropped original panels. Never use viewport pixels or fit the blank bars. */
+.fit-page .sheet.has-scene { container-type:size; }
+.scene-zones { display:block; position:absolute; pointer-events:none; }
+.sheet .scene-zones { width:100%; top:50%; left:50%; transform:translate(-50%,-50%); }
+.fit-page .scene-zones { width:min(100%,calc(100cqh * var(--scene-ratio))); }
+.scene-hit { position:absolute; display:block; pointer-events:auto; cursor:pointer; border-radius:4px; }
+.scene-hit:focus-visible { outline:3px solid #156bdb; outline-offset:-3px; box-shadow:inset 0 0 0 5px white; }
+@media (hover:hover) {
+  .scene-hit:hover { box-shadow:inset 0 0 0 2px #fff,0 0 0 2px #d83b26; }
+}
+.reader-start { display:flex; align-items:center; gap:4px; justify-self:start; }
+.scene-button, .scene-caption {
+  border-radius:9px; font-size:13px; color:var(--focus-selected); padding:0 9px;
+  white-space:nowrap; min-height:38px; gap:5px; background:var(--focus-bg);
+}
+.scene-button b { font-size:12px; font-weight:600; }
+.scene-button:hover, .scene-caption:hover { background:var(--over); }
+.scene-caption { margin-top:12px; max-width:100%; }
+.scene-dialog .modal-inside > header { margin-bottom:12px; }
+.scene-nav, .scene-nav > div, .scene-nav strong, .scene-label { display:flex; align-items:center; }
+.scene-nav { color:var(--muted); font-size:13px; gap:12px; min-height:36px; font-variant-numeric:tabular-nums; }
+.scene-nav strong { gap:5px; color:var(--accent); font-weight:600; }
+.scene-nav > span { flex:none; }
+.scene-nav > select {
+  font:inherit; color:var(--ink); min-width:0; width:100%; background:var(--card);
+  padding:6px 4px; min-height:36px; border:1px solid var(--edge); border-radius:8px;
+}
+.scene-nav > div { flex:none; white-space:nowrap; margin-left:auto; margin-right:-6px; gap:6px; }
+.scene-detail {
+  display:flex; justify-content:center; align-items:center; border-radius:12px; overflow:hidden;
+  background:var(--soft); margin-top:9px; padding:8px;
+}
+.scene-detail canvas { display:block; max-height:min(148px,24dvh); max-width:100%; border-radius:6px; pointer-events:none; }
+.scene-label { color:var(--muted); font-size:13px; gap:10px; margin:16px 0 4px; }
+.scene-label select {
+  color:var(--ink); font:inherit; font-weight:500; padding:6px 8px;
+  min-height:36px; border:1px solid var(--edge); border-radius:9px; background:var(--card); max-width:72%;
+}
+.scene-dialog .scene-copy p { white-space:pre-wrap; font-size:17px; line-height:1.65; color:var(--ink); }
+.scene-copy p + .scene-label { border-top:1px solid var(--line); padding-top:12px; }
+.scene-copy p:last-child { font-weight:600; }
+.scene-dialog .scene-copy p.scene-missing { font-weight:400; font-size:14px; color:var(--muted); }
+.scene-locate { margin-top:18px; padding:0 12px; min-height:38px; background:var(--soft); color:var(--ink); font-size:14px; border-radius:10px; }
+.scene-locate:hover { background:var(--hover); }
+@media(max-width:1000px) {
+  .scene-button span { display:none; }
+  .scene-button { padding:0 7px; gap:3px; }
+}
+@media(max-width:640px) {
+  .reader-start { gap:0; }
+  .scene-button { padding:0 5px; min-width:36px; }
+}
+@media(min-width:365px) and (max-width:640px) {
+  .reader-start .scene-button span { display:inline; font-size:12px; }
+}
+@media(max-width:420px) {
+  .scene-button b { display:none; }
+  .scene-nav { gap:7px; }
+}
+@media(max-width:345px) {
+  .reader-bar:has(.scene-button) .page-controls input[type="range"] { min-width:16px; margin-right:3px; }
+  .scene-nav > div { gap:0; }
+}

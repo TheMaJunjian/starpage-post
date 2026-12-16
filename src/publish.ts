@@ -3,7 +3,7 @@ import { imagePaths, MAX_MANIFEST, parseManifest, serialize, type Book, type Com
 import { readSupport, type SupportLinks } from './support.ts'
 import { assetName, digest, identity, liteProfile, parseLite, webProfile } from './lite.ts'
 
-export type TranslationSelection = { text?: boolean; images?: boolean }
+export type TranslationSelection = { sceneText?: boolean; text?: boolean; images?: boolean }
 export type OutputFormat = 'webp'|'dual'|'original'|'png'
 export type ReleaseOptions = {
   ranges?: readonly string[]
@@ -12,6 +12,7 @@ export type ReleaseOptions = {
   chapterTitles?: boolean
   intro?: boolean
   trailer?: boolean
+  sceneText?: boolean
   transcripts?: boolean
   panels?:boolean
   dialogue?:boolean
@@ -92,6 +93,7 @@ export function prepareVolume(book: Book, selected: boolean[], title: string, au
       const p=ch.pages[pos]
       const stem = `ch${String(number).padStart(2,'0')}/${String(j+1).padStart(3,'0')}`
       const page:Page={src:add(p.src,stem)}
+      if (p.sceneText && options.sceneText) page.sceneText=p.sceneText
       if (p.panels && options.panels) page.panels=p.panels
       if (p.dialogue && options.dialogue) {
         let serial=0
@@ -104,6 +106,7 @@ export function prepareVolume(book: Book, selected: boolean[], title: string, au
         const choice=options.languages?.[code]
         if (!choice) continue
         const t:Translation={}
+        if (choice.sceneText && variant.sceneText && page.sceneText) t.sceneText=variant.sceneText
         if (choice.text && variant.text) t.text=variant.text
         if (choice.text && variant.lines && p.dialogue) {
           if (page.dialogue) t.lines=variant.lines
@@ -118,7 +121,7 @@ export function prepareVolume(book: Book, selected: boolean[], title: string, au
           if (allowed.get(code)?.has(pos)) t.postcard=true
           if (options.descriptions && variant.alt) t.alt=variant.alt
         }
-        if (t.text || t.lines || t.src) (page.translations??={})[code]=t
+        if (t.text || t.lines || t.src || t.sceneText) (page.translations??={})[code]=t
       }
       return page
     })

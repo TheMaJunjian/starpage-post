@@ -43,10 +43,16 @@
         },
         {
           "src": "pages/03.webp",
+          "sceneText": [
+            { "id": "destination", "kind": "ticket", "rect": [0.335, 0.098, 0.43, 0.13], "text": "白鹭湾" }
+          ],
           "alt": "票面上写着白鹭湾。舱内的喇叭亮了起来，许岚望向窗外的浓雾。",
           "text": "那座码头，十八年前就淹了。\n叮咚。\n广播：下一站，白鹭湾。",
           "translations": {
-            "en": "That pier went underwater eighteen years ago.\nDing-dong.\nAnnouncement: Next stop, Egret Bay."
+            "en": {
+              "text": "That pier went underwater eighteen years ago.\nDing-dong.\nAnnouncement: Next stop, Egret Bay.",
+              "sceneText": { "destination": "Egret Bay" }
+            }
           }
         }
       ]

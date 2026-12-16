@@ -8,6 +8,7 @@ import { CopyButton } from './ui.tsx'
 import { downloadBlob } from './library.ts'
 import { message, sourceKey, type RepoSource } from './model.ts'
 import { AiGuide, GuidedCopy } from './AiGuide.tsx'
+import { SceneLesson } from './SceneLesson.tsx'
 import { FirstListing } from './FirstListing.tsx'
 
 const NovelGuide=lazy(()=>import('./NovelGuide.tsx'))
@@ -92,7 +93,7 @@ export default function Guide({add, read, check, preview}: {preview:(work:Work)=
         supportBox.current.open=true
         supportBox.current.scrollIntoView({block:'start'})
       }
-      if (location.hash==='#dialogue'||location.hash==='#ai') document.getElementById(location.hash.slice(1))?.scrollIntoView({block:'start'})
+      if (location.hash==='#dialogue'||location.hash==='#ai'||location.hash==='#scene-text') document.getElementById(location.hash.slice(1))?.scrollIntoView({block:'start'})
       if (location.hash==='#catalog'||location.hash==='#listing') {
         const entry=document.getElementById(location.hash.slice(1))
         const section=location.hash==='#listing'?entry?.closest('.guide-step'):entry
@@ -153,7 +154,7 @@ export default function Guide({add, read, check, preview}: {preview:(work:Work)=
           </div>
           <div>
             <h3><Sparkles size={18}/>{translate ? '为已有作品补充翻译' : '让 AI 整理、翻译并检查作品'}</h3>
-            <p>{translate ? '让能读图的 AI 逐页整理对白和译文，也能接入你已有的译图。' : '包含逐页翻译、发布检查和阅读链接。首次上架时，AI 会确认是否记住后续维护约定。'}</p>
+            <p>{translate ? '让能读图的 AI 整理对白、招牌和菜单译文，也能接入已有的译图。' : '包含逐页翻译、发布检查和阅读链接。首次上架时，AI 会确认是否记住后续维护约定。'}</p>
           </div>
           <CopyButton text={selected} label={translate ? '复制翻译提示词' : '复制 AI 提示词'} className="ink-button" onFail={() => {
             if (expanded.current) expanded.current.open = true
@@ -188,6 +189,7 @@ export default function Guide({add, read, check, preview}: {preview:(work:Work)=
           </details>
           {translate && <a className="link demo-translation" href="?sample=wind&ch=1&page=1&lang=en"><BookOpen size={16}/>试读中英对照版</a>}
         </section>
+        <SceneLesson/>
         <section id="dialogue" className="guided-example" aria-labelledby="guided-heading">
           <div className="guided-intro">
             <a className="guided-cover" href="?sample=ferry&ch=1&page=1" aria-label="打开旁读样例">

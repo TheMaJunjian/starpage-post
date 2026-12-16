@@ -4,6 +4,8 @@ import type { Page, Position } from './model.ts'
 export type Point = [number,number]
 export type Rect = [number,number,number,number]
 export type ArtPanel = { id:string; rect:Rect }
+export const sceneKinds={sign:'招牌',menu:'菜单',notice:'告示',screen:'屏幕',letter:'信件',ticket:'票据',sound:'拟声词',other:'画内文字'} as const
+export type SceneText = ArtPanel & {text:string;kind?:keyof typeof sceneKinds}
 export type Line = {
   id:string; text:string; speaker?:string; at?:Point; tail?:Point
   src?:string; follow?:string; panelId?:string
@@ -51,13 +53,27 @@ function box(raw:unknown,where:string,bleed=false):Rect {
   const [x,y,w,h]=raw
   if (w<=0 || h<=0 || (bleed ?
     x< -1||y< -1||w>3||h>3||x>=1||y>=1||x+w<=0||y+h<=0 :
-    x<0||y<0||x+w>1+1e-9||y+h>1+1e-9)) {
-    throw new Error(where+(bleed?' 图层必须与画面相交，左上在 [-1,1) 内，宽高大于 0 且不超过 3。':' 画格的宽高必须大于 0，不能超出整页。'))
+    x<0||y<0||x>=1||y>=1||w>1||h>1||x+w>1+1e-9||y+h>1+1e-9)) {
+    throw new Error(where+(bleed?' 图层必须与画面相交，左上在 [-1,1) 内，宽高大于 0 且不超过 3。':' 选区的宽高必须大于 0，不能超出整页。'))
   }
   return [x,y,w,h]
 }
-export function readGuides(page:Record<string,unknown>,field:string,reading=false):Pick<Page,'dialogue'|'panels'> {
-  const result:Pick<Page,'dialogue'|'panels'>={}
+export function readGuides(page:Record<string,unknown>,field:string,reading=false):Pick<Page,'dialogue'|'panels'|'sceneText'> {
+  const result:Pick<Page,'dialogue'|'panels'|'sceneText'>={}
+  if (page.sceneText!==undefined) {
+    const ids=new Set<string>()
+    result.sceneText=items<SceneText>(page.sceneText,field+'.sceneText',128,(entry,where)=>{
+      const r=row(entry,['id','rect','text','kind'],where)
+      const text=label(r.text,where+'.text',2000)
+      if (!text) throw new Error(where+'.text 请填写画面上可辨认的原文。')
+      const region:SceneText={id:distinct(r.id,where,ids),rect:box(r.rect,where+'.rect'),text}
+      if (r.kind!==undefined) {
+        if (typeof r.kind!=='string'||!Object.hasOwn(sceneKinds,r.kind)) throw new Error(where+'.kind 请选择 '+Object.keys(sceneKinds).join('、')+'。')
+        region.kind=r.kind as keyof typeof sceneKinds
+      }
+      return region
+    })
+  }
   if (page.panels!==undefined) {
     const ids=new Set<string>()
     result.panels=items(page.panels,field+'.panels',128,(entry,where)=>{
@@ -117,6 +133,21 @@ export function readGuides(page:Record<string,unknown>,field:string,reading=fals
     if (!layer || !visibleAt(spec,layer,i+1)) throw new Error(where+'.lines['+i+'].follow 必须指向本句可见的图层。')
   })
   result.dialogue=spec
+  return result
+}
+// Unlike sequential dialogue, a language can cover a subset of the signs on a page.
+export function translatedSceneText(raw:unknown,where:string,regions?:SceneText[]) {
+  if (raw===undefined) return
+  const field=where+'.sceneText'
+  if (!regions||!isObject(raw)||!Object.keys(raw).length) throw new Error(field+' 需要本页的 sceneText 选区和按编号填写的译文。')
+  const ids=new Set(regions.map(r=>r.id))
+  const result:Record<string,string>={}
+  for (const [key,value] of Object.entries(raw)) {
+    if (!ids.has(key)) throw new Error(field+'.'+key.slice(0,48)+' 没有对应的画内文字编号。')
+    const text=label(value,field+'.'+key,2000)
+    if (!text) throw new Error(field+'.'+key+' 不能为空。没有译文时请省略该编号。')
+    result[key]=text
+  }
   return result
 }
 export function translatedLines(raw:unknown,where:string,dialogue?:Dialogue) {
@@ -180,6 +211,21 @@ export function focusOf(page:Page,pos:Partial<Position>) :Focus {
   if (pos.focus==='linked'&&linkedSteps(page)) return 'linked'
   if ((pos.focus==='panels'||pos.focus==='linked') && page.panels) return 'panels'
   return page.dialogue?'dialogue':'page'
+}
+// A cropped panel must not reveal signs or clues belonging to later panels.
+// Assign a sign by its centre, so barely overlapping borders cannot leak text.
+export function sceneRegions(page:Page,pos:Position) {
+  const regions=page.sceneText
+  if (!regions || !pos.cue) return regions
+  const focus=focusOf(page,pos)
+  const id=focus==='panels'?pos.cue:focus==='linked'?linkedSteps(page)?.find(s=>s.id===pos.cue)?.panelId:undefined
+  const panel=id&&page.panels?.find(p=>p.id===id)
+  if (!panel) return regions
+  const [x,y,w,h]=panel.rect
+  return regions.filter(({rect:[left,top,width,height]})=>{
+    const cx=left+width/2,cy=top+height/2
+    return cx>=x&&cx<x+w&&cy>=y&&cy<y+h
+  })
 }
 export function stepsFor(page:Page,focus:Focus) {
   return focus==='linked'?linkedSteps(page):focus==='dialogue'?page.dialogue?.lines:focus==='panels'?page.panels:undefined

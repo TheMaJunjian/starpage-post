@@ -37,7 +37,7 @@ export function currentPage(desk:Desk) {
 }
 function editFor(desk:Desk,index:number,page:Page):Edit|undefined {
   const {ref,item}=desk.list[index]
-  const markup=adjustments(ref,item,page.panels??[],page.dialogue?.lines??[],page.dialogue?.cleanSrc)
+  const markup=adjustments(ref,item,page.panels??[],page.dialogue?.lines??[],page.dialogue?.cleanSrc,page.sceneText)
   if (!markup) return
   // A new dialogue imported from the AI may already have complete artwork, layers and cues.
   if (markup.dialogue) markup.dialogue=page.dialogue

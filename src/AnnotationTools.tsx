@@ -61,7 +61,7 @@ export function ExportPlan({count,save,dirty,problem,reset,canReset}:{
 }
 
 const modes={page:'整页',still:'固定原画',story:'关键句换画',layers:'分层'}
-const actions:Record<string,string>={panels:'画格',positions:'气泡定位',dialogue:'新增旁读'}
+const actions:Record<string,string>={panels:'画格',positions:'气泡定位',scenePositions:'画内文字定位',dialogue:'新增旁读'}
 const reminders:Record<string,string>={
   check_panel_bounds:'气泡中心或尾巴在对应画格外，请核对裁切后的说话人与对白',
   check_panel_order:'关联不全或顺序不一致，可分别逐格与旁读。请核对关联，无需改动原作顺序',
@@ -91,6 +91,7 @@ export function DeskReview({desk,result,close,read}:{
     {!!result.changes.length&&<ol>{result.changes.map(r=>
       <li key={r.chapter+'-'+r.page}>第 {r.chapter} 话第 {r.page} 页 · {r.fields.map(k=>actions[k]).join('、')}
         {r.panelIds?.length?<small>画格编号 {r.panelIds.join('、')}</small>:null}
+        {r.sceneIds?.length?<small>画内文字编号 {r.sceneIds.join('、')}</small>:null}
         {r.lineIds?.length?<small>对白编号 {r.lineIds.join('、')}</small>:null}</li>)}</ol>}
     <div className="desk-caption"><h3>图片用量 · {stats.pages} 页</h3>
       <select aria-label="估算范围" value={all?'all':'chapter'} onChange={e=>setAll(e.target.value==='all')}>

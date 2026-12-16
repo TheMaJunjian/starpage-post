@@ -69,10 +69,19 @@ my-comic/
         },
         {
           "src": "ch01/002.webp",
+          "sceneText": [
+            { "id": "envelope", "kind": "letter", "rect": [0.34, 0.079, 0.305, 0.093], "text": "致十年前的我" }
+          ],
           "text": "致十年前的我\n是我的字！\n今晚，请点亮灯塔。",
           "translations": {
-            "en": "To me, ten years ago\nThat’s my handwriting!\nTonight, please light the beacon.",
-            "ja": "十年前の私へ\nこれ、私の字だ！\n今夜、灯台に明かりをともして。"
+            "en": {
+              "text": "To me, ten years ago\nThat’s my handwriting!\nTonight, please light the beacon.",
+              "sceneText": { "envelope": "To me, ten years ago" }
+            },
+            "ja": {
+              "text": "十年前の私へ\nこれ、私の字だ！\n今夜、灯台に明かりをともして。",
+              "sceneText": { "envelope": "十年前の私へ" }
+            }
           }
         }
       ]
@@ -109,8 +118,10 @@ my-comic/
 
 四、按页组织翻译
 
+- 原画里的招牌、路牌、菜单、票据等，按 https://themajunjian.github.io/starpage-post/kit/SCENE_TEXT_PROMPT.txt 为已确认的文字提供点按翻译。离线读 tools/SCENE_TEXT_PROMPT.txt。每页 sceneText 按整张 src 原图的 [左,上,宽,高] 比例记录 rect、稳定 id、原文 text 和可选 kind。每种语言在 translations.en.sceneText 等对象按 id 填译文。此项可选，保留已有对白、整页译文和译图，不使用画内文字替代对白。原有字符串译文先原样转为该语言的 text。看不清之处请作者复核，不能猜字或重画。
+
 - 顶层 language 是已确认的原文语言。使用标准代码，例如 zh-Hans、zh-Hant、en、ja、ko、fr。对每页独立填写 translations，键为目标语言。原页若是字符串，改成含原路径 src 的对象，不改变它的页码。
-- 优先依据有页码的正式对白稿，再对照能读取的原图。按分镜顺序转录旁白、对白、拟声词和影响理解的画面文字。每段一行，JSON 内换行写成 \n。翻译时保持人物口吻、人名、地名、术语和称谓一致。逐页核对漏行、错位、指代和语义。
+- 优先依据有页码的正式对白稿，再对照能读取的原图。按分镜顺序转录旁白、对白和拟声词。影响理解的画内文字可单独放入 sceneText，保留已有的完整抄录。每段一行，JSON 内换行写成 \n。翻译时保持人物口吻、人名、地名、术语和称谓一致。逐页核对漏行、错位、指代和语义。
 - 只有文字时写语言对应的字符串或含 text 的对象。已有排字成品时再加对应语言的 src，也可只写含 src 的对象。译图建议使用 translations/语言代码/原有相对路径。除非另获授权，不重绘或覆盖图片。
 - 没有译图时绝不能编造路径。无字页不杜撰台词，无法确认的文字列明话数与页码留给我复核。不能读图且没有对白稿时只做可核实的整理。alt 不代替对白。未翻译的页可省略 translations，阅读器会保留原图。
 
@@ -121,6 +132,7 @@ my-comic/
   node tools/check-comic.mjs . --json
 - 仅在要求整部覆盖时加 --require-lang en,ja，表示每页要有英、日两种翻译，各自有译文或译图即可。要求逐页文字可加 --require-text en，要求逐页译图可加 --require-images en。用实际语言替换示例，可组合使用。允许分批翻译时不加完整性选项。--strict 会将提醒也视作未通过。
 - 退出码 0 表示检查通过，1 表示作品有问题，2 表示参数或读取失败。解析报告中的 issues，结合 chapter、page、field、path、language 和 suggestion 定位修改。修复后用相同参数复查。不得靠删除页面、语言或虚构内容来通过。工具无法运行时按上述规则手动验证，并说明未运行的部分。未解决的错误不能当作已通过。
+- 按作者要求检查所有已标注选区时可加 --require-scene en,ja，按实际语言修改。按 sceneText.regions 和 sceneText.languages 汇报覆盖处数，逐页核对位置、价格与专名。导出时分别确认画内文字原文与位置、每种画内译文的公开范围。
 - 对每话首尾和含译图的页面进行试读，确认原图、译文、译图对应正确。检查公开文件名、作者信息、页面说明及图片内嵌元数据。用「阅读设置 → 导出发布包」时解压后再复查。
 
 六、整理确认公开的内容

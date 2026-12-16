@@ -7,7 +7,7 @@ import { guidedAssets } from './guided.ts'
 import { providers, readSupport } from './support.ts'
 
 export type Scope = 'local' | 'repository' | 'manifest'
-export type Coverage = 'any' | 'text' | 'images'
+export type Coverage = 'any' | 'text' | 'images' | 'scene'
 export type Needed = { code: string; kind: Coverage }
 type Place = { chapter?: number; page?: number; language?: string; path?: string; field?: string; suggestion?: string }
 export type Finding = Place & {
@@ -26,6 +26,7 @@ export type Report = {
     checkedFiles: number; duplicates: number; errors: number; warnings: number
   }
   languages: Stats[]; issues: Finding[]; omitted: number
+  sceneText?: {pages:number; regions:number; languages:{code:string; translated:number; missing:number}[]}
   guided?: {panels:number; dialoguePages:number; lines:number; frames:number; layers:number}
   postcards?: {original:number;translations:number}
   supportProviders?: string[]
@@ -144,8 +145,8 @@ function extraFields(data:unknown) {
   for (const ch of data.chapters) {
     if (unexpected(ch,['title','pages'])) return true
     for (const page of ch.pages) {
-      if (unexpected(page,['src','text','alt','translations','postcard','panels','dialogue'])) return true
-      if (isObject(page?.translations) && Object.values(page.translations).some(t=>unexpected(t,['text','src','alt','postcard','lines']))) return true
+      if (unexpected(page,['src','text','alt','translations','postcard','panels','dialogue','sceneText'])) return true
+      if (isObject(page?.translations) && Object.values(page.translations).some(t=>unexpected(t,['text','src','alt','postcard','lines','sceneText']))) return true
     }
   }
   return false
@@ -236,6 +237,9 @@ export function inspectComic(input: Input): {report: Report; comic?: Comic} {
     const issue = input.inspect?.(path)
     if (issue) bad(issue,info)
   }
+  const sceneRequired=new Set(required.filter(r=>r.kind==='scene').map(r=>r.code))
+  const sceneCounts=new Map<string,number>()
+  for (const code of sceneRequired) sceneCounts.set(code,0)
   const stats = new Map<string,Stats>()
   function language(code:string) {
     if (!stats.has(code)) stats.set(code,{code,covered:0,missing:0,textPages:0,imagePages:0})
@@ -266,6 +270,11 @@ export function inspectComic(input: Input): {report: Report; comic?: Comic} {
     all.push({...here,item})
     s.pages++
     if (item.text || item.dialogue) s.transcripts++
+    if (item.sceneText) {
+      const summary=report.sceneText??={pages:0,regions:0,languages:[]}
+      summary.pages++
+      summary.regions+=item.sceneText.length
+    }
     if (item.panels || item.dialogue) {
       const summary=report.guided??={panels:0,dialoguePages:0,lines:0,frames:0,layers:0}
       summary.panels+=item.panels?.length||0
@@ -294,6 +303,8 @@ export function inspectComic(input: Input): {report: Report; comic?: Comic} {
       }
     }
     for (const [code,entry] of Object.entries(item.translations||{})) {
+      if (entry.sceneText) sceneCounts.set(code,(sceneCounts.get(code)||0)+Object.keys(entry.sceneText).length)
+      if (!entry.text && !entry.lines && !entry.src) continue
       const stat=language(code)
       stat.covered++
       if (entry.text || entry.lines) stat.textPages++
@@ -313,22 +324,39 @@ export function inspectComic(input: Input): {report: Report; comic?: Comic} {
     if (extra) bad({code:'extra_files',message:'发布目录中有 '+extra+' 项不在清单内。请另建空目录，只复制 comic.json 和确认发布的引用图片，保留原件。'},{field:'发布目录'})
     if (extraFields(data)) bad({code:'extra_fields',message:'清单中有阅读器不使用的字段。请核对并在发布副本中移除多余字段，避免公开创作笔记。'})
   }
-  if (stats.size && !book.language) warn('missing_original_language','有翻译但未声明原文语言。请在顶层填写 language，例如 zh-Hans。',{field:'language'})
+  if ((stats.size || sceneCounts.size) && !book.language && all.some(({item})=>item.translations)) warn('missing_original_language','有翻译但未声明原文语言。请在顶层填写 language，例如 zh-Hans。',{field:'language'})
   if (isObject(data) && ('translations' in data || 'translation' in data)) warn('unknown_translation_field','请把翻译放在各页的 translations 中。',{field:'translations'})
-  for (const need of required) language(need.code)
+  if (sceneRequired.size && !report.sceneText) {
+    bad({code:'missing_scene_regions',message:'没有标注画内文字，无法核对指定语言。请核对成稿或取消这项要求。'},{field:'sceneText'})
+  }
+  if (report.sceneText) {
+    const marked=all.filter(p=>p.item.sceneText)
+    for (const [code,translated] of sceneCounts) {
+      const missing=report.sceneText.regions-translated
+      report.sceneText.languages.push({code,translated,missing})
+      if (!missing) continue
+      const must=sceneRequired.has(code)
+      const {item,chapter,page}=marked.find(({item})=>Object.keys(item.translations?.[code]?.sceneText??{}).length<item.sceneText!.length)!
+      const id=item.sceneText!.find(r=>!Object.hasOwn(item.translations?.[code]?.sceneText??{},r.id))!.id
+      add({severity:must?'error':'warning',code:must?'missing_scene_text':'scene_translation_gap',language:code,missing,chapter,page,
+        field:'chapters['+(chapter-1)+'].pages['+(page-1)+'].translations.'+code+'.sceneText.'+id,
+        message:'有 '+missing+' 处画内文字缺译，首处编号 '+id+'。'+(must?'未达到指定的完整性要求。':'未翻译的选区会显示原文。')})
+    }
+  }
+  for (const need of required) if (need.kind!=='scene') language(need.code)
   const namesForKind = {any:'翻译',text:'译文',images:'译图'}
   for (const info of stats.values()) {
     info.missing=s.pages-info.covered
     report.languages.push(info)
-    const rules = required.filter(r=>r.code===info.code)
-    const checkKinds: Coverage[] = rules.length ? [...new Set(rules.map(r=>r.kind))] : ['any']
+    const rules = required.filter((r): r is Needed & {kind:Exclude<Coverage,'scene'>}=>r.code===info.code && r.kind!=='scene')
+    const checkKinds: Exclude<Coverage,'scene'>[] = rules.length ? [...new Set(rules.map(r=>r.kind))] : ['any']
     for (const kind of checkKinds) {
       const missing=s.pages-(kind==='any'?info.covered:kind==='text'?info.textPages:info.imagePages)
       if (!missing) continue
       const positions: {chapter:number;page:number}[] = []
       for (const {item,chapter,page} of all) {
         const tr=item.translations?.[info.code]
-        if (!tr || (kind==='text' && !tr.text && !tr.lines) || (kind==='images' && !tr.src)) positions.push({chapter,page})
+        if (!tr || (!tr.text && !tr.lines && !tr.src) || (kind==='text' && !tr.text && !tr.lines) || (kind==='images' && !tr.src)) positions.push({chapter,page})
         if (positions.length>=100) break
       }
       add({severity:rules.length?'error':'warning',code:kind==='any'?'translation_gap':kind==='text'?'missing_text':'missing_art',

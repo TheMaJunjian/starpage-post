@@ -32,6 +32,7 @@ node check-novel.mjs <小说目录> [选项]
   --require-lang en,ja    每页或每章都要有对应语言的翻译
   --require-text en       每页或每章都要有对应语言的文字译文
   --require-images en     每页都要有对应语言的译图
+  --require-scene en,ja   每处已标注的画内文字都要有对应译文
   --infer                 从现有图片推断清单，只向标准输出写清单
   -h, --help              显示用法
 不联网，不改文件。未提供目录时使用当前目录。语言选项可以组合使用。
@@ -51,8 +52,8 @@ export function run(args) {
       else if (arg==='--release') options.release=true
       else if (arg==='--require-trailer') options.requireTrailer=true
       else if (arg==='--json') continue
-      else if (['--require-lang','--require-text','--require-images'].includes(arg)) {
-        const kind=arg==='--require-lang'?'any':arg==='--require-text'?'text':'images'
+      else if (['--require-lang','--require-text','--require-images','--require-scene'].includes(arg)) {
+        const kind=arg==='--require-lang'?'any':arg==='--require-text'?'text':arg==='--require-scene'?'scene':'images'
         const values=requiredLanguages(args[++i]||'',kind)
         if (!values.length) throw new Error('请在 '+arg+' 后提供语言代码。')
         options.required.push(...values)
@@ -71,6 +72,11 @@ export function run(args) {
       else console.log(`${report.ok?'✓ 通过':'✗ 未通过'}  ${s.title||'comic.json'} · ${s.chapters} 话 · ${s.pages} 页 · ${s.checkedFiles} 个文件`)
       if (report.trailer) console.log('  漫画预告 · '+report.trailer+' · 需人工复核授权、外链、画面和译文是否剧透。')
       if (report.supportProviders) console.log('  支持作者 · '+report.supportProviders.join('、')+' · 只检查地址格式，请自行核对收款人。')
+      if (report.sceneText) {
+        const {pages,regions,languages}=report.sceneText
+        console.log('  画内文字 · '+pages+' 页，共 '+regions+' 处。请点原图核对位置与译文。')
+        for (const l of languages) console.log('  '+l.code+'  画内译文 '+l.translated+'/'+regions+' 处')
+      }
       if (report.guided) {
         const g=report.guided
         console.log('  分格与旁读 · '+g.panels+' 格，'+g.dialoguePages+' 页，'+g.lines+' 句，'+g.frames+' 次换画，'+g.layers+' 个图层。请核对公开范围。')

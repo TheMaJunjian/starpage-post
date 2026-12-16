@@ -6,7 +6,7 @@ export function languageName(code: string) {
   try { return new Intl.DisplayNames([code], { type:'language' }).of(code) || code }
   catch { return code }
 }
-export type LanguageInfo = { code: string; name: string; textCount: number; imageCount: number }
+export type LanguageInfo = { code: string; name: string; textCount: number; imageCount: number; sceneCount?: number }
 export function availableLanguages(comic: Comic) {
   const stats = new Map<string, LanguageInfo>()
   for (const ch of comic.chapters) for (const page of ch.pages) {
@@ -18,6 +18,7 @@ export function availableLanguages(comic: Comic) {
       }
       if (translation.text || translation.lines) entry.textCount++
       if (translation.src) entry.imageCount++
+      if (translation.sceneText) entry.sceneCount=(entry.sceneCount||0)+Object.keys(translation.sceneText).length
     }
   }
   return [...stats.values()]

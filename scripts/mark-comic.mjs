@@ -80,7 +80,7 @@ export async function mark(args) {
   if (ok&&options.output) saveCopy(root,options.output,result.text)
   const error=artwork?.pending.length?{code:'review_artwork',message:'图片已更换或缺少摘要。请看 artwork.pending，只复核所列话页并重新导出标注。未写入。'}:undefined
   return {version:1,ok,written:!!options.output&&ok,artwork,error,manifestSha256:base.hash,changes:result.changes,
-    review,summary:report.summary,guided:report.guided,issues:report.issues,omitted:report.omitted}
+    review,summary:report.summary,guided:report.guided,sceneText:report.sceneText,issues:report.issues,omitted:report.omitted}
 }
 async function run(args) {
   if (args.includes('--help')||args.includes('-h')) {console.log(help);return 0}

@@ -57,3 +57,7 @@ manifestSha256 是原清单 UTF-8 文本移除开头的 BOM、统一换行为 LF
 发布已登记的作品时，按约定重新获取 https://themajunjian.github.io/starpage-post/updates.json ，按 repo、ref、path、format 匹配，详见 https://themajunjian.github.io/starpage-post/kit/UPDATE_PROMPT.txt 。首次上架时，记住这部作品须先获作者同意，按 https://themajunjian.github.io/starpage-post/kit/LISTING_PROMPT.txt 和 https://themajunjian.github.io/starpage-post/kit/AGENTS.example.md 合并到适用的本地创作仓库，即使还在等审核或没有公告也记录真实状态。仅在作者同意时替换本作的检查时机，保留其他指引，以后无需作者再复制提示词。上架、发帖、写入和推送分别按作者授权。
 
 实际交付时列出本次范围、变动话页、保留项、检查结果和需作者确认的最少事项。获准公开并验证后才交付阅读链接。未公开的工作副本只给本地结果，不编造链接。
+
+附录　画内文字
+招牌、菜单、屏幕等按 https://themajunjian.github.io/starpage-post/kit/SCENE_TEXT_PROMPT.txt 或 tools/SCENE_TEXT_PROMPT.txt 准备。每处有稳定 id、rect、原文 text 和可选 kind。与 panels、dialogue、逐句翻译分别保留，按整页 src 原图算位置。逐格裁切时可点原图上对应的字。无字图、独立换画、译图或视差位置可能不同，请从「画内字」查看。
+对已有条目，标注模板的 scenePositions 只含 id 和 rect。按 id 改框，省略未改编号。不要把翻译、类型、图片、原文或新编号塞进 scenePositions。需要新标注时，在获准整理的 comic.json 副本中合入 sceneText 与对应的 translations.<语言>.sceneText，核对通过后再按新清单取模板。用 changes[].sceneIds 确认实际改动。

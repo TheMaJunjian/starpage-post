@@ -30,15 +30,22 @@
         },
         {
           "src": "ch01/002.webp",
+          "sceneText": [
+            { "id": "envelope", "kind": "letter", "rect": [0.34, 0.079, 0.305, 0.093], "text": "致十年前的我" }
+          ],
           "postcard": true,
           "alt": "信封上是自己熟悉的字迹。十年后的她，托她今晚点亮灯塔。",
           "text": "致十年前的我\n是我的字！\n今晚，请点亮灯塔。",
           "translations": {
             "en": {
               "text": "To me, ten years ago\nThat’s my handwriting!\nTonight, please light the beacon.",
-              "src": "translations/en/ch01/002.webp"
+              "src": "translations/en/ch01/002.webp",
+              "sceneText": { "envelope": "To me, ten years ago" }
             },
-            "ja": "十年前の私へ\nこれ、私の字だ！\n今夜、灯台に明かりをともして。"
+            "ja": {
+              "text": "十年前の私へ\nこれ、私の字だ！\n今夜、灯台に明かりをともして。",
+              "sceneText": { "envelope": "十年前の私へ" }
+            }
           }
         }
       ]

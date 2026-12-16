@@ -46,6 +46,15 @@ node tools/release-review.mjs release --published "https://themajunjian.github.i
 - 读 `published.files` 和可选的 `published.lite.files` 查实际检查数、通过数及未验数。抽查成功可返回 `ok: true`，只有所选范围内的所有引用文件都已核验通过时才有 `complete: true`。未指定的省流版、书城、译文内容和授权不在结论内。工具读取网页入口、文件头或文字和字节摘要，`browserTested` 固定为 `false`。另用浏览器打开读者链接，核对实际渲染、按钮、语言及更新位置。
 - 仅在本地执行时不联网。线上模式只从邮局正式站及公开 GitHub 读取文件，不携带令牌，不上传本地目录、快照或未发布路径，不写仓库。无法联网时把相关项留作未验证。所有报告只留在本机。
 
+## 招牌、菜单等画内文字
+
+[画内文字](scene-text.md)按选区统计，和整页译文、译图、逐句翻译分别检查。网页中展开「翻译要求与检查选项」，输入语言并选择「每处画内文字都有译文」。CLI 可将 `--require-scene en,ja` 与整页语言要求合用。只检查已标注的区域。若希望知道有没有漏标或框错，仍需对照成稿逐页点读。
+
+- `sceneText.pages` 和 `sceneText.regions` 给出标注页数和总处数，`sceneText.languages[]` 给出 `code`、`translated` 和 `missing`。未开始的语言只有指定后才会统计。未提供画内文字的旧作品无需更新。
+- 坐标越界、原文为空、缺少对应编号、同页编号重复会报 `invalid_manifest`。同一 JSON 键重复会报 `duplicate_key`。每处原文和译文上限为 2000 字符。
+- 已开始的画内翻译缺少部分编号会得到 `scene_translation_gap` 提醒，严格模式也会拦下。指定语言后缺译为 `missing_scene_text`，报告标出漏译数、首处的话页和字段路径。指定了语言但全书未提供选区会报 `missing_scene_regions`。不可用猜测或删除选区来通过检查。
+- 仅有画内翻译不满足 `--require-lang`、`--require-text` 或 `--require-images`。反过来，有整页译文也不代表菜单已经译完。小说使用原有的按章翻译规则。
+
 ## 网文小说
 
 同一[网页工具](https://themajunjian.github.io/starpage-post/?view=check)识别 `novel.json` 和 `comic.json`。选择本地小说目录可核对文件名、UTF-8、空章、正文大小、译文覆盖与封面，再直接试读。粘贴清单只检查声明。远程模式对照文件树与大小，不下载各章内容。
@@ -116,6 +125,7 @@ node tools/check-comic.mjs . --infer
 | `--require-lang en,ja` | 每一页都必须有英语和日语翻译，每种语言有文字或译图即可 |
 | `--require-text en` | 每一页都必须有英文译文 |
 | `--require-images en` | 每一页都必须有英文译图 |
+| `--require-scene en,ja` | 至少一处已标注的画内文字，并且每一处都提供英语和日语译文 |
 | `--strict` | 提醒也会导致检查不通过。语言选项可以组合使用 |
 | `--release` | 检查独立发布目录，额外文件或清单字段会导致检查不通过 |
 | `--infer` | 根据现有图片推断目录，只输出一份清单草案。单独使用，结果需核对，不能直接覆盖已有清单 |

@@ -1,4 +1,4 @@
-.checker { max-width: 884px; padding-top: 32px; overflow-wrap: anywhere; }
+.checker { --red:#b44727; max-width: 884px; padding-top: 32px; overflow-wrap: anywhere; }
 .check-back.link { color: var(--muted); display: inline-flex; align-items: center; gap: 6px; font-weight: 500; }
 .check-title, .result-head, .findings-head, .check-submit, .check-busy {
   display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap;

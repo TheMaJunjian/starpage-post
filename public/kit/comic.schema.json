@@ -137,6 +137,15 @@
                     },
                     "dialogue": {
                       "$ref": "#/$defs/dialogue"
+                    },
+                    "sceneText": {
+                      "description": "画内文字原文。每页编号唯一，独立于对白和画格。",
+                      "type": "array",
+                      "minItems": 1,
+                      "maxItems": 128,
+                      "items": {
+                        "$ref": "#/$defs/sceneRegion"
+                      }
                     }
                   }
                 }
@@ -188,6 +197,11 @@
               "required": [
                 "lines"
               ]
+            },
+            {
+              "required": [
+                "sceneText"
+              ]
             }
           ],
           "dependentRequired": {
@@ -223,6 +237,18 @@
               },
               "additionalProperties": {
                 "$ref": "#/$defs/speech"
+              }
+            },
+            "sceneText": {
+              "description": "按同一页的 sceneText 编号提供译文，允许部分翻译。",
+              "type": "object",
+              "minProperties": 1,
+              "maxProperties": 128,
+              "propertyNames": {
+                "$ref": "#/$defs/key"
+              },
+              "additionalProperties": {
+                "$ref": "#/$defs/sceneString"
               }
             }
           }
@@ -526,6 +552,45 @@
         "background": [
           "layers"
         ]
+      }
+    },
+    "sceneString": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000,
+      "pattern": "\\S"
+    },
+    "sceneRegion": {
+      "type": "object",
+      "required": [
+        "id",
+        "rect",
+        "text"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/key"
+        },
+        "rect": {
+          "$ref": "#/$defs/panel/properties/rect",
+          "description": "相对本页 src 原图的 [左,上,宽,高]，各值按比例填写，选区不得出界。"
+        },
+        "text": {
+          "$ref": "#/$defs/sceneString"
+        },
+        "kind": {
+          "enum": [
+            "sign",
+            "menu",
+            "notice",
+            "screen",
+            "letter",
+            "ticket",
+            "sound",
+            "other"
+          ]
+        }
       }
     }
   },

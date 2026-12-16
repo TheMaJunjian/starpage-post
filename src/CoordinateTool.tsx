@@ -1,9 +1,9 @@
 import {useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent} from 'react'
 import {flushSync} from 'react-dom'
 import {ArrowDown, ArrowLeft, ArrowUp, Check, Crosshair, Download, Eye, FolderOpen, ImagePlus,
-  MessageCircle, PanelsTopLeft, Plus, RotateCcw, Trash2, Undo2} from 'lucide-react'
+  MessageCircle, PanelsTopLeft, Plus, RotateCcw, ScanText, Trash2, Undo2} from 'lucide-react'
 import {Bubble, frameStyle} from './GuidedStage.tsx'
-import {remapDialogue, sceneAt, switchFocus, type ArtPanel, type Line, type Point, type Rect} from './guided.ts'
+import {remapDialogue, sceneAt, sceneKinds, switchFocus, type ArtPanel, type Line, type Point, type Rect} from './guided.ts'
 import {download, samples} from './library.ts'
 import {IMG, message, parsePage, picture, type Page, type Position} from './model.ts'
 import {CopyButton, IconButton} from './ui.tsx'
@@ -12,22 +12,22 @@ import {DeskReview, ExportPlan, PageTurner, ProofReader} from './AnnotationTools
 import type {Revision} from './annotations.ts'
 import './coordinates.css'
 
-type Draft={main?:File;clean?:File;initial?:Page;cleanPath?:string;sheet?:boolean;panels:ArtPanel[];lines:Line[]}
+type Draft={main?:File;clean?:File;initial?:Page;cleanPath?:string;sheet?:boolean;regions?:Page['sceneText'];panels:ArtPanel[];lines:Line[]}
 const sample=samples.find(b=>b.source.kind==='sample'&&b.source.id==='ferry')!
 const demo=sample.comic.chapters[0].pages[0]
 function starter():Draft {
   return {panels:demo.panels!,lines:remapDialogue(demo.dialogue!,p=>p,false).lines}
 }
-function pageOf({main,clean,initial,cleanPath,sheet,panels,lines}:Draft):Page {
+function pageOf({main,clean,initial,cleanPath,sheet,regions,panels,lines}:Draft):Page {
   const cleanSrc=initial?cleanPath:main?clean?.name:demo.dialogue!.cleanSrc
   const {dialogue,...page}=initial??{src:main?.name||demo.src}
-  return {...page,panels:panels.length?panels:undefined,
+  return {...page,sceneText:regions,panels:panels.length?panels:undefined,
     dialogue:lines.length?{...dialogue,cleanSrc,lines,...(sheet!==undefined&&{sheet})}:undefined}
 }
 function draftOf(desk:Desk):Draft {
   const initial=currentPage(desk)
   return {initial,main:desk.files.get(initial.src),cleanPath:initial.dialogue?.cleanSrc,sheet:initial.dialogue?.sheet,
-    panels:initial.panels??[],lines:initial.dialogue?.lines??[]}
+    regions:initial.sceneText,panels:initial.panels??[],lines:initial.dialogue?.lines??[]}
 }
 function between(a:Point,b:Point):Rect {
   return [Math.min(a[0],b[0]),Math.min(a[1],b[1]),round(Math.abs(a[0]-b[0])),round(Math.abs(a[1]-b[1]))]
@@ -134,7 +134,9 @@ export default function CoordinateTool({onDirty}:{onDirty?:(value:boolean)=>void
   const [history,setHistory]=useState<Draft[]>([])
   const [saved,setSaved]=useState<Draft>()
   const readId=useRef(0)
-  const [speech,setSpeech]=useState(false)
+  const [tool,setTool]=useState<'panels'|'speech'|'scene'>('panels')
+  const speech=tool==='speech'
+  const scene=tool==='scene'&&!!draft.regions
   const [index,setIndex]=useState(0)
   const [preview,setPreview]=useState(false)
   const [tail,setTail]=useState(false)
@@ -147,9 +149,10 @@ export default function CoordinateTool({onDirty}:{onDirty?:(value:boolean)=>void
   const output=useRef<HTMLDetailsElement>(null)
   const serial=useRef(1)
   const {panels,lines,main,clean}=draft
-  const items=speech?lines:panels
+  const items=speech?lines:scene?draft.regions!:panels
   const current=Math.min(index,Math.max(0,items.length-1))
   const line=speech?lines[current]:undefined
+  const region=scene?draft.regions?.[current]:undefined
   const raw=useMemo(()=>pageOf(draft),[draft])
   const name=speech?clean?.name||(!lines.length&&draft.cleanPath)||sceneAt(raw,current+1,'story').src:raw.src
   const url=usePicture(desk?desk.files.get(name):speech&&clean?clean:main)
@@ -187,9 +190,13 @@ export default function CoordinateTool({onDirty}:{onDirty?:(value:boolean)=>void
     const item=currentPage(next)
     const change=next.edits.get(next.cursor)?.markup
     const target=change?.positions?.[0]?.id
-    const highlight=!keep&&target?item.dialogue?.lines.findIndex(l=>l.id===target):undefined
+    const sceneId=change?.scenePositions?.[0]?.id
+    const showRegions=!!item.sceneText&&(keep?scene:!!sceneId||(!item.panels&&!item.dialogue))
+    const highlight=showRegions&&sceneId?item.sceneText?.findIndex(r=>r.id===sceneId):
+      !keep&&target?item.dialogue?.lines.findIndex(l=>l.id===target):undefined
     setDesk(next);update(draftOf(next));setHistory([]);reset(highlight??0)
-    setSpeech(keep?speech:!!item.dialogue&&(!item.panels||!!target||!!change?.dialogue))
+    const showSpeech=keep?speech:!!item.dialogue&&(!item.panels||!!target||!!change?.dialogue)
+    setTool(showRegions?'scene':showSpeech?'speech':'panels')
     setFeedback('')
     serial.current=1
   }
@@ -199,6 +206,7 @@ export default function CoordinateTool({onDirty}:{onDirty?:(value:boolean)=>void
     return id
   }
   function clearDesk() {
+    if (scene) setTool('panels')
     setDesk(undefined);setReport(undefined);setProof(undefined);setFeedback('');setLoading(false)
   }
   function canReplace() {
@@ -287,7 +295,10 @@ export default function CoordinateTool({onDirty}:{onDirty?:(value:boolean)=>void
     if (!corner) {setFirst(point);return}
     const rect=between(corner,point)
     if (!rect[2]||!rect[3]) {setNotice('两个角需同时有宽度和高度。');return}
-    if (replace&&panels[current]) {
+    if (scene) {
+      commit({regions:draft.regions!.map((r,i)=>i===current?{...r,rect}:r)})
+      reset(current)
+    } else if (replace&&panels[current]) {
       commit({panels:panels.map((p,i)=>i===current?{...p,rect}:p)})
       reset(current)
     } else {
@@ -317,7 +328,8 @@ export default function CoordinateTool({onDirty}:{onDirty?:(value:boolean)=>void
   else try { data=JSON.stringify(parsePage(raw,'本页'),null,2) }
   catch(e) { problem=message(e) }
 
-  const note=preview?'试读当前'+(speech?'对白。选择其他句子可以切换画面。':'画格。选择其他编号可以切换画格。'):
+  const note=scene?preview?'对照局部原图，核对是否框全了文字。':first?'再点对角，完成选框。':'选中一处画内文字，再点两个对角或拖框调整位置。':
+    preview?'试读当前'+(speech?'对白。选择其他句子可以切换画面。':'画格。选择其他编号可以切换画格。'):
     speech?tail?'点说话人所在的位置，气泡尾巴会指向这里。':'点画面放置气泡，避开人物表情。':
       first?'再点对角，完成选框。':replace?'点选两个对角，重画第 '+(current+1)+' 格。':'按阅读顺序点选画格的两个对角，也可以用鼠标拖框。'
   return <main className="shell coordinates">
@@ -359,25 +371,33 @@ export default function CoordinateTool({onDirty}:{onDirty?:(value:boolean)=>void
       <div className="marker-work">
         <header>
           <div role="group" className="marker-switch" aria-label="标注内容">
-            <button aria-pressed={!speech} onClick={()=>{setSpeech(false);reset()}}><PanelsTopLeft size={17}/>画格</button>
-            <button aria-pressed={speech} onClick={()=>{setSpeech(true);reset(main?0:1)}}><MessageCircle size={17}/>气泡</button>
+            <button aria-pressed={!speech&&!scene} onClick={()=>{setTool('panels');reset()}}><PanelsTopLeft size={17}/>画格</button>
+            <button aria-pressed={speech} onClick={()=>{setTool('speech');reset(main?0:1)}}><MessageCircle size={17}/>气泡</button>
+            {draft.regions&&<button aria-pressed={scene} onClick={()=>{setTool('scene');reset()}}><ScanText size={17}/>画内字</button>}
           </div>
           <button className="marker-play" aria-pressed={preview} disabled={!items.length||!!first||replace||!!(speech&&!line?.text.trim())}
             onClick={()=>setPreview(!preview)}>{preview?<><Crosshair size={16}/>继续标注</>:<><Eye size={16}/>试读效果</>}</button>
         </header>
-        <Board key={name+':'+(url||'demo')+':'+speech} src={main?url:sample.image(name)} name={name} preview={preview}
-          panels={speech?[]:panels} index={current} line={line} start={first} mark={mark}/>
+        <Board key={name+':'+(url||'demo')+':'+tool} src={main?url:sample.image(name)} name={name} preview={preview}
+          panels={speech?[]:scene?draft.regions!:panels} index={current} line={line} start={first} mark={mark}/>
         <div className="marker-note" role="status"><span>{note}</span>
           {(first||replace)&&<button onClick={()=>reset(current)}>取消选框</button>}</div>
       </div>
       <aside className="marker-aside" aria-label="编辑当前页">
         <div className="marker-form">
-          <div className="marker-title"><h2>{speech?'逐句对白':'阅读顺序'}</h2>
+          <div className="marker-title"><h2>{speech?'逐句对白':scene?'画内文字':'阅读顺序'}</h2>
             {ready?<span>第 {ready.list[ready.cursor].ref.chapter} 话第 {ready.list[ready.cursor].ref.page} 页</span>:main?<span>本机图片</span>:<span>示例 · 明早的船</span>}</div>
-          {items.length>0?<div className="marker-order" role="group" aria-label={speech?'对白顺序':'画格顺序'}>
-            {items.map((item,i)=><button key={item.id} aria-label={'选择第 '+(i+1)+(speech?' 句':' 格')} aria-pressed={i===current}
+          {items.length>0?<div className="marker-order" role="group" aria-label={speech?'对白顺序':scene?'画内文字位置':'画格顺序'}>
+            {items.map((item,i)=><button key={item.id} aria-label={'选择第 '+(i+1)+(speech?' 句':scene?' 处':' 格')} aria-pressed={i===current}
               onClick={()=>{reset(i);if(preview)setPreview(true)}}>{i+1}</button>)}
           </div>:<p>{speech?'添加原作台词，或直接点图标注第一句。':'用已排好字的成稿标注画格，不需要切图。'}</p>}
+          {region&&<div className="marker-scene">
+            <strong>{sceneKinds[region.kind??'other']} · {region.id}</strong>
+            <p dir="auto">{region.text}</p>
+            {Object.entries(raw.translations??{}).map(([code,t])=>t.sceneText&&Object.hasOwn(t.sceneText,region.id)?
+              <p key={code}><small>{code}</small> <bdi lang={code}>{t.sceneText[region.id]}</bdi></p>:null)}
+            <p>这里只校正选区，保留编号、原文和已有译文。</p>
+          </div>}
           {speech&&desk&&(locked?<p>保留已有对白、译文和图层。可调整关联画格、气泡中心和尾巴指向。</p>:
             <label className="field">旁读底图
               <select value={draft.cleanPath||''} onChange={e=>commit({cleanPath:e.target.value||undefined})}>
@@ -417,7 +437,7 @@ export default function CoordinateTool({onDirty}:{onDirty?:(value:boolean)=>void
               {line.tail&&<button onClick={()=>{edit({tail:undefined});setTail(false)}}>去掉尾巴</button>}
             </div>}
           </>}
-          {items.length>0&&(!locked||!speech)&&<div className="marker-actions">
+          {!scene&&items.length>0&&(!locked||!speech)&&<div className="marker-actions">
             {speech?<button className="link" disabled={lines.length>=256} onClick={addLine}><Plus size={17}/>添加台词</button>:
               <button className="link" onClick={()=>{reset(current);setReplace(true)}}><Crosshair size={16}/>重标此格</button>}
             <IconButton label="向前移动" disabled={current===0} onClick={()=>reorder(-1)}><ArrowUp size={17}/></IconButton>
@@ -448,7 +468,7 @@ export default function CoordinateTool({onDirty}:{onDirty?:(value:boolean)=>void
     {report&&ready&&(proof?<ProofReader desk={ready} result={report} initial={proof} leave={()=>{setProof(undefined);setReport(undefined)}}/>:
       <DeskReview desk={ready} result={report} close={()=>setReport(undefined)} read={focus=>{
         const {chapter,page}=ready.list[ready.cursor].ref
-        const here:Position={chapter:chapter-1,page:page-1,focus:speech?'dialogue':'panels',cue:speech?line?.id:panels[current]?.id}
+        const here:Position={chapter:chapter-1,page:page-1,focus:speech?'dialogue':scene?'page':'panels',cue:speech?line?.id:scene?undefined:panels[current]?.id}
         setProof(switchFocus(raw,here,focus))
       }}/>)}
   </main>

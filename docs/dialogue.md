@@ -48,6 +48,10 @@ node tools/mark-comic.mjs book --changes annotations.json --output review.json
 
 在标注工具中打开相同目录，导入原标注，按提示核对对应画格、气泡和说话人。可以先试读，按页确认或还原标注，再下载新版。AI 能看图且有权限时，也可核对后用新模板整理相应页。不要只替换摘要。标注校验关注定位相关图片，如需核对译图、封面或全书正文，请另用[增量与验收工具](https://themajunjian.github.io/starpage-post/kit/RELEASE_PROMPT.txt)。
 
+### 校正已有画内文字的位置
+
+打开已含 [`sceneText`](scene-text.md) 的作品目录，切到对应页，点「画内字」和编号。核对原文与译文，拖框或点两个对角即可校正，点「试读效果」看局部。用「预览与核对」进入真实阅读器。下载的标注在 `scenePositions` 里只写需移动的 `id` 和 `rect`，不能新增、删除、重排或改写文字。已有译文、画格和台词保持原样。修改记录的 `sceneIds` 列出实际调整的区域。
+
 ## 用鼠标或手机标注一页
 
 打开[画格与气泡标注](https://themajunjian.github.io/starpage-post/?view=coordinates)。默认显示《明早的船》的第一张漫画页，可以先试点、修改顺序和预览。选择本机图片后会清除示例数据。图片和文字在浏览器中处理。

@@ -53,7 +53,7 @@ const kit=name=>PUBLIC_URL+'kit/'+name
 const guide=name=>kit(name+'_PROMPT.txt')
 const workflows={
   comic:guide('AI'), guided:guide('GUIDED'), novel:guide('NOVEL'), preview:guide('TRAILER'),
-  translate:guide('TRANSLATE'), compress:guide('LITE'), listing:guide('LISTING'), update:guide('UPDATE'),
+  translate:guide('TRANSLATE'), sceneText:guide('SCENE_TEXT'), compress:guide('LITE'), listing:guide('LISTING'), update:guide('UPDATE'),
   preparation:guide('ART_PREP'),review:guide('RELEASE'),
 }
 const utilityList=['check-comic','check-novel','mark-comic','compress-comic','release-review'].map(key=>{
@@ -65,11 +65,11 @@ const json=data=>Buffer.from(JSON.stringify(data,null,2)+'\n')
 // Argument arrays, never a shell string. Resolve each executable against the published checksums.
 const checkArgs=(...flags)=>['tools/check-comic.mjs','release','--release','--strict',...flags,'--require-text','en','--json']
 const rehearsals={
-  comic:{args:[['tools/check-comic.mjs','.','--require-lang','en,ja','--strict','--json']],checkedFiles:13},
+  comic:{args:[['tools/check-comic.mjs','.','--require-lang','en,ja','--require-scene','en,ja','--strict','--json']],checkedFiles:13},
   guided:{args:[checkArgs(),['tools/mark-comic.mjs','release','--chapter','1'],
     ['tools/mark-comic.mjs','release','--changes','practice/annotations.json']],checkedFiles:9,compare:'practice/expected.json'},
   novel:{args:[['tools/check-novel.mjs','release','--release','--strict','--require-text','en','--json']],checkedFiles:7},
-  preview:{args:[checkArgs('--require-trailer')],checkedFiles:4},
+  preview:{args:[checkArgs('--require-trailer','--require-scene','en')],checkedFiles:4},
 }
 const index=json({
   version:1,start:PUBLIC_URL+'ai.txt',defaultTask:'learn',workflows,
@@ -94,7 +94,7 @@ writeFileSync('public/ai.json',index)
 const introduction={'START_HERE.txt':readFileSync('public/ai.txt'),'tools/ai.json':index}
 
 // Ship the same pictures the reader shows. The tools/ directory can be left out when publishing.
-const annotationTools=['GUIDED_PROMPT.txt','annotations.schema.json','mark-comic.mjs','mark-comic.mjs.sha256']
+const annotationTools=['GUIDED_PROMPT.txt','SCENE_TEXT_PROMPT.txt','annotations.schema.json','mark-comic.mjs','mark-comic.mjs.sha256']
 const root='public/samples/wind/'
 const template=parseManifest(JSON.parse(readFileSync(root+'comic.json','utf8')))
 // Example permissions belong to the demo only, never to artwork published from this template.
@@ -128,6 +128,7 @@ const docsUrl='https://github.com/TheMaJunjian/starpage-post/blob/main/docs/'
 const ferryGuide=readFileSync('docs/dialogue.md','utf8')
   .replace('(../public/samples/ferry/comic.json)','(release/comic.json)')
   .replace('(art-prep.md)','(creation/art-prep.md)')
+  .replace('(scene-text.md)','(tools/SCENE_TEXT_PROMPT.txt)')
   .replace(/\((format|compression)\.md\)/g,'('+docsUrl+'$1.md)')
 const prepGuide=readFileSync('docs/art-prep.md','utf8')
   .replace('(dialogue.md)','(../README.md)')
@@ -162,7 +163,7 @@ const filmRoot='public/samples/fog/'
 const film=parseManifest(JSON.parse(readFileSync(filmRoot+'comic.json','utf8')))
 writeFileSync('public/kit/trailer-template.zip',zipSync({
   ...introduction,
-  'README.md':readFileSync('docs/trailer.md'),
+  'README.md':Buffer.from(readFileSync('docs/trailer.md','utf8').replace('(scene-text.md)','(tools/SCENE_TEXT_PROMPT.txt)')),
   ...Object.fromEntries(['comic.json',...imagePaths(film)].map(file=>['release/'+file,readFileSync(filmRoot+file)])),
   ...Object.fromEntries([...tools,...annotationTools,'TRAILER_PROMPT.txt'].map(file=>['tools/'+file,readFileSync('public/kit/'+file)])),
 },{level:0,mtime:new Date(2020,0,1)}))

@@ -29,6 +29,7 @@ function Review({volume}: {volume:Volume}) {
   const pageCount = comic.chapters.reduce((n,ch)=>n+ch.pages.length,0)
   const pages=comic.chapters.flatMap(ch=>ch.pages)
   const guided=pages.filter(p=>p.dialogue)
+  const scenes=pages.reduce((n,p)=>n+(p.sceneText?.length||0),0)
   const panels=pages.reduce((n,p)=>n+(p.panels?.length||0),0)
   const cards=comic.chapters.flatMap((chapter,i)=>chapter.pages.flatMap((page,j)=>{
     const names=Object.entries(page.translations??{}).filter(([,art])=>art.postcard).map(([name])=>name+' 译图')
@@ -41,7 +42,8 @@ function Review({volume}: {volume:Volume}) {
     <h3>{comic.title}{comic.author && <small>　{comic.author}</small>}</h3>
     {comic.trailer && <p>漫画预告 · {trailerLabel(comic.trailer)}</p>}
     <p>{comic.chapters.length} 话 · {pageCount} 页 · {list.length} 张图片 · 1 份清单</p>
-    <p>{languages.map(l=>[l.name,l.textCount ? l.textCount+' 页译文':'',l.imageCount ? l.imageCount+' 页译图':''].filter(Boolean).join(' ')).join('，') || '未包含译文或译图'}</p>
+    <p>{languages.map(l=>[l.name,l.textCount ? l.textCount+' 页译文':'',l.imageCount ? l.imageCount+' 页译图':'',l.sceneCount?l.sceneCount+' 处画内译文':''].filter(Boolean).join(' ')).join('，') || '未包含译文或译图'}</p>
+    {scenes>0&&<p>包含 {scenes} 处画内文字的原文与位置。</p>}
     {panels>0&&<p>包含 {panels} 个画格的位置与阅读顺序。</p>}
     {guided.length>0&&<p>包含 {guided.length} 页旁读、{guided.reduce((n,p)=>n+(p.dialogue?.lines.length||0),0)} 句原文和 {guided.reduce((n,p)=>n+(p.dialogue?.layers?.length||0),0)} 个图层。请确认所有独立素材都允许公开下载。</p>}
     {!!cards.length && <p>允许制作漫画明信片的页码按发布包重新编号。{cards.join('，')}。</p>}
@@ -112,6 +114,7 @@ export function PublishDialog({book, close}: {book: Book; close: () => void}) {
     })
     const list=chapters.flatMap(ch=>ch.pages)
     return {pages,errors,languages:availableLanguages({...comic,chapters}),panels:list.some(p=>p.panels),
+      scenes:list.reduce((n,p)=>n+(p.sceneText?.length||0),0),
       dialogue:list.filter(p=>p.dialogue).length,layers:list.some(p=>p.dialogue?.layers)}
   },[comic,selected,ranges])
   const all = selected.every(Boolean)
@@ -227,9 +230,9 @@ export function PublishDialog({book, close}: {book: Book; close: () => void}) {
           </div>}
         </div>)}
       </div>
-      {!!selection.languages.length && <div className="release-languages">
+      {selection.languages.some(l=>l.textCount||l.imageCount) && <div className="release-languages">
         <h3>随页发布的翻译</h3>
-        {selection.languages.map(l=><div key={l.code}>
+        {selection.languages.filter(l=>l.textCount||l.imageCount).map(l=><div key={l.code}>
           <span>{l.name}</span>
           {(['text','images'] as const).map(key=>{
             const count=key==='text'?l.textCount:l.imageCount
@@ -241,6 +244,18 @@ export function PublishDialog({book, close}: {book: Book; close: () => void}) {
           })}
         </div>)}
       </div>}
+      {selection.scenes>0 && <>
+        <h3>画内文字（可选）</h3>
+        <div className="release-extras">
+          <label><input type="checkbox" checked={!!options.sceneText} onChange={e=>setOptions({...options,sceneText:e.target.checked,
+            languages:Object.fromEntries(Object.entries(options.languages??{}).map(([code,l])=>[code,{...l,sceneText:false}]))})}/>
+            原文与位置（{selection.scenes} 处）</label>
+          {options.sceneText && selection.languages.filter(l=>l.sceneCount).map(l=><label key={l.code}>
+            <input type="checkbox" checked={!!options.languages?.[l.code]?.sceneText}
+              onChange={e=>translate(l.code,'sceneText',e.target.checked)}/>{l.name} 画内译文（{l.sceneCount} 处）</label>)}
+        </div>
+        <p className="hint">读者可点招牌、菜单等查看原文。勾选原文与位置后，可再选要公开的画内译文。</p>
+      </>}
       {(selection.panels || selection.dialogue>0) && <>
         <h3>分格与旁读（可选）</h3>
         <div className="release-extras">

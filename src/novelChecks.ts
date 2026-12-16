@@ -88,6 +88,10 @@ export function inspectNovel(input:Input):{report:Report;novel?:Novel} {
   if (extraFields(data)) add({severity:release?'error':'warning',code:'extra_fields',message:'清单含有未使用字段。请核对拼写，并从发布副本中移除笔记等多余内容。'})
   if (counts.size && !novel.language) add({severity:'warning',field:'language',code:'missing_original_language',message:'有译文但未声明原文语言，请在顶层填写 language。'})
   for (const {code,kind} of required) {
+    if (kind==='scene') {
+      bad({code:'novel_no_scene',message:'画内文字适用于漫画与预告。小说请按章检查译文。'})
+      continue
+    }
     if (kind==='images') bad({code:'novel_no_images',message:'小说按章提供译文，请将翻译要求改为「必须有译文」。'})
     if (!counts.has(code)) counts.set(code,0)
   }

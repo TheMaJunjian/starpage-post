@@ -2,16 +2,16 @@ import { filmInfo, parseTrailer, type FilmInfo, type Trailer } from './trailer.t
 import { readSupport, type SupportLinks } from './support.ts'
 
 import { IMG, isObject, label, languageCode, picture } from './manifest.ts'
-import { focusPosition, guidedAssets, readGuides, translatedLines, type ArtPanel, type Dialogue, type Focus } from './guided.ts'
+import { focusPosition, guidedAssets, readGuides, translatedLines, translatedSceneText, type SceneText, type ArtPanel, type Dialogue, type Focus } from './guided.ts'
 export { IMG, isObject, label, languageCode, picture, relative } from './manifest.ts'
 export const MAX_PAGES = 20000
 export const MAX_CHAPTERS = 2000
 export const MAX_MANIFEST = 4 * 1024 * 1024
 export type Mode = 'paged' | 'scroll'
 export type Direction = 'ltr' | 'rtl'
-export type Translation = { lines?: Record<string,string>; postcard?: boolean; text?: string; src?: string; alt?: string }
+export type Translation = { sceneText?: Record<string,string>; lines?: Record<string,string>; postcard?: boolean; text?: string; src?: string; alt?: string }
 export type Edition = { language: string; images: boolean }
-export type Page = { src: string; dialogue?: Dialogue; panels?: ArtPanel[]; postcard?: boolean; alt?: string; text?: string; translations?: Record<string, Translation> }
+export type Page = { src: string; sceneText?: SceneText[]; dialogue?: Dialogue; panels?: ArtPanel[]; postcard?: boolean; alt?: string; text?: string; translations?: Record<string, Translation> }
 export type Chapter = { title: string; pages: Page[] }
 export type Comic = {
   title: string
@@ -85,7 +85,7 @@ export function describe(book: Pick<Book,'comic'|'key'|'source'>): Entry {
     pages: c.chapters.reduce((n, ch) => n + ch.pages.length, 0),
   }
 }
-function translationMap(value: unknown, field: string, dialogue?: Dialogue, reading=false) {
+function translationMap(value: unknown, field: string, guides:Pick<Page,'dialogue'|'sceneText'>, reading=false) {
   if (value === undefined) return
   if (!isObject(value)) throw new Error(field + ' 的 translations 应为以语言代码为键的对象。')
   const result: Record<string, Translation> = {}
@@ -98,14 +98,16 @@ function translationMap(value: unknown, field: string, dialogue?: Dialogue, read
     const text = label(part.text, where + ' 译文', 8000)
     const src = part.src === undefined ? undefined : picture(part.src, where + ' 译图')
     const alt = label(part.alt, where + ' 译图说明', 1000)
-    let lines
-    try { lines=translatedLines(part.lines,where,dialogue) }
-    catch (e) {
-      if (!reading) throw e
-      if (!text && !src) continue
+    let lines, sceneText
+    try { lines=translatedLines(part.lines,where,guides.dialogue) }
+    catch (e) { if (!reading) throw e }
+    try { sceneText=translatedSceneText(part.sceneText,where,guides.sceneText) }
+    catch (e) { if (!reading) throw e }
+    if (!text && !src && !lines && !sceneText) {
+      if (reading && (part.lines!==undefined || part.sceneText!==undefined)) continue
+      throw new Error(where + ' 需要译文 text、逐句译文 lines、译图 src 或画内译文 sceneText。')
     }
-    if (!text && !src && !lines) throw new Error(where + ' 需要译文 text、逐句译文 lines 或译图 src。')
-    result[lang] = { ...(lines && {lines}), ...(text && {text}), ...(src && {src}), ...(alt && {alt}),
+    result[lang] = { ...(sceneText && {sceneText}), ...(lines && {lines}), ...(text && {text}), ...(src && {src}), ...(alt && {alt}),
         ...(src && typeof part.postcard==='boolean' && {postcard:part.postcard}) }
   }
   return Object.keys(result).length ? result : undefined
@@ -127,8 +129,8 @@ export function parsePage(p: unknown, field: string, reading=false): Page {
   const alt = label(p.alt, field + ' 图片说明 alt', 1000)
   // When reading a public book, a malformed optional feature must not hide the original page.
   // Local imports, publication, compression and the checker always use the strict path.
-  const guides:Pick<Page,'panels'|'dialogue'>={}
-  for (const key of ['panels','dialogue'] as const) {
+  const guides:Pick<Page,'panels'|'dialogue'|'sceneText'>={}
+  for (const key of ['panels','dialogue','sceneText'] as const) {
     if (p[key]===undefined) continue
     try { Object.assign(guides,readGuides({[key]:p[key]},field,reading)) }
     catch (e) { if (!reading) throw e }
@@ -140,7 +142,7 @@ export function parsePage(p: unknown, field: string, reading=false): Page {
       delete line.panelId
     }
   }
-  const translations = translationMap(p.translations, field, guides.dialogue, reading)
+  const translations = translationMap(p.translations, field, guides, reading)
   return { src: picture(p.src, field), ...guides, ...(alt && {alt}), ...(text && {text}), ...(translations && {translations}),
     ...(typeof p.postcard==='boolean' && {postcard:p.postcard}) }
 }
@@ -194,14 +196,14 @@ export function parseManifest(data: unknown, options?: { reading?: boolean }): C
   }
 }
 // The original and each translated picture have independent sharing permissions.
-export function allowsPostcard(comic:Comic, picture?:Translation) {
+export function allowsPostcard(comic:Comic, picture?:Pick<Translation,'src'|'postcard'>) {
   return !comic.trailer && !!comic.author.trim() && !!picture?.src && picture.postcard===true
 }
 
 export function serialize(comic: Comic) {
   return JSON.stringify({
     version: 1, ...comic,
-    chapters: comic.chapters.map(ch => ({ ...ch, pages: ch.pages.map(p => p.panels || p.dialogue || p.alt || p.text || p.translations || p.postcard!==undefined ? p : p.src) })),
+    chapters: comic.chapters.map(ch => ({ ...ch, pages: ch.pages.map(p => p.panels || p.dialogue || p.sceneText || p.alt || p.text || p.translations || p.postcard!==undefined ? p : p.src) })),
   }, null, 2) + '\n'
 }
 
