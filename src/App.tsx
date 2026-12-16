@@ -63,7 +63,7 @@ export function App() {
     const title = (story?.book || book)?.source.kind === 'local' ? '本地试读' :
       story ? story.book.novel.title+' · 小说' :
       book ? book.comic.title + (book.comic.trailer ? ' · 漫画预告' : '') :
-      previewChannel ? '漫画预告' : view === 'studio' ? '制作漫画预告' : view === 'guide' ? '创作指南' : view === 'updates' ? '上架作品更新' : view === 'check' ? '发布前检查' : view === 'history' ? '阅读历史' : view === 'shelf' ? '我的书架' : ''
+      previewChannel ? '漫画预告' : view === 'studio' ? '发布漫画预告' : view === 'guide' ? '发布指南' : view === 'updates' ? '上架作品更新' : view === 'check' ? '发布前检查' : view === 'history' ? '阅读历史' : view === 'shelf' ? '我的书架' : ''
     document.title = title ? title + ' · 星页邮局' : '星页邮局 Starpage Post · 漫画、小说与预告'
   }, [reading?.book, preview, story?.book, view, previewChannel])
   useEffect(() => {
@@ -248,7 +248,7 @@ export function App() {
           setReading(undefined)
           setView(viewName(q))
           setStoreFilters(filtersFrom(q))
-          if (viewName(q)!=='guide' || !['#support','#catalog'].includes(location.hash)) {
+          if (viewName(q)!=='guide' || !['#support','#catalog','#listing'].includes(location.hash)) {
             requestAnimationFrame(() => window.scrollTo(0, shelfTop.current))
           }
         }
@@ -290,7 +290,7 @@ export function App() {
           <TrailerStudio add={addLocal} read={open}/>
         </Suspense> : view === 'check' ? <Suspense fallback={<div className="shell" role="status"><Spinner/> 正在加载检查工具…</div>}>
         <CheckPage guide={()=>go('guide')} open={book=>enter(book)}/>
-      </Suspense> : view === 'guide' ? <Suspense fallback={<div className="shell" role="status"><Spinner/> 正在打开创作指南…</div>}>
+      </Suspense> : view === 'guide' ? <Suspense fallback={<div className="shell" role="status"><Spinner/> 正在打开发布指南…</div>}>
         <Guide add={addLocal} read={open} preview={b=>enter(b)} check={()=>go('check')}/>
       </Suspense> :
         <Shelf key={view+storeKey} data={data} cache={cache.current} view={view} layout={prefs.layout}

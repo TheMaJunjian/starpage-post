@@ -2,7 +2,7 @@
 
 一章一个文件，作者在自己的公开仓库连载，读者打开链接就能看。星页邮局按需读取当前章，无需创建账号。正在创作的内容可保留在本地或另一个私有仓库。
 
-[小说书城](https://themajunjian.github.io/starpage-post/?format=novel) · [创作指南](https://themajunjian.github.io/starpage-post/?view=guide#novel) · [中英示例包](https://themajunjian.github.io/starpage-post/kit/novel-template.zip) · [给 AI 的提示词](https://themajunjian.github.io/starpage-post/kit/NOVEL_PROMPT.txt) · [发布前检查](https://themajunjian.github.io/starpage-post/?view=check)
+[小说书城](https://themajunjian.github.io/starpage-post/?format=novel) · [发布指南](https://themajunjian.github.io/starpage-post/?view=guide#novel) · [中英示例包](https://themajunjian.github.io/starpage-post/kit/novel-template.zip) · [给 AI 的提示词](https://themajunjian.github.io/starpage-post/kit/NOVEL_PROMPT.txt) · [发布前检查](https://themajunjian.github.io/starpage-post/?view=check)
 
 ## 先读一部
 
@@ -26,7 +26,7 @@
 
 ## 手工准备连载
 
-解压示例包，以 `release/` 为独立发布目录。只有这个目录里的小说文件需要放进作者的公开作品仓库。将脚本、提示词和草稿留在外面。也可以在创作指南里选取定稿，在本机生成发布包。
+解压示例包，以 `release/` 为独立发布目录。只有这个目录里的小说文件需要放进作者的公开作品仓库。将脚本、提示词和草稿留在外面。也可以在发布指南里选取定稿，在本机生成发布包。
 
 ```text
 release/
@@ -103,7 +103,7 @@ https://themajunjian.github.io/starpage-post/?repo=OWNER/REPO&format=novel
 https://themajunjian.github.io/starpage-post/?repo=OWNER/REPO&ref=main&path=books/my-story&format=novel
 ```
 
-在[创作指南](https://themajunjian.github.io/starpage-post/?view=guide#novel)粘贴真实仓库地址，生成读者链接并试读。以后追加章节时沿用已有 id。读者追到最新章后，再次打开会从新章开始。链接中 ch 和 p 分别是从 1 开始的章节与段落，id 优先于 ch，lang 可指定已有译文。插入或调整章节后，稳定的 id 可继续指向同一章。正文重排后段落位置可能变化。
+在[发布指南](https://themajunjian.github.io/starpage-post/?view=guide#novel)粘贴真实仓库地址，生成读者链接并试读。以后追加章节时沿用已有 id。读者追到最新章后，再次打开会从新章开始。链接中 ch 和 p 分别是从 1 开始的章节与段落，id 优先于 ch，lang 可指定已有译文。插入或调整章节后，稳定的 id 可继续指向同一章。正文重排后段落位置可能变化。
 
 链接打开即读，无需先申请收录。希望在书城公开展示时，补齐署名、题材与一句简介，再按[上架说明](https://github.com/TheMaJunjian/starpage-post/blob/main/docs/catalog.md)提交。
 

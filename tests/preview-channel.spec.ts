@@ -51,7 +51,7 @@ test('preview channel excludes regular comics and keeps the release filter on re
 
 test('the creator prompt includes only the release fields chosen for the current film',async({page})=>{
   await page.goto('./?format=preview')
-  await click(page,'制作漫画预告')
+  await click(page,'发布漫画预告')
   await page.getByLabel('发布身份').selectOption('original')
   await page.getByLabel('上映状态').selectOption('upcoming')
   await page.getByLabel('上映地区').fill('中国大陆')

@@ -2,15 +2,17 @@
 
 **每个星夜，寄你一页。**
 
-星页邮局是一款支持漫画、网文小说和电影漫画预告的静态阅读器。创作者把已完成的章节保存在自己的 GitHub 公开仓库，读者打开链接就能阅读、切换译文、收藏和续读。创作会话可以使用提示词、样例和离线工具整理、检查与发布作品。
+**创作者专注于创作，AI 负责整理和发布，邮局负责阅读和分发。**
+
+星页邮局是一款支持漫画、网文小说和电影漫画预告的静态阅读器。创作者把已完成的章节保存在自己的 GitHub 公开仓库，读者打开链接就能阅读、切换译文、收藏和续读。作者可以自行整理，也可以把确认过的成稿交给 AI。发布提示词保留作者的内容、风格和编排，只处理文件、获准的翻译、检查、发布和上架。
 
 [打开书城](https://themajunjian.github.io/starpage-post/) · [读小说《借星人》](https://themajunjian.github.io/starpage-post/?sample=stars) · [读漫画《风的来信》](https://themajunjian.github.io/starpage-post/?sample=wind) · [发布前检查](https://themajunjian.github.io/starpage-post/?view=check) · [给 Codex 和其他 AI 的入口](https://themajunjian.github.io/starpage-post/llms.txt)
 
 | 作品 | 发布指南 | 直接交给 AI | 样例包 |
 | --- | --- | --- | --- |
 | 网文小说 | [章节与译文](https://themajunjian.github.io/starpage-post/?view=guide#novel) | [小说发布提示词](https://themajunjian.github.io/starpage-post/kit/NOVEL_PROMPT.txt) | [中英小说](https://themajunjian.github.io/starpage-post/kit/novel-template.zip) |
-| 漫画 | [创作指南](https://themajunjian.github.io/starpage-post/?view=guide) | [整理并发布](https://themajunjian.github.io/starpage-post/kit/AI_PROMPT.txt) · [补充翻译](https://themajunjian.github.io/starpage-post/kit/TRANSLATE_PROMPT.txt) | [多语漫画](https://themajunjian.github.io/starpage-post/kit/manga-template.zip) |
-| 电影漫画预告 | [制作预告](https://themajunjian.github.io/starpage-post/?view=studio) | [漫画预告提示词](https://themajunjian.github.io/starpage-post/kit/TRAILER_PROMPT.txt) | [虚构电影](https://themajunjian.github.io/starpage-post/kit/trailer-template.zip) |
+| 漫画 | [发布指南](https://themajunjian.github.io/starpage-post/?view=guide) | [整理并发布](https://themajunjian.github.io/starpage-post/kit/AI_PROMPT.txt) · [补充翻译](https://themajunjian.github.io/starpage-post/kit/TRANSLATE_PROMPT.txt) | [多语漫画](https://themajunjian.github.io/starpage-post/kit/manga-template.zip) |
+| 电影漫画预告 | [发布预告](https://themajunjian.github.io/starpage-post/?view=studio) | [预告发布提示词](https://themajunjian.github.io/starpage-post/kit/TRAILER_PROMPT.txt) | [虚构电影](https://themajunjian.github.io/starpage-post/kit/trailer-template.zip) |
 
 ## 在书城发现作品
 
@@ -24,7 +26,7 @@
 
 ## 让 AI 帮忙维护上架作品
 
-**首次上架时就能记住。** 漫画、小说和预告的发布提示词已包含这一步。已有成稿可直接用[首次上架提示词](https://themajunjian.github.io/starpage-post/kit/LISTING_PROMPT.txt)，也可以在[创作指南](https://themajunjian.github.io/starpage-post/?view=guide#listing)填入作品公开地址，复制专用版。作者同意后，AI 会把这部作品的公开位置和维护约定合并到创作仓库的 `AGENTS.md`。即使还在等上架审核，也能先保存。
+**首次上架时就能记住。** 漫画、小说和预告的发布提示词已包含这一步。已有成稿可直接用[首次上架提示词](https://themajunjian.github.io/starpage-post/kit/LISTING_PROMPT.txt)，也可以在[发布指南](https://themajunjian.github.io/starpage-post/?view=guide#listing)填入作品公开地址，复制专用版。作者同意后，AI 会把这部作品的公开位置和维护约定合并到创作仓库的 `AGENTS.md`。即使还在等上架审核，也能先保存。
 
 之后在同一工作区，直接说「更新下一章」就行。读取该约定的 AI 会在每次更新前主动查本作的新要求，无需再次复制提示词。旧作品可在[上架作品更新](https://themajunjian.github.io/starpage-post/?view=updates)选择仓库，勾选本地记录，复制一次[维护提示词](public/kit/UPDATE_PROMPT.txt)补上[约定](public/kit/AGENTS.example.md)。维护记录留在创作仓库，纯发布包不添加文件。
 
@@ -46,13 +48,15 @@
 
 ## 我想用几页漫画介绍电影
 
-[浏览预告专区](https://themajunjian.github.io/starpage-post/?format=preview) · [看《雾里多了一站》](https://themajunjian.github.io/starpage-post/fog.html) · [制作漫画预告](https://themajunjian.github.io/starpage-post/?view=studio) · [下载预告样例包](https://themajunjian.github.io/starpage-post/kit/trailer-template.zip) · [预告发布指南](docs/trailer.md) · [给 Codex 等 AI 的入口](https://themajunjian.github.io/starpage-post/llms.txt)
+[浏览预告专区](https://themajunjian.github.io/starpage-post/?format=preview) · [看《雾里多了一站》](https://themajunjian.github.io/starpage-post/fog.html) · [发布漫画预告](https://themajunjian.github.io/starpage-post/?view=studio) · [下载预告样例包](https://themajunjian.github.io/starpage-post/kit/trailer-template.zip) · [预告发布指南](docs/trailer.md) · [给 Codex 等 AI 的入口](https://themajunjian.github.io/starpage-post/llms.txt)
 
 在书城选择「预告」可筛选已上映、未上映、概念预告和待确认的影片。上映状态由发布者按地区填写，和广告声明分别显示。站内只提供漫画预告与影片介绍，已上映也不保证当地有片源。
 
 《雾里多了一站》是一部虚构电影的概念预告，用三页漫画讲一张旧船票的故事。读者先看开场、题材、观影氛围和内容提醒，再翻开漫画。分享按钮始终指向预告简介，避免把末页悬念发给别人。
 
-把允许公开的电影梗概和[预告提示词](public/kit/TRAILER_PROMPT.txt)交给你的 AI，制作分镜、封面、漫画页和逐页翻译。沿用漫画清单，加入 [`trailer` 字段](docs/trailer.md#清单格式)，仅发布审过的成稿。授权、广告披露和剧透边界需要发布者确认。
+把已完成的漫画预告和[预告发布提示词](public/kit/TRAILER_PROMPT.txt)交给你的 AI，整理获准公开的简介、漫画页、署名和译文。沿用漫画清单，加入 [`trailer` 字段](docs/trailer.md#清单格式)，核实授权、广告披露和剧透边界后再发布。
+
+还没有成稿时，预告页可单独复制片名和公开简介，交给你自己的创作 AI。改编方式、篇幅、分镜和画风由你决定。
 
 ## 我想读漫画
 
@@ -83,7 +87,7 @@
 
 ## 我想分享自己的漫画
 
-把[完整发布提示词](public/kit/AI_PROMPT.txt)交给能读取作品目录的 AI 助手。它包含目录树、完整的 `comic.json` 示例、逐页翻译规则、检查命令、发布步骤和分享链接格式。可以在[创作指南](https://themajunjian.github.io/starpage-post/?view=guide)一键复制。为帮助助手确定工作范围，可以再补一句自己的要求。
+把[完整发布提示词](public/kit/AI_PROMPT.txt)交给能读取作品目录的 AI 助手。它包含目录树、完整的 `comic.json` 示例、逐页翻译规则、检查命令、发布步骤和分享链接格式。可以在[发布指南](https://themajunjian.github.io/starpage-post/?view=guide)一键复制。为帮助助手确定工作范围，可以再补一句自己的要求。
 
 > 请整理第 1 到 3 话，保留中文原图，补齐英语和日语译文。英文译图放在 translations/en/ 下，只引用已有的成品。检查后给我原版和两种语言的阅读链接。发布目标和权限以我确认的信息为准。
 
@@ -116,7 +120,7 @@ node tools/check-comic.mjs . --json --require-lang en,ja --require-images en
 3. 默认只导出一套阅读版 WebP。需要两种画质可选「双画质 WebP」，下载作品包后再下载省流包。WebP 和静态 PNG 只复制画面，动画变为单帧。「保留原文件」会保留动画和图片内嵌信息。请对照[发布教程](docs/compression.md)或使用[作者专用提示词](https://themajunjian.github.io/starpage-post/kit/LITE_PROMPT.txt)。
 4. 将 ZIP 解压到新的空目录，运行[发布目录检查](https://themajunjian.github.io/starpage-post/?view=check&release=1)。只将确认过的清单和图片传到独立公开仓库。已有公开作品更新时，先合并已发布章节，核对路径和提交内容，避免覆盖原有章节。
 
-AI 可以在两者的上级目录运行 `node check-comic.mjs ./public-copy --release --json`。将工具放在成稿目录 `public-copy` 外。创作指南中可分别指定 AI 的处理范围与允许公开的内容。[选择和检查细节](docs/format.md#由本地素材生成发布包)
+AI 可以在两者的上级目录运行 `node check-comic.mjs ./public-copy --release --json`。将工具放在成稿目录 `public-copy` 外。发布指南中可分别指定 AI 的处理范围与允许公开的内容。[选择和检查细节](docs/format.md#由本地素材生成发布包)
 
 ```text
 my-comic/

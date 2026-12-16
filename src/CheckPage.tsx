@@ -215,7 +215,7 @@ export default function CheckPage({guide,open}:Props) {
     command=commandFor({novel:report?.novel,required:requiredLanguages(languages,policy),strict,release,requireTrailer})
   } catch { /* The form displays language errors on submission. Never interpolate unvalidated flags. */ }
   return <main className="shell checker">
-    <button className="link check-back" onClick={guide}><ArrowLeft size={16}/>创作指南</button>
+    <button className="link check-back" onClick={guide}><ArrowLeft size={16}/>发布指南</button>
     <div className="check-title">
       <div><h1>发布前检查</h1><p>核对漫画或小说的清单、文件路径和翻译进度。</p></div>
       <a className="secondary" href={report?.novel?"./kit/check-novel.mjs":"./kit/check-comic.mjs"} download><Download size={17}/>下载命令行工具</a>

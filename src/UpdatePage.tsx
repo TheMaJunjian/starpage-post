@@ -41,7 +41,7 @@ export default function UpdatePage() {
     setSelection(value)
   }
   return <main className="shell updates">
-    <a href="?view=guide" className="link"><ArrowLeft size={16}/>创作指南</a>
+    <a href="?view=guide" className="link"><ArrowLeft size={16}/>发布指南</a>
     <section className="updates-heading">
       <div>
         <h1><Inbox size={28}/>上架作品更新</h1>

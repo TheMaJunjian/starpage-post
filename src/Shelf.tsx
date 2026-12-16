@@ -18,7 +18,7 @@ const sections = [
   {id: 'shelf', label: '书架', Icon: LibraryBig},
   {id: 'trailer', label: '漫画预告', Icon: Clapperboard},
   {id: 'history', label: '阅读历史', Icon: History},
-  {id: 'guide', label: '创作指南', Icon: PenLine},
+  {id: 'guide', label: '发布指南', Icon: PenLine},
 ] as const
 export function Header({view, go, dark, setDark, add}: HeaderProps) {
   const section = view==='check'||view==='updates'?'guide':view==='studio'?'trailer':view
@@ -48,7 +48,7 @@ export function Header({view, go, dark, setDark, add}: HeaderProps) {
 export function Footer({go}: {go: (v: View) => void}) {
   return <footer className="shell site-footer">
     <span>星页邮局 <span className="footer-dot">·</span> 每个星夜，寄你一页。</span>
-    <button onClick={() => go('guide')}>创作指南</button>
+    <button onClick={() => go('guide')}>发布指南</button>
     <button onClick={() => go('check')} aria-label="打开发布前检查">发布前检查</button>
     <a href={PROJECT_URL} target="_blank" rel="noreferrer"><GitHub size={16}/>GitHub</a>
   </footer>
@@ -285,7 +285,7 @@ export function Shelf(props: ShelfProps) {
         <h1><Clapperboard size={25}/>漫画预告</h1>
         <p>读几页开场，看看这部电影合不合你的口味。</p>
       </div>
-      <button className="secondary" onClick={()=>go('studio')}><PenLine size={16}/>制作漫画预告</button>
+      <button className="secondary" onClick={()=>go('studio')}><PenLine size={16}/>发布漫画预告</button>
     </div> : store && <Hero {...props} key={filters.format} format={filters.format}/>}
     <section className="collection" aria-labelledby="shelf-title">
       <div className="shelf-toolbar">

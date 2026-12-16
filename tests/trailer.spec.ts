@@ -66,28 +66,58 @@ test('film teaser shows the setup before reading, remembers progress, and shares
   await expect(page.locator('.book-info .book-kind')).toContainText('预告')
 })
 
-test('creator prompt, kit, link builder, strict trailer requirement and web checker are connected',async({page})=>{
+test('publishing actions remain on the paper beside the guide covers',async({page})=>{
   await page.goto('./?view=guide')
-  await page.getByRole('link',{name:'制作漫画预告'}).click()
+  const hero=page.locator('.comic-intro')
+  await expect(hero).toBeVisible()
+  for(const width of [300,320,375,425,640,641,700,741,780,781,820,930,931,1040,1440]) {
+    await page.setViewportSize({width,height:880})
+    const clipped=await hero.evaluate(el=>{
+      const rect=el.getBoundingClientRect()
+      const covers=Array.from(el.querySelectorAll('.guide-books img'),img=>img.getBoundingClientRect())
+      const edge=Math.min(rect.right,...covers.filter(r=>r.width>0).map(r=>r.left))
+      return Array.from(el.querySelectorAll('.guide-buttons>*')).filter(button=>{
+        const r=button.getBoundingClientRect()
+        return r.left<rect.left || r.right>edge || r.bottom>rect.bottom
+      }).map(button=>button.textContent)
+    })
+    expect(clipped,'guide width '+width).toEqual([])
+  }
+})
+
+test('completed teaser, publication prompt, kit, link builder and strict checker are connected',async({page})=>{
+  await page.goto('./?view=guide')
+  await page.getByRole('link',{name:'发布漫画预告'}).click()
   await click(page,'填入样片资料')
   await page.getByLabel('片名',{exact:true}).fill('新电影')
-  await page.getByLabel('预告篇幅').selectOption('5')
+  await expect(page.getByLabel('预告篇幅')).toHaveCount(0)
+  await page.getByLabel('AI 参与情况').selectOption('assisted')
+  await page.getByText('填写署名、题材和简介页资料').click()
+  await page.getByLabel('预告看点').fill('现有宣传短句')
   await page.getByLabel('广告声明').selectOption('广告')
   await page.getByLabel(/翻译需求/).fill('法语，逐页译文')
   await page.getByText('查看本次完整提示词').click()
   const prompt=page.getByLabel('漫画预告提示词',{exact:true})
   await expect(prompt).toHaveValue(/新电影/)
   await expect(prompt).toHaveValue(/法语，逐页译文/)
-  await expect(prompt).toHaveValue(/"预告页数": "5"/)
+  await expect(prompt).not.toHaveValue(/预告页数|预告篇幅|默认 3 页|先写分镜表|创作要求/)
+  await expect(prompt).toHaveValue(/"AI参与": "assisted"/)
+  await expect(prompt).toHaveValue(/"预告看点": "现有宣传短句"/)
+  await expect(prompt).toHaveValue(/仅作本地演练/)
   await expect(prompt).toHaveValue(/"广告声明": "广告"/)
   await expect(prompt).toHaveValue(/--require-trailer/)
   await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:{writeText:()=>Promise.reject()}}))
-  await click(page,'复制漫画预告提示词')
+  await click(page,'复制预告发布提示词')
   await expect(prompt).toBeFocused()
   const [zip]=await Promise.all([page.waitForEvent('download'),page.getByRole('link',{name:'下载预告样例包'}).click()])
   const archive=unzipSync(readFileSync(await zip.path()))
   expect(JSON.parse(new TextDecoder().decode(archive['release/comic.json']))).toEqual(film)
   expect(archive['tools/TRAILER_PROMPT.txt']).toBeDefined()
+  expect(archive['tools/art-prompts.json']).toBeUndefined()
+  await click(page,'清空示例')
+  await expect(page.getByLabel('预告看点')).toHaveValue('')
+  await expect(page.getByLabel('AI 参与情况')).toHaveValue('')
+  await expect(prompt).not.toHaveValue(/仅作本地演练|现有宣传短句/)
   await click(page,'用《雾里多了一站》试一试')
   await expect(page.getByLabel('读者链接')).toHaveValue(/repo=TheMaJunjian\/starpage-post&ref=main&path=public\/samples\/fog$/)
   await page.getByRole('link',{name:'检查发布目录'}).click()
@@ -104,6 +134,51 @@ test('creator prompt, kit, link builder, strict trailer requirement and web chec
   await expect(page.locator('.book').first()).toContainText(film.title)
   await page.reload()
   await expect(page.locator('.book')).toHaveCount(0)
+})
+
+test('the optional creative handoff contains only the supplied film title and public description',async({page})=>{
+  await page.goto('./?view=studio')
+  const requests:string[]=[]
+  await page.getByLabel('片名',{exact:true}).waitFor()
+  page.on('request',req=>{
+    if(req.method()!=='GET'||req.resourceType()==='fetch'||req.resourceType()==='xhr') requests.push(req.url())
+  })
+  await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:{
+    writeText:async(text:string)=>{document.body.dataset.copied=text},
+  }}))
+  await page.setViewportSize({width:375,height:860})
+  await page.getByText('还没有成稿？把资料交给自己的 AI').click()
+  await expect(page.getByRole('button',{name:'复制影片资料'})).toHaveCount(0)
+  const description='城里的电台收到一条奇怪的短信。'
+  await page.getByLabel('片名',{exact:true}).fill('空频道')
+  await page.getByLabel('可公开的影片简介').fill(description)
+  await page.getByLabel('发布身份').selectOption('original')
+  await page.getByLabel('AI 参与情况').selectOption('none')
+  await page.getByLabel('广告声明').selectOption('非广告')
+  await page.getByText('填写署名、题材和简介页资料').click()
+  await page.getByLabel('公开署名',{exact:true}).fill('电台工作室')
+  await page.getByLabel('题材',{exact:true}).fill('科幻、悬疑')
+  await page.getByLabel('预告看点').fill('谁在发信？')
+  await page.getByLabel('影片氛围').fill('安静')
+  await page.getByLabel('适合的观众').fill('喜欢悬疑片的观众')
+  await page.getByLabel('内容提醒（可选）').fill('包含突然的响声')
+  await click(page,'复制影片资料')
+  const copied=async()=>await page.locator('body').getAttribute('data-copied')
+  expect(JSON.parse((await copied())!)).toEqual({片名:'空频道',公开简介:description})
+  await click(page,'复制预告发布提示词')
+  const release=(await copied())!
+  expect(release).toContain('发布资料')
+  expect(release).toContain('等作者交付成稿')
+  expect(release).not.toContain('仅作本地演练')
+  expect(JSON.parse(release.slice(release.indexOf('{'),release.indexOf('\n\n')))).toMatchObject({
+    片名:'空频道',已确认的简介:description,公开署名:'电台工作室',题材:'科幻、悬疑',
+    广告声明:'非广告',AI参与:'none',影片氛围:'安静',预告看点:'谁在发信？',适合的观众:'喜欢悬疑片的观众',
+  })
+  expect(requests).toEqual([])
+  for (const width of [320,390,729,1024]) {
+    await page.setViewportSize({width,height:820})
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBe(0)
+  }
 })
 
 test('public GitHub subdirectories, optional film links, ad visibility and removal use the same preview', async({page})=>{
@@ -243,7 +318,7 @@ test('the sample and studio fit narrow and intermediate screens in both color mo
       const action=await page.locator('.header-actions').boundingBox()
       expect(mast!.x+mast!.width<=action!.x+1||mast!.y>=action!.y+action!.height-1).toBe(true)
     }
-    if(view==='.film')await click(page,'制作漫画预告')
+    if(view==='.film')await click(page,'发布漫画预告')
   }
   await click(page,'看虚构样片')
   await expect(title(page)).toBeVisible()

@@ -1,4 +1,4 @@
-请帮我把漫画整理成「星页邮局」可读取的作品，按我的要求补充翻译，检查后发布到我指定的 GitHub 公开作品仓库，并给我能直接打开的阅读链接。星页邮局（Starpage Post）是现成的静态阅读器 https://themajunjian.github.io/starpage-post/ ，作品仓库只需要成稿和一份清单，无需复制阅读器或另开 GitHub Pages。
+请帮我把已完成的漫画整理成「星页邮局」可读取的作品，按我的要求补充翻译，检查后发布到我指定的 GitHub 公开作品仓库，并给我能直接打开的阅读链接。星页邮局（Starpage Post）是现成的静态阅读器 https://themajunjian.github.io/starpage-post/ ，作品仓库只需要成稿和一份清单，无需复制阅读器或另开 GitHub Pages。
 
 更新已有作品时，先读创作仓库适用的 AGENTS.md。每次更新前主动重新获取 https://themajunjian.github.io/starpage-post/updates.json （版本 1）。按公开 repo、ref、path、format 匹配本作，只核对 works[].updates 指向的公告及未完成项。没有新要求就继续，无法核验时如实说明。具体做法见 https://themajunjian.github.io/starpage-post/kit/UPDATE_PROMPT.txt ，不需要作者另行复制。
 
@@ -29,7 +29,7 @@ my-comic/
       ch01/
         001.webp
 
-- 以作者确认的剧情顺序和已有清单为准。新增页面按章节归入，未给顺序时按自然数字排序，2 在 10 之前。主线在前，番外单列。若 comic/ 是连续页，studio/volumes.json 含 [起始页码, 卷名] 数组，则依此切卷，bonus/ 放最后。明确列出跳号、重复页和顺序疑点。
+- 作品的篇幅、分镜、画风、对白、分卷和阅读顺序由作者决定。按作者认可的清单和目录组织现有文件，保留穿插的番外、倒叙等原有安排。缺少顺序时可按文件名自然数字排序列出候选页序，2 在 10 之前。已有 studio/volumes.json 等目录资料时先核对其含义。列出跳号、重复或顺序疑点请作者确认，不自行补画、补写或增删页面。
 - 排除封面、海报、草稿、参考图、缩略图、工具、提示词和 translations/ 里的译图，不把这些文件重复计为正文。创作库的已有清单只增量更新，保留原有元数据和完整的其他语言版本。公开版按第六节另做副本。
 - 所有图片路径相对于该作品的 comic.json。用正斜线，大小写逐字一致，空格和中文原样保留。不要用网址、绝对路径、反斜线、./、../ 或 URL 编码。使用实际存在的 JPG、JPEG、PNG、WebP、GIF 或 AVIF 图片，不能用 Git LFS 指针文本代替图片。
 
@@ -80,7 +80,7 @@ my-comic/
   ]
 }
 
-- title、非空的 chapters、每话非空的 pages 必填。没有独立封面就省略 cover，阅读器会使用第一页。章节和页数组按剧情正序填写，包括从右到左阅读的漫画。direction 选 ltr 或 rtl，mode 选 paged（翻页）或 scroll（条漫）。
+- title、非空的 chapters、每话非空的 pages 必填。没有独立封面就省略 cover，阅读器会使用第一页。章节和页数组按作者确认的阅读顺序填写，包括从右到左阅读的漫画。direction 选 ltr 或 rtl，mode 选 paged（翻页）或 scroll（条漫）。
 - 每页可写路径字符串，或带 src 的对象。src 始终指向原图，alt 为可选读屏说明，text 为本页原文。没有依据的可选项直接省略。清单不超过 4 MiB，至多 2000 话、20000 页。作品名和章节名各不超过 120 字符，作者 100，简介 2000，标签最多 10 个且各 30，alt 1000，每页每种语言的文本 8000。
 
 作者打赏（可选）
@@ -116,7 +116,7 @@ my-comic/
 - 新作品默认只发布一份适合手机阅读的 WebP 和 comic.json。原稿留在本机或私有库，正文由作者自己的公开仓库托管。详细操作按 https://themajunjian.github.io/starpage-post/kit/LITE_PROMPT.txt 执行。安装工具后运行 node compress-comic.mjs ./public-copy ./web-output 再用 node check-comic.mjs ./web-output --release --json 核对。使用已导出的 WebP 包时直接核对，不要重复压缩。已有作品默认保留已发布的原图与原链接。
 
 - 仅在作者选择双画质时，按 https://github.com/TheMaJunjian/starpage-post/blob/main/docs/compression.md 准备工具。下载 https://themajunjian.github.io/starpage-post/kit/compress-comic.mjs 到成稿目录外，在工具目录使用 Node.js 24 和 sharp@0.35.6。用最终公开常规目录替换 RELEASE，执行 node compress-comic.mjs --lite RELEASE ./lite-output，再执行 node compress-comic.mjs --check RELEASE ./lite-output。输出位置必须是新目录。
-- 核对压缩结果、译图与小字可读性。仅在已授权的公开仓库与分支发布省流版。优先在同一仓库的独立 starpage-lite 分支相同作品目录放置 lite.json 和 images/。不要覆盖原图、发布其他材料或强制推送。如获作者授权且省流分支已经核验，可在常规清单顶层标明 "lite": true。不改主分支时直接分享省流链接。有译图时同时测试 &lang=en&images=1 和 &quality=lite。更新同名图片时同步更新省流版。
+- 核对压缩结果、译图与小字可读性。仅在已授权的公开仓库与分支发布省流版。已有省流版优先沿用书城实际登记的 lite.ref 和 lite.path。新作可在同一仓库的独立 starpage-lite 分支相同作品目录放置 lite.json 和 images/。不要覆盖原图、发布其他材料或强制推送。如获作者授权且省流分支已经核验，可在常规清单顶层标明 "lite": true。不改主分支时直接分享省流链接。有译图时同时测试 &lang=en&images=1 和 &quality=lite。更新同名图片时同步更新省流版。
 
 八、发布和交付
 
@@ -130,7 +130,7 @@ my-comic/
 
 九、可选的书城收录
 
-- 读者链接无需上架即可使用。作者希望进入书城时，在公开清单写明 title、author、description、tags、cover、chapters。简介第一行用具体人物与处境吸引读者，避免剧透，推荐 40 字内。用 2 至 4 个题材标签。按 https://github.com/TheMaJunjian/starpage-post/blob/main/docs/catalog.md 准备上架申请，包含公开地址、署名、开场简介、创作方式、内容提醒、翻译语言和可选的省流版地址。单独确认能否在站点仓库保存封面压缩副本。未经授权不代为提交公开申请，不把私人材料放到书城。
+- 读者链接无需上架即可使用。作者希望进入书城时，在公开清单写明 title、author、description、tags、cover、chapters。使用作者确认的公开简介、封面和题材标签。缺少上架资料时列出缺项，不自行改写作品或编造资料。按 https://github.com/TheMaJunjian/starpage-post/blob/main/docs/catalog.md 准备上架申请，包含公开地址、署名、开场简介、创作方式、内容提醒、翻译语言和可选的省流版地址。单独确认能否在站点仓库保存封面压缩副本。未经授权不代为提交公开申请，不把私人材料放到书城。
 
 首次上架时，记住这部作品
 - 若我要求申请书城收录，请在本次上架流程中主动安排后续维护。已有本地记录授权就直接执行，意愿不明时随上架确认一次，拒绝不影响收录。仅分享链接或准备本地副本时跳过。流程见 https://themajunjian.github.io/starpage-post/kit/LISTING_PROMPT.txt 。

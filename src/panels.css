@@ -102,8 +102,23 @@
 }
 .guide-intro h1 { font-size: clamp(26px, 3vw, 36px); line-height: 1.35; letter-spacing: -.04em; margin: 10px 0; }
 .guide-intro p { font-size: 15px; color: #615745; max-width: 25em; }
-.guide-intro .recommend, .guide-intro .link { color: #c33c25; }
+.guide { --red: #b44727; }
+.guide-intro .recommend, .guide-intro .link { color: #a83220; }
 .guide-buttons { display: flex; align-items: center; flex-wrap: wrap; gap: 18px; margin-top: 20px; }
+.comic-intro .guide-buttons {
+  display: grid; grid-template-columns: repeat(3, max-content); gap: 11px 17px; justify-items: start;
+}
+.comic-intro .guide-buttons .primary { grid-row: span 2; }
+@media (min-width: 641px) and (max-width: 740px) {
+  .comic-intro.guide-intro p { max-width: 21em; }
+  .comic-intro .guide-buttons { gap: 10px; }
+  .comic-intro .guide-buttons :is(button,a) { font-size: 13px; }
+  .comic-intro .guide-buttons .primary { padding-inline: 10px; }
+}
+@media (max-width: 640px) {
+  .comic-intro .guide-buttons { grid-template-columns: repeat(2, max-content); gap: 12px; }
+  .comic-intro .guide-buttons .primary { grid-column: span 2; grid-row: auto; }
+}
 .guide-books { position: absolute; z-index: -1; width: 320px; height: 240px; bottom: -18px; right: 4%; }
 .guide-books img {
   position: absolute; width: 151px; height: auto; top: 34px;
@@ -148,7 +163,8 @@
 .guide-release svg { color: var(--accent); }
 .guide-release p { font-size: 14px; margin: 7px 0 0; line-height: 1.8; }
 @media (max-width: 620px) { .guide-release { grid-template-columns: 1fr; } }
-.listing-prompt { margin: 22px 0; gap: 12px 18px; scroll-margin-top: 20px; }
+#listing { scroll-margin-top: 20px; }
+.listing-prompt { margin: 22px 0; gap: 12px 18px; }
 .listing-prompt > div { flex: 1 1 420px; min-width: 0; overflow-wrap: anywhere; }
 .listing-prompt label { display: flex; align-items: center; gap: 9px; font-size: 14px; min-height: 36px; cursor: pointer; }
 .listing-prompt input { margin: 0; flex: none; accent-color: var(--accent); width: 17px; height: 17px; }

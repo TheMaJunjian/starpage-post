@@ -42,6 +42,16 @@
       "guide": "trailer"
     },
     {
+      "id": "2026-12-publishing-scope",
+      "date": "2026-12-16",
+      "scope": "all",
+      "level": "info",
+      "title": "发布提示词从作者确认的成稿开始",
+      "summary": "作者决定内容、篇幅和编排。AI 按授权整理、检查和发布。作品格式不变，已上架作品无需改稿或重新申请。",
+      "steps": [],
+      "guide": "catalog"
+    },
+    {
       "id": "2026-12-clear-covers",
       "date": "2026-12-16",
       "scope": "all",

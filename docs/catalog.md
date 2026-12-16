@@ -14,11 +14,13 @@
 
 ## 创作者怎样上架
 
+题材、画风、叙事、分章、画页数量与顺序由作者决定。邮局核对的是能否读取和展示已确认的成稿。缺少资料时请作者补充，不为上架改写作品。
+
 小说按[小说发布说明](novel.md)准备 `novel.json`、UTF-8 分章文件和可选的封面与各章译文。清单中请写好书名、公开署名、简介、题材及连载状态。先用[发布前检查](https://themajunjian.github.io/starpage-post/?view=check&release=1)检查独立目录，确认公开链接可以阅读，再按下方第 3、4 步申请。单个 TXT 或 Markdown 链接可直接阅读，申请上架时需补齐清单。
 
 漫画按以下步骤准备。
 
-1. 用[发布提示词](https://themajunjian.github.io/starpage-post/kit/AI_PROMPT.txt)或[格式说明](format.md)准备一份独立的公开成稿。每部作品一个目录，在 `comic.json` 写好 `title`、`author`、`description`、`tags`、`cover`、`chapters`。简介第一行建议在 40 字内，用具体人物和处境吸引读者，别提前揭晓结局。标签可用「科幻」「日常」等 2 至 4 个题材。翻译按页填在 `translations`，电影预告还有[预告专用字段](trailer.md)。
+1. 用[发布提示词](https://themajunjian.github.io/starpage-post/kit/AI_PROMPT.txt)或[格式说明](format.md)准备一份独立的公开成稿。每部作品一个目录，在 `comic.json` 写好 `title`、`author`、`description`、`tags`、`cover`、`chapters`。书城使用简介第一行的前 220 个字符。请核对作者确认的公开简介和题材，标签为 1 至 10 个。翻译按页填在 `translations`，电影预告还有[预告专用字段](trailer.md)。
 2. 先在[发布前检查](https://themajunjian.github.io/starpage-post/?view=check&release=1)核对文件、页序和译图。只把核对过的成稿发布到公开仓库，自己点开读者链接试读。**这时已能直接分享。** 想为慢网读者节约流量，可加做[省流版](compression.md)。
 3. 申请时把[首次上架提示词](https://themajunjian.github.io/starpage-post/kit/LISTING_PROMPT.txt)交给 AI。若已使用新版发布提示词，只要说「请帮我申请上架」即可。作者同意后，AI 在本地创作仓库记住作品位置和维护约定，以后每次更新前主动核对新要求。也可跳过此项。
 4. [提交收录申请](https://github.com/TheMaJunjian/starpage-post/issues/new?template=listing.yml)。表单内容公开可见。请用能证明发布权限的账号提交，标明公开作品地址、署名、创作方式和内容提醒，选择封面授权范围。请勿提交私人信息、令牌、草稿或私有仓库。编辑确认来源、链接、内容和授权后再收录，首页推荐单独选择。

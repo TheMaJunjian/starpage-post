@@ -40,7 +40,7 @@ export function LinkBuilder({read, trailer=false, novel=false}: {novel?:boolean;
   let error = ''
   try { source = parseRepo(address); if (novel) source={...source,novel:true} } catch (e) { error = message(e) }
   const link = source && readerLink(source)
-  return <><div className="guide-builder">
+  return <div id="listing"><div className="guide-builder">
     <label className="field">GitHub 公开仓库或作品目录链接
       <input value={address} placeholder="https://github.com/用户名/仓库名" spellCheck={false}
         onChange={e => { setAddress(e.target.value); setAttempt(false) }} onBlur={() => setAttempt(true)}/>
@@ -59,7 +59,7 @@ export function LinkBuilder({read, trailer=false, novel=false}: {novel?:boolean;
   </div>
   <FirstListing key={source?sourceKey(source):'generic'} source={source}
     format={trailer?'preview':novel||source?.novel?'novel':'comic'}/>
-  </>
+  </div>
 }
 
 export default function Guide({add, read, check, preview}: {preview:(work:Work)=>void; add: () => void; read: (s: RepoSource) => void; check:()=>void}) {
@@ -116,16 +116,16 @@ export default function Guide({add, read, check, preview}: {preview:(work:Work)=
     {novel ? <Suspense fallback={<p role="status">正在打开小说发布工具…</p>}>
       <NovelGuide preview={preview} check={check}><LinkBuilder read={read} novel/></NovelGuide>
     </Suspense> : <>
-    <div className="guide-intro">
+    <div className="guide-intro comic-intro">
       <div>
-        <span className="recommend"><Pen/>创作指南</span>
+        <span className="recommend"><Pen/>发布指南</span>
         <h1>把漫画分享给读者</h1>
-        <p>可以在私有仓库创作，只把选定的成稿放进独立的 GitHub 公开仓库。已有成稿？<a className="link" href="#listing">直接准备首次上架</a></p>
+        <p>你决定作品怎么画。AI 按授权整理和发布，星页邮局负责阅读和分发。<a className="link" href="#listing">直接准备首次上架</a></p>
         <div className="guide-buttons">
           <a href="./kit/manga-template.zip" className="primary" download><Download size={18}/>下载样例包</a>
           <button className="link" onClick={check}><ClipboardCheck size={17}/>发布前检查</button>
           <a className="link" href="?view=updates"><Sparkles size={17}/>上架作品更新</a>
-          <a className="link" href="?view=studio"><Clapperboard size={17}/>制作漫画预告</a>
+          <a className="link" href="?view=studio"><Clapperboard size={17}/>发布漫画预告</a>
           <a className="link" href="#support" onClick={()=>{if(supportBox.current) supportBox.current.open=true}}><Heart size={17}/>接收打赏</a>
         </div>
       </div>
@@ -247,7 +247,7 @@ export default function Guide({add, read, check, preview}: {preview:(work:Work)=
       <div className="step-num">04</div>
       <div>
         <h2>让 AI 压缩并发布到你的仓库</h2>
-        <p>把下面的提示词交给创作会话，告诉它作品位置和允许发布的范围。新作默认一份 WebP。已发布原图的作品可以只补充省流分支。星页邮局不会写入你的仓库。</p>
+        <p>把下面的提示词交给负责发布的 AI，告诉它成稿位置和允许公开的范围。新作默认一份 WebP。已发布原图的作品可以只补充省流分支。星页邮局不会写入你的仓库。</p>
         <div className="guide-buttons">
           <CopyButton text={__LITE_PROMPT__} label="复制压缩发布提示词" className="ink-button"/>
           <a className="link" href="./kit/LITE_PROMPT.txt" target="_blank" rel="noreferrer">查看完整压缩提示词<ArrowUpRight size={16}/></a>

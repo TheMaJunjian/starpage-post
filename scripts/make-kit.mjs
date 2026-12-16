@@ -68,7 +68,6 @@ const filmRoot='public/samples/fog/'
 const film=parseManifest(JSON.parse(readFileSync(filmRoot+'comic.json','utf8')))
 writeFileSync('public/kit/trailer-template.zip',zipSync({
   'README.md':readFileSync('docs/trailer.md'),
-  'tools/art-prompts.json':readFileSync('docs/trailer-art-prompts.json'),
   ...Object.fromEntries(['comic.json',...imagePaths(film)].map(file=>['release/'+file,readFileSync(filmRoot+file)])),
   ...Object.fromEntries([...tools,'TRAILER_PROMPT.txt'].map(file=>['tools/'+file,readFileSync('public/kit/'+file)])),
 },{level:0,mtime:new Date('2020-01-01T00:00:00Z')}))

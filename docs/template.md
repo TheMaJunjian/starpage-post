@@ -22,7 +22,7 @@ node tools/check-comic.mjs . --json --require-lang en,ja --require-images en
 
 ## 支持作者（可选）
 
-想让读者自愿打赏，可在[创作指南](https://themajunjian.github.io/starpage-post/?view=guide#support)填写自己的爱发电或 Ko-fi 主页，把生成的 `support` 字段加入清单顶层。仅替换为创作者确认过的公开主页。请核对实际收款人和费用。样例没有绑定收款账户。
+想让读者自愿打赏，可在[发布指南](https://themajunjian.github.io/starpage-post/?view=guide#support)填写自己的爱发电或 Ko-fi 主页，把生成的 `support` 字段加入清单顶层。仅替换为创作者确认过的公开主页。请核对实际收款人和费用。样例没有绑定收款账户。
 
 ## 从私有创作库挑选成稿
 

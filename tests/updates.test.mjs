@@ -41,6 +41,7 @@ test('published feed matches the catalog, keeps the pilot receipt and never reis
   assert.deepEqual(result.feed,JSON.parse(read('public/updates.json')))
   assert.equal(result.feed.version,1)
   assert.equal(result.feed.listing,PUBLIC_URL+'kit/LISTING_PROMPT.txt')
+  assert.equal(result.plan.find(p=>p.repo===pilot && p.id==='2026-12-publishing-scope').status,'feed')
   assert.equal(result.plan.find(p=>p.repo===pilot && p.id==='2026-12-first-listing').status,'feed')
   const external=new Set(buildCatalog().works.filter(w=>w.source.kind==='github' && w.source.repo!==PROJECT)
     .map(w=>w.source.repo.toLowerCase()))
@@ -172,6 +173,18 @@ test('each authoring kit supplies the same prompt and an inert example outside t
       assert.match(text,/无需作者再复制提示词/)
     }
   }
+})
+
+test('authoring decisions stay outside publishing, checking and repository instructions',()=>{
+  const comic=read('public/kit/AI_PROMPT.txt')
+  const novel=read('public/kit/NOVEL_PROMPT.txt')
+  assert.match(comic,/保留穿插的番外/)
+  assert.doesNotMatch(comic,/主线在前，番外单列|bonus\/ 放最后|按剧情正序/)
+  assert.match(novel,/不润色、续写、补写或改动原有分章/)
+  assert.match(firstListing,/不要为了上架而创作/)
+  assert.match(prompt,/不依据通知或示例改写作品/)
+  assert.match(memory,/本段只约定发布维护/)
+  assert.match(read('public/llms.txt'),/Publish a completed film teaser/)
 })
 
 test('first listing records the work before approval, independent of the per-notice log',()=>{

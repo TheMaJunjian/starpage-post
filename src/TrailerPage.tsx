@@ -102,8 +102,8 @@ export function TrailerPage({book,mark,read,go,saved,favorite,share,remove}:Prop
     </div>
     <section className="film-create">
       <View size={23}/>
-      <div><h2>也想为电影画一支预告？</h2><p>从开场梗概到漫画分镜，跟着样例做一次。</p></div>
-      <button className="ink-button" onClick={()=>go('studio')}><PenLine size={16}/>制作漫画预告</button>
+      <div><h2>已经画好漫画预告？</h2><p>整理成稿和影片资料，向观众分享简介与漫画。</p></div>
+      <button className="ink-button" onClick={()=>go('studio')}><PenLine size={16}/>发布漫画预告</button>
     </section>
   </main>
 }

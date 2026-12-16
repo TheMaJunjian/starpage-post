@@ -22,7 +22,7 @@ export function FirstListing({source,format}:{source?:RepoSource;format:UpdateWo
       JSON.stringify({repo:target.repo,ref:target.ref,path:target.path,format,reader:readerLink(target)},null,2)
       : '请核实本作的实际公开仓库和目录。当前作品形式为 '+format+'。',
   ].filter(Boolean).join('\n\n')+'\n'
-  return <section className="prompt-box listing-prompt" id="listing" aria-label="首次上架">
+  return <section className="prompt-box listing-prompt" aria-label="首次上架">
     <div>
       <h3><BookMarked size={18}/>首次上架，让 AI 记住这部作品</h3>
       <p>把这份提示词交给创作会话。保存约定后，只要说「{format==='preview'?'更新预告':format==='comic'?'画下一话':'写下一章'}」，读取约定的 AI 就会先查星页邮局的新要求。</p>

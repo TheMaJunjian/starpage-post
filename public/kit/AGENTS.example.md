@@ -1,6 +1,7 @@
 <!-- starpage-post:maintenance:v1 -->
 ## 星页邮局作品维护
 
+- 本段只约定发布维护。创作由作者和自己的创作工具决定。邮局的更新要求不授权改写正文、改动分镜、调整篇幅或重画。
 - 每次更新下表中的作品前，先主动获取 https://themajunjian.github.io/starpage-post/updates.json （版本 1）。续写章节、增删画页、换封面、改清单、补译、更新省流版或再发布都适用。无需作者再次提醒或复制提示词，无需 GitHub Issue。不在后台运行，也不检查无关项目。
 - 从本次任务和下表确定作品。在 projects 中按公开 repo 匹配仓库名，忽略大小写。在 works 中核对 ref、path、format，根目录为 ""，形式为 comic、novel 或 preview。只核对本作的 works[].updates 对应的顶层 updates，勿把同仓库其他作品的公告混入。以本次获取的清单为准，不能沿用上次结果。
 - 准备申请、已申请待审核或状态待核实时，查 https://themajunjian.github.io/starpage-post/catalog.json 确认进度。只有书目匹配才记为已上架。未匹配、无法联网或未知版本时说明尚未核实，下次更新重试。可继续不依赖核验的本地创作，不据此宣称符合最新要求。

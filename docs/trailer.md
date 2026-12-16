@@ -1,10 +1,12 @@
-# 用一段开场做一支漫画预告
+# 发布已经完成的漫画预告
 
-读者先看人物、处境、类型和节奏，再决定要不要翻开漫画。翻到最后一页，谜底依然在电影里。
+预告怎么画、画多少页、用怎样的叙事顺序，都由创作者决定。星页邮局从作者确认的成稿开始，提供影片简介页、漫画阅读和分享链接。
 
-[浏览预告专区](https://themajunjian.github.io/starpage-post/?format=preview) · [看虚构样片《雾里多了一站》](https://themajunjian.github.io/starpage-post/?sample=fog) · [制作漫画预告](https://themajunjian.github.io/starpage-post/?view=studio) · [下载样例包](https://themajunjian.github.io/starpage-post/kit/trailer-template.zip) · [给 AI 的完整提示词](https://themajunjian.github.io/starpage-post/kit/TRAILER_PROMPT.txt)
+[浏览预告专区](https://themajunjian.github.io/starpage-post/?format=preview) · [看虚构样片《雾里多了一站》](https://themajunjian.github.io/starpage-post/?sample=fog) · [发布漫画预告](https://themajunjian.github.io/starpage-post/?view=studio) · [下载样例包](https://themajunjian.github.io/starpage-post/kit/trailer-template.zip) · [预告发布提示词](https://themajunjian.github.io/starpage-post/kit/TRAILER_PROMPT.txt)
 
-对其他 Codex 会话，可以直接说「请读 https://themajunjian.github.io/starpage-post/llms.txt 的电影漫画预告流程，用我确认可公开的开场制作预告，先交付分镜、成稿和发布检查报告。」
+给已有成稿的 Codex 会话可以这样说。
+
+> 请按 https://themajunjian.github.io/starpage-post/kit/TRAILER_PROMPT.txt 整理我确认的预告成稿。保留画面、对白和页序。缺少资料时列出来请我确认，先给我发布目录和检查结果。
 
 ## 先试一次
 
@@ -19,7 +21,9 @@ release/
   pages/03.webp
 tools/
   TRAILER_PROMPT.txt
-  art-prompts.json
+  LISTING_PROMPT.txt
+  UPDATE_PROMPT.txt
+  AGENTS.example.md
   comic.schema.json
   check-comic.mjs
   check-comic.mjs.sha256
@@ -28,19 +32,15 @@ tools/
 README.md
 ```
 
-`tools` 留在工作区。另建空目录制作自己的预告，无需把模板、原始素材或工具一起公开。没有 AI 的创作者也可以直接按[样片清单](https://themajunjian.github.io/starpage-post/samples/fog/comic.json)排好成稿。
+`tools` 留在工作区。另建空目录放入获准发布的成稿，无需把模板、原始素材或工具一起公开。没有 AI 的创作者也可以直接按[样片清单](https://themajunjian.github.io/starpage-post/samples/fog/comic.json)排好成稿。
 
-## 从电影到三页漫画
+## 选择要交给 AI 的内容
 
-把片名、获准公开的开场、发布身份和语言要求填入[创作表单](https://themajunjian.github.io/starpage-post/?view=studio)。把生成的文字交给能读图、画图和整理文件的 AI。网站本身只在浏览器内拼接提示词，资料由你决定是否交给自己的 AI。
+**已有成稿**　打开[预告发布表单](https://themajunjian.github.io/starpage-post/?view=studio)，填入片名、可公开的简介和已确认的声明。展开「填写署名、题材和简介页资料」可补充其他信息。已有清单的作品可直接沿用。复制「预告发布提示词」交给负责整理文件的 AI。它应按成稿实际页数整理，无需套用样片的三页结构。
 
-| 页次 | 选取的瞬间 | 《雾里多了一站》的处理 |
-| --- | --- | --- |
-| 第一页 | 交代主角和一条日常规则 | 许岚在一条只停两站的夜船上检票。 |
-| 第二页 | 一个具体细节打破规则 | 老人递来一张旧船票，要在一个早已不存在的码头下船。 |
-| 第三页 | 让问题变得紧迫 | 用一声广播收尾，在许岚做出选择前停笔。 |
+**还在创作**　展开「还没有成稿？把资料交给自己的 AI」，可单独复制片名和公开简介。到自己的创作会话中决定如何改编。这里不附带写作或绘图要求，也不提供发布授权。浏览器不会替你把资料交给其他服务。
 
-不限定三页。可以用一个道具、一种重复的颜色或一段声音串起场景。请让读者看得出电影的情绪，也说得清主人公眼前的问题。用横版封面承载氛围，把开场梗概放在可读的文字里，避免把关键线索塞进小字或图片边缘。
+**体验样片**　「填入样片资料」可用于本地演练。使用自己的资料前请清空示例。样片的[绘制记录](https://github.com/TheMaJunjian/starpage-post/blob/main/docs/trailer-art-prompts.json)单独存档，无需遵循其中的剧情、页数或画风。
 
 ## 分享给读者
 
@@ -70,7 +70,7 @@ README.md
 | `releaseStatus` | 真实影片已上映填 `released`，确认尚未上映填 `upcoming`。未核实就省略，显示「上映状态待确认」。 |
 | `releaseDate` | 选填，格式为 `YYYY-MM-DD` 的有效日期。已上映时填实际日期，未上映时填片方公布的预计日期。 |
 | `releaseRegion` | 选填，40 字内的上映地区。影片在不同地区有不同档期时，明确本次介绍的地区。 |
-| `hook` | 必填，80 字内的一句悬念。 |
+| `hook` | 必填，作者核准的预告看点，最多 80 字。 |
 | `tone`、`audience` | 必填，各 160 字内。分别交代观影氛围和适合的口味。 |
 | `contentNote` | 选填，160 字内。用中性词提醒可能引起不适的内容，避免说出关键人物与结果。 |
 | `runtimeMinutes` | 选填，已确认的正片时长，单位为分钟，填写正整数。预告的页数由阅读器计算。 |
@@ -119,9 +119,9 @@ node tools/check-comic.mjs release --release --require-trailer --strict --requir
 
 4. 工具检查字段、引用图片、翻译覆盖和多余文件。剧情是否泄露、外链是否正确、权利状态和广告披露是否准确都需人工确认。若从本地阅读器导出，请核对要公开的预告资料，勾选需要的封面、译文和原文，检查解压出的最终目录。
 5. 获准后只将核准的 `release/` 内文件上传到独立公开仓库。公开库中的文件及提交历史人人可访问。无需公开创作库，也无需给漫画仓库启用 Pages。
-6. 在[制作页](https://themajunjian.github.io/starpage-post/?view=studio)粘贴仓库或子目录地址，生成并验证读者链接。根目录为 `https://themajunjian.github.io/starpage-post/?repo=OWNER/REPO`，子目录可追加 `&ref=main&path=release`。分享时省略 `ch`、`page`，让读者先看简介。链接可直接发给读者，作品不会自动登上其他人的书架。
+6. 在[发布页](https://themajunjian.github.io/starpage-post/?view=studio)粘贴仓库或子目录地址，生成并验证读者链接。根目录为 `https://themajunjian.github.io/starpage-post/?repo=OWNER/REPO`，子目录可追加 `&ref=main&path=release`。分享时省略 `ch`、`page`，让读者先看简介。链接可直接发给读者，作品不会自动登上其他人的书架。
 
-[完整制作提示词](https://themajunjian.github.io/starpage-post/kit/TRAILER_PROMPT.txt) · [样片绘图提示词](https://github.com/TheMaJunjian/starpage-post/blob/main/docs/trailer-art-prompts.json) · [机器可读规则](https://themajunjian.github.io/starpage-post/kit/comic.schema.json)
+[完整发布提示词](https://themajunjian.github.io/starpage-post/kit/TRAILER_PROMPT.txt) · [机器可读规则](https://themajunjian.github.io/starpage-post/kit/comic.schema.json)
 
 ## 首次上架与后续维护
 
