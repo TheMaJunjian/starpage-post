@@ -1,17 +1,17 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, Download, FileInput, ScanEye } from 'lucide-react'
 import { assess, type Revision } from './annotations.ts'
-import { previewBook, type Desk } from './annotationDesk.ts'
+import { outstanding, previewBook, type Desk } from './annotationDesk.ts'
 import { reviewPrompt } from './AiGuide.tsx'
-import type { Focus } from './guided.ts'
+import { linkedSteps, type Focus } from './guided.ts'
 import { download, type Preferences } from './library.ts'
 import { byteLabel } from './lite.ts'
 import type { Edition, Position } from './model.ts'
 import { Reader } from './Reader.tsx'
 import { CopyButton, IconButton, Modal } from './ui.tsx'
 
-export function PageTurner({desk,turn,read,inspect,invalid}:{
-  desk:Desk;turn:(n:number)=>void;read:(file:File)=>void;inspect:()=>void;invalid:boolean
+export function PageTurner({desk,turn,read,inspect,invalid,busy}:{
+  desk:Desk;turn:(n:number)=>void;read:(file:File)=>void;inspect:()=>void;invalid:boolean;busy:boolean
 }) {
   const picker=useRef<HTMLInputElement>(null)
   const {cursor,list,base}=desk
@@ -26,12 +26,12 @@ export function PageTurner({desk,turn,read,inspect,invalid}:{
         {chapters.map((ch,i)=><option key={i} value={i+1}>{i+1} · {ch.title}</option>)}
       </select>
       <select aria-label="选择页码" value={page} disabled={invalid} onChange={e=>turn(start+Number(e.target.value)-1)}>
-        {options.map((_,i)=><option value={i+1} key={i}>{i+1} / {options.length} 页{desk.edits.has(start+i)?' *':''}</option>)}
+        {options.map((_,i)=><option value={i+1} key={i}>{i+1} / {options.length} 页{desk.edits.has(start+i)?desk.pending.has(start+i)?' 待核对':' *':''}</option>)}
       </select>
       <IconButton label="下一页" disabled={invalid||cursor>=list.length-1} onClick={()=>turn(cursor+1)}><ChevronRight/></IconButton>
     </div>
     <div className="desk-tools">
-      <button className="link" onClick={()=>picker.current?.click()}><FileInput size={16}/>导入标注</button>
+      <button className="link" disabled={busy} onClick={()=>picker.current?.click()}><FileInput size={16}/>导入标注</button>
       <input ref={picker} aria-label="选择标注文件" type="file" hidden accept=".json" onChange={e=>{
         const file=e.target.files?.[0]
         if (file) read(file)
@@ -55,7 +55,7 @@ export function ExportPlan({count,save,dirty,problem,reset,canReset}:{
       <CopyButton className="secondary" label="复制复核要求" text={reviewPrompt} onFail={()=>setManual(true)}/>
     </div>
     {manual&&<textarea readOnly autoFocus aria-label="复核要求" onFocus={e=>e.currentTarget.select()} value={reviewPrompt}/>}
-    <p className="marker-foot">把 annotations.json 和复核要求交给能读取原目录的 AI。标注含路径、坐标及新增对白，不含图片。下次打开原目录后可导入继续。</p>
+    <p className="marker-foot">把 annotations.json 和复核要求交给能读取原目录的 AI。标注含路径、图片摘要、坐标及新增对白，不含图片。下次打开原目录后可导入继续。</p>
     {canReset&&<button className="link" onClick={reset}>还原本页标注</button>}
   </div>
 }
@@ -63,6 +63,8 @@ export function ExportPlan({count,save,dirty,problem,reset,canReset}:{
 const modes={page:'整页',still:'固定原画',story:'关键句换画',layers:'分层'}
 const actions:Record<string,string>={panels:'画格',positions:'气泡定位',dialogue:'新增旁读'}
 const reminders:Record<string,string>={
+  check_panel_bounds:'气泡中心或尾巴在对应画格外，请核对裁切后的说话人与对白',
+  check_panel_order:'关联不全或顺序不一致，可分别逐格与旁读。请核对关联，无需改动原作顺序',
   check_plain_page_text:'核对整页是否有字，旁读是否叠字',
   check_bubble_fit:'句子较长，在手机上核对气泡',
   check_tail:'尾巴离气泡中心很近，核对说话人',
@@ -75,12 +77,14 @@ export function DeskReview({desk,result,close,read}:{
   const [all,setAll]=useState(false)
   const item=result.comic.chapters[chapter-1].pages[page-1]
   const stats=useMemo(()=>assess(result.comic,path=>desk.files.get(path)!.size,all?undefined:chapter),[result,desk.files,all,chapter])
+  const locked=!!outstanding(desk).length
   const available=Object.keys(modes) as (keyof typeof modes)[]
   return <Modal title="发布前预览" variant="desk-report" close={close}>
     <p>《{result.comic.title}》第 {chapter} 话第 {page} 页。试读时可切换翻译和省流版，图片只在本机处理。</p>
     <div className="desk-tools">
       <button className="ink-button" onClick={()=>read('page')}>试读整页</button>
       {item.panels&&<button className="secondary" onClick={()=>read('panels')}>逐格</button>}
+      {linkedSteps(item)&&<button className="secondary" onClick={()=>read('linked')}>逐句跟读</button>}
       {item.dialogue&&<button className="secondary" onClick={()=>read('dialogue')}>旁读</button>}
     </div>
     <h3>本次改动 · {result.changes.length} 页</h3>
@@ -101,10 +105,10 @@ export function DeskReview({desk,result,close,read}:{
       {stats.omitted>0&&<li>还有 {stats.omitted} 项，可按话核对。</li>}</ul>}
     <p>请确认整页文字、说话人、气泡遮挡和图层边缘。已核对文件路径和坐标范围。图意和公开许可需由作者判断。</p>
     <div className="desk-tools">
-      <button className="secondary" onClick={()=>download(result.text,'review.json')}><Download size={16}/>下载清单副本</button>
+      <button className="secondary" disabled={locked} onClick={()=>download(result.text,'review.json')}><Download size={16}/>下载清单副本</button>
       <button className="link" onClick={close}>返回标注</button>
     </div>
-    <p>review.json 包含全书资料，仅供本地复核。请另存到原目录之外。</p>
+    <p>{locked?'请先返回标注，核对换图或缺少摘要的页面后再导出。':'review.json 包含全书资料，仅供本地复核。请另存到原目录之外。'}</p>
   </Modal>
 }
 
@@ -123,7 +127,7 @@ export function ProofReader({desk,result,initial,leave}:{
     return ()=>{dialog.close();book.release?.()}
   },[book])
   return <dialog className="desk-proof" ref={ref} aria-label="本机试读" onCancel={e=>e.preventDefault()}>
-    <Reader proof book={book} pos={pos} edition={edition} prefs={prefs} setPrefs={setPrefs}
+    <Reader proof={outstanding(desk).length?'inspect':true} book={book} pos={pos} edition={edition} prefs={prefs} setPrefs={setPrefs}
       saved={false} leave={leave} move={(to,language)=>{setPos(to);if(language)setEdition(language)}}/>
   </dialog>
 }

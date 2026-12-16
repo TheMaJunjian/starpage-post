@@ -253,7 +253,7 @@ export function App() {
         if (source) {
           const target = q.has('ch') || q.has('page') || q.has('focus') || q.has('cue') ?
             {chapter: Number(q.get('ch') || '1') - 1, page: Number(q.get('page') || '1') - 1,
-              focus:(q.get('focus') || undefined) as Focus|undefined, cue:q.get('cue') || undefined} : undefined
+              focus:(q.get('focus') || undefined) as Focus|undefined, cue:q.get('cue') || undefined, line:q.get('line') || undefined} : undefined
           void open(source, {target, fromUrl: true})
         } else {
           if (document.fullscreenElement) void document.exitFullscreen().catch(() => {})

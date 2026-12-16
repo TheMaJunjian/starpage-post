@@ -1,58 +1,10 @@
-import { readFileSync, statSync } from 'node:fs'
-import { basename, join, resolve } from 'node:path'
+import { basename, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { MAX_TEXT, TEXT } from '../src/novel.ts'
-import { inspectNovel, chapterProblem, chapterTitles } from '../src/novelChecks.ts'
-import { inferComic, parseVolumes, serialize, MAX_MANIFEST } from '../src/model.ts'
-import {
-  badEncoding, inspectComic, locationOf, requiredLanguages, tooLarge,
-} from '../src/checks.ts'
-
-import {inventory, examine} from './image-files.mjs'
-export {inventory}
-
-export function inspectDirectory(root, options={}) {
-  const excluded={count:0}
-  const files = new Set(inventory(root,'',excluded))
-  const novel=options.novel || (!options.infer && !files.has('comic.json') && [...files].some(f=>f.toLowerCase()==='novel.json'))
-  const name=novel?'novel.json':'comic.json'
-  const inspect=novel?inspectNovel:inspectComic
-  const optionsForCheck = {
-    release:options.release,excludedEntries:excluded.count,requireTrailer:options.requireTrailer,
-    strict:options.strict,required:options.required,scope:'local',files,
-    inspect:path=>examine(path,join(root,path)),
-  }
-  let text
-  if (options.infer) {
-    let volumes = []
-    const path = 'studio/volumes.json'
-    if (files.has(path)) {
-      if (statSync(join(root,path)).size > MAX_MANIFEST) throw new Error('分卷文件超过 4 MiB。')
-      volumes = parseVolumes(JSON.parse(readFileSync(join(root,path),'utf8').replace(/^\uFEFF/,'')))
-    }
-    text = serialize(inferComic([...files],basename(root),volumes))
-  } else if (files.has(name)) {
-    const manifest = join(root,name)
-    if (statSync(manifest).size > MAX_MANIFEST) return inspect({...optionsForCheck,manifestProblem:tooLarge})
-    const contents=readFileSync(manifest)
-    try { text = new TextDecoder('utf-8',{fatal:true}).decode(contents) }
-    catch { return inspect({...optionsForCheck,manifestProblem:badEncoding}) }
-  }
-  if (novel) {
-    const parsed=inspectNovel({...optionsForCheck,text,inspect:undefined})
-    if (!parsed.novel) return parsed
-    const titles=chapterTitles(parsed.novel)
-    optionsForCheck.inspect=path=>{
-      if (!TEXT.test(path)) return examine(path,join(root,path))
-      try {
-        const file=join(root,path)
-        const size=statSync(file).size
-        return chapterProblem(size,size>MAX_TEXT?undefined:readFileSync(file),path,titles.get(path))
-      } catch { return {code:'unreadable_text',message:'无法读取正文文件。'} }
-    }
-  }
-  return inspect({...optionsForCheck,text})
-}
+import { serialize } from '../src/model.ts'
+import { locationOf, requiredLanguages } from '../src/checks.ts'
+import { inspectDirectory } from './inspect-directory.mjs'
+export { inventory } from './image-files.mjs'
+export { inspectDirectory }
 
 function explain(issue,novel=false) {
   const label = [locationOf(issue,novel),issue.field,issue.path].filter(Boolean).join(' · ')

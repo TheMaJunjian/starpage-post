@@ -95,7 +95,7 @@ export function prepareVolume(book: Book, selected: boolean[], title: string, au
       if (p.panels && options.panels) page.panels=p.panels
       if (p.dialogue && options.dialogue) {
         let serial=0
-        page.dialogue=remapDialogue(p.dialogue,path=>add(path,'dialogue/'+stem+'-'+(++serial)),!!options.layers)
+        page.dialogue=remapDialogue(p.dialogue,path=>add(path,'dialogue/'+stem+'-'+(++serial)),!!options.layers,!!page.panels)
       }
       if (allowed.get('original')?.has(pos)) page.postcard=true
       if (options.transcripts && p.text) page.text=p.text

@@ -20,6 +20,13 @@
   font:inherit; font-size:14px; padding:0 8px; min-width:0; max-width:100%; text-overflow:ellipsis;
 }
 .desk-bar select:focus-visible, .desk-report select:focus-visible, .marker-form select:focus-visible { outline:3px solid var(--outline); outline-offset:2px; }
+.desk-warning {
+  display:flex; align-items:center; justify-content:space-between; gap:8px 18px; flex-wrap:wrap;
+  border:1px solid var(--edge); border-left:4px solid var(--accent); background:var(--card);
+  border-radius:12px; padding:14px 17px; margin-bottom:14px; overflow-wrap:anywhere;
+}
+.desk-warning p, .marker-sheet-option { font-size:14px; }
+.marker-sheet-option { display:flex; gap:8px; align-items:baseline; }
 .coordinates p.desk-status { background:var(--tint); color:var(--ink); padding:9px 18px; border-radius:11px; margin-bottom:14px; }
 .marker-form :is(input,textarea):read-only { color:var(--muted); }
 .marker-form .field { min-width:0; grid-template-columns:minmax(0,1fr); }

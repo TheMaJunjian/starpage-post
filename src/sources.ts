@@ -92,6 +92,7 @@ export function readerLink(source: Source, pos?: Position, base = PUBLIC_URL, ed
     q.set('page', String(pos.page + 1))
     if (pos.focus) q.set('focus', pos.focus)
     if (pos.cue) q.set('cue',pos.cue)
+    if (pos.line) q.set('line',pos.line)
   }
   if (edition?.language) {
     q.set('lang', edition.language)

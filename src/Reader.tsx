@@ -4,7 +4,7 @@ import {
   Columns2, Download, ExternalLink, GalleryVertical, ImageOff, Languages, List, Maximize, Minimize, Minus,
   MessageCircle, PanelsTopLeft, Plus, RefreshCw, Settings2, Share2, X,
 } from 'lucide-react'
-import { focusOf, guidedTurn, stepsFor, type Focus } from './guided.ts'
+import { focusOf, guidedTurn, stepsFor, switchFocus, type Focus } from './guided.ts'
 import { GuidedStage } from './GuidedStage.tsx'
 import { adjacent, allowsPostcard, clamp, describe, serialize, type Book, type Edition, type Position } from './model.ts'
 import { availableLanguages, displayPage } from './editions.ts'
@@ -33,7 +33,7 @@ type ReaderProps = {
   leave: () => void
   saved: boolean
   favorite?: () => void
-  proof?: boolean
+  proof?: boolean | 'inspect'
 }
 type Panel = 'chapters' | 'settings' | 'share' | 'finish' | 'publish' | 'languages' | Omit<CardProps,'close'|'back'>
 
@@ -181,7 +181,7 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
     readingScroll.current = -1
     setImmersive(false)
     const fullPage=guided&&next.language&&(next.images||!page.translations?.[next.language]?.lines)
-    move(fullPage?{chapter:c,page:p,focus:'page'}:pos,next)
+    move(fullPage?switchFocus(page,pos,'page'):pos,next)
     close()
   }
   function changeFocus(mode:Focus) {
@@ -189,8 +189,7 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
     readingScroll.current=-1
     setImmersive(false)
     setZoom(100)
-    const cue=mode==='panels'?page.panels?.[0].id:undefined
-    move({chapter:c,page:p,focus:mode,cue})
+    move(switchFocus(page,pos,mode))
     close()
   }
   function jump(target: Position) {
@@ -495,7 +494,7 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
         </>}
         {(page.dialogue || page.panels)&&<div><span>漫画画面</span><div className="segments">
           <button className={!guided?'active':''} aria-pressed={!guided} onClick={()=>changeFocus('page')}>整页</button>
-          {page.panels&&<button className={focus==='panels'?'active':''} aria-pressed={focus==='panels'} onClick={()=>changeFocus('panels')}>逐格</button>}
+          {page.panels&&<button className={focus==='panels'||focus==='linked'?'active':''} aria-pressed={focus==='panels'||focus==='linked'} onClick={()=>changeFocus('panels')}>逐格</button>}
           {page.dialogue&&<button className={focus==='dialogue'?'active':''} aria-pressed={focus==='dialogue'} onClick={()=>changeFocus('dialogue')}>旁读</button>}
         </div></div>}
         {!guided&&<><div><span>阅读模式</span><div className="segments">
@@ -530,7 +529,7 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
       <div className="settings-bottom">
         {book.source.kind === 'github' && <a href={sourcePage(book.source)} target="_blank" rel="noreferrer">
           <ExternalLink size={16}/>查看仓库</a>}
-        {book.source.kind === 'local' && <button onClick={() => setPanel('publish')}><Archive size={16}/>导出发布包</button>}
+        {book.source.kind === 'local' && proof!=='inspect' && <button onClick={() => setPanel('publish')}><Archive size={16}/>导出发布包</button>}
         {!proof&&<button onClick={() => download(serialize(book.comic))}><Download size={16}/>导出清单</button>}
       </div>
       {book.inferred && <p className="hint">已按文件名自动分话。可将导出的 comic.json 放回作品目录，调整阅读顺序。</p>}

@@ -53,6 +53,7 @@
             "lines": [
               {
                 "id": "boat",
+                "panelId": "dusk",
                 "text": "末班船离岸了。",
                 "at": [
                   0.255,
@@ -61,6 +62,7 @@
               },
               {
                 "id": "why",
+                "panelId": "dusk",
                 "speaker": "阿宁",
                 "text": "你怎么没上船？",
                 "at": [
@@ -75,6 +77,7 @@
               },
               {
                 "id": "changed",
+                "panelId": "hesitate",
                 "speaker": "林舟",
                 "text": "我改签了。",
                 "at": [
@@ -90,6 +93,7 @@
               },
               {
                 "id": "when",
+                "panelId": "hesitate",
                 "speaker": "阿宁",
                 "text": "改到什么时候？",
                 "at": [
@@ -104,6 +108,7 @@
               },
               {
                 "id": "together",
+                "panelId": "invite",
                 "speaker": "林舟",
                 "text": "明早。一起走吗？",
                 "at": [

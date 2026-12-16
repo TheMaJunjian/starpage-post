@@ -1,13 +1,13 @@
 import {inspectComic, repeatedKey} from './checks.ts'
-import {isObject, MAX_MANIFEST, MAX_PAGES, parsePage, type Comic, type Page} from './model.ts'
+import {isObject, MAX_MANIFEST, MAX_PAGES, parsePage, picture, type Comic, type Page} from './model.ts'
 import {digest} from './lite.ts'
-import type {ArtPanel, Dialogue, Point} from './guided.ts'
+import {guidedAssets, linkedSteps, type ArtPanel, type Dialogue, type Point} from './guided.ts'
 
 // One-based page references match reader links. Each change is relative to an exact manuscript.
 export type PageRef={chapter:number;page:number;src:string}
-export type Placement={id:string;at?:Point|null;tail?:Point|null}
+export type Placement={id:string;at?:Point|null;tail?:Point|null;panelId?:string|null}
 export type Markup=PageRef & {panels?:ArtPanel[];positions?:Placement[];dialogue?:Dialogue}
-export type ChangeSet={version:1;manifestSha256:string;pages:Markup[]}
+export type ChangeSet={manifestSha256:string;pages:Markup[]} & ({version:1}|{version:2;imageSha256:Record<string,string>})
 export type Original={text:string;hash:string;comic:Comic}
 export type Revision={text:string;comic:Comic;changes:(PageRef&{fields:string[];lineIds?:string[];panelIds?:string[]})[]}
 const limit=MAX_MANIFEST*4
@@ -46,7 +46,7 @@ export function templateFor(base:Original,chapter?:number):ChangeSet {
   for (const {ref,item} of pagesOf(base.comic,chapter)) {
     const {panels,dialogue}=item
     pages.push({...ref,...(panels&&{panels}),
-      ...(dialogue&&{positions:dialogue.lines.map(({id,at,tail})=>({id,...(at&&{at}),...(tail&&{tail})}))})})
+      ...(dialogue&&{positions:dialogue.lines.map(({id,at,tail,panelId})=>({id,...(at&&{at}),...(tail&&{tail}),...(panelId&&{panelId})}))})})
   }
   return changeSet(base,pages)
 }
@@ -57,8 +57,14 @@ function fields(value:unknown,allowed:string[],where:string):asserts value is Re
 const positive=(n:unknown):n is number=>typeof n==='number'&&Number.isSafeInteger(n)&&n>=1
 const same=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b)
 export function applyChanges(base:Original,input:unknown):Revision {
-  fields(input,['version','manifestSha256','pages'],'标注文件')
-  if (input.version!==1) throw new Error('只支持标注版本 1。')
+  fields(input,['version','manifestSha256','pages','imageSha256'],'标注文件')
+  if (input.version!==1&&input.version!==2) throw new Error('只支持标注版本 1 或 2。')
+  if (input.version===2) {
+    if (!isObject(input.imageSha256)) throw new Error('标注版本 2 需要图片摘要 imageSha256。')
+    for (const [name,value] of Object.entries(input.imageSha256)) {
+      if (picture(name,'图片摘要')!==name||typeof value!=='string'||!/^[a-f0-9]{64}$/.test(value)) throw new Error('图片摘要格式有误。')
+    }
+  } else if (input.imageSha256!==undefined) throw new Error('请核实标注版本，版本 1 不使用图片摘要。')
   if (input.manifestSha256!==base.hash) throw new Error('原清单已变化或标注不属于这本书。请重新载入最新清单并核对差异。')
   if (!Array.isArray(input.pages)||input.pages.length>MAX_PAGES) throw new Error('pages 应为不超过 20000 项的标注数组。')
   // Always start from the input, never from a normalized reader model. Only patch the allow-listed keys.
@@ -90,13 +96,13 @@ export function applyChanges(base:Original,input:unknown):Revision {
       next.dialogue={...next.dialogue,lines:next.dialogue.lines.map((l:unknown)=>isObject(l)?{...l}:l)}
       const lineIds=new Set<string>()
       for (const entry of positions) {
-        fields(entry,['id','at','tail'],where+' 的对白定位')
+        fields(entry,['id','at','tail','panelId'],where+' 的对白定位')
         const {id}=entry
         const i=item.dialogue.lines.findIndex(l=>l.id===id)
         if (typeof id!=='string'||i<0||lineIds.has(id)) throw new Error(where+' 的对白编号不存在或重复。')
         lineIds.add(id)
         const line=next.dialogue.lines[i]
-        for (const k of ['at','tail'] as const) {
+        for (const k of ['at','tail','panelId'] as const) {
           if (entry[k]===null) delete line[k]
           else if (entry[k]!==undefined) line[k]=entry[k]
         }
@@ -140,14 +146,47 @@ export function adjustments(ref:PageRef,source:Page,panels:ArtPanel[],lines:Dial
       if (!line||line.id!==prev.id||line.text!==prev.text||line.speaker!==prev.speaker||
          line.src!==prev.src||line.follow!==prev.follow) throw new Error('请保留已有对白及编号。')
       const change:Placement={id:line.id}
-      for (const k of ['at','tail'] as const) if (!same(prev[k],line[k])) change[k]=line[k]??null
-      if (change.at!==undefined||change.tail!==undefined) positions.push(change)
+      for (const k of ['at','tail','panelId'] as const) if (!same(prev[k],line[k])) Object.assign(change,{[k]:line[k]??null})
+      if (change.at!==undefined||change.tail!==undefined||change.panelId!==undefined) positions.push(change)
     }
     if (positions.length) patch.positions=positions
   } else if (lines.length) {
     patch.dialogue={lines,...(cleanSrc&&{cleanSrc})}
   }
   return patch.panels||patch.positions||patch.dialogue?patch:undefined
+}
+
+export type ImageReview=PageRef & {changed:string[];unverified:string[]}
+type Hasher=(name:string)=>Promise<string>
+function relevant(comic:Comic,ref:PageRef) {
+  const page=comic.chapters[ref.chapter-1].pages[ref.page-1]
+  return new Set([page.src,...guidedAssets(page).map(a=>a.src)])
+}
+// Always resolve paths from the validated manuscript, never from an untrusted hash map.
+// Read distinct files sequentially so a long comic never needs to fit in memory.
+export async function fingerprint(data:ChangeSet,comic:Comic,hash:Hasher,extras:string[]=[]):Promise<ChangeSet> {
+  const hashes:Record<string,string>={}
+  const names=new Set(extras)
+  for (const ref of data.pages) for (const name of relevant(comic,ref)) names.add(name)
+  for (const name of names) hashes[name]=await hash(name)
+  const result:ChangeSet={...data,version:2,imageSha256:hashes}
+  if (new TextEncoder().encode(JSON.stringify(result,null,2)).length>=limit) throw new Error('标注过大，请按话处理。')
+  return result
+}
+export async function checkImages(result:Revision,input:unknown,hash:Hasher) {
+  const expected=isObject(input)&&isObject(input.imageSha256)?input.imageSha256:{}
+  const actual=new Map<string,string>()
+  const pending:ImageReview[]=[]
+  for (const {chapter,page,src} of result.changes) {
+    const changed:string[]=[],unverified:string[]=[]
+    for (const name of relevant(result.comic,{chapter,page,src})) {
+      if (!Object.hasOwn(expected,name)) {unverified.push(name);continue}
+      if (!actual.has(name)) actual.set(name,await hash(name))
+      if (actual.get(name)!==expected[name]) changed.push(name)
+    }
+    if (changed.length||unverified.length) pending.push({chapter,page,src,changed,unverified})
+  }
+  return {checked:actual.size,pending}
 }
 
 // Distinct image bytes to read every page once in a mode, excluding cover-only files,
@@ -169,10 +208,20 @@ export function assess(comic:Comic,size:(path:string)=>number,chapter?:number) {
     paths.layers.add(d?.background||start)
     if (!d) continue
     if (start===item.src) add('check_plain_page_text')
+    if (d.lines.some(l=>l.panelId)&&!linkedSteps(item)) add('check_panel_order')
+    let current=start
     for (const line of d.lines) {
       if (line.src) {
+        current=line.src
         paths.story.add(line.src)
         if (!d.background) paths.layers.add(line.src)
+      }
+      if (line.panelId&&(d.sheet||current===item.src)) {
+        const panel=item.panels?.find(p=>p.id===line.panelId)
+        if (panel) {
+          const [x,y,w,h]=panel.rect
+          if ([line.at,line.tail].some(pt=>pt&&(pt[0]<x||pt[0]>x+w||pt[1]<y||pt[1]>y+h))) add('check_panel_bounds',line.id)
+        }
       }
       const long=(s:string)=>s.length>72||s.split('\n').length>3
       if (long(line.text)) add('check_bubble_fit',line.id)

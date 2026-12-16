@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { dirname, join, resolve, sep } from 'node:path'
 import { tmpdir } from 'node:os'
 import { unzipSync } from 'fflate'
-import { adjustments, applyChanges, assess, changeSet, original, parseChanges, templateFor } from '../src/annotations.ts'
+import { adjustments, applyChanges, assess, changeSet, fingerprint, original, parseChanges, templateFor } from '../src/annotations.ts'
 import { changesOf, currentPage, openDesk, readPlan, review, withPage } from '../src/annotationDesk.ts'
 import { PUBLIC_URL } from '../src/sources.ts'
 
@@ -62,7 +62,7 @@ test('the canonical AI URL branches from read-only learning to real, versioned, 
   }
 })
 
-test('every downloadable kit demonstrates the instructions with its own checked tool, never a project install',t=>{
+test('every downloadable kit demonstrates the instructions with its own checked tool, never a project install',async t=>{
   for(const [kind,demo] of Object.entries(index.examples)) {
     const dir=unpack(t,sitePath(demo.kit))
     const file=path=>read(join(dir,path))
@@ -97,7 +97,7 @@ test('every downloadable kit demonstrates the instructions with its own checked 
     assert.equal(file(manifest),text)
     assert.deepEqual(readdirSync(join(dir,'release')).sort(),readdirSync(root).sort())
     assert.deepEqual(trial.changes,[{...first,fields:['positions'],lineIds:['why']}])
-    assert.deepEqual(JSON.parse(file('practice/annotations.json')),changeSet(source,[fixture]))
+    assert.deepEqual(JSON.parse(file('practice/annotations.json')),await fingerprint(changeSet(source,[fixture]),source.comic,async p=>hash(readFileSync(join(root,p)))))
   }
 })
 
@@ -125,6 +125,29 @@ test('shipped CLI writes only to a fresh external JSON and never overwrites the 
   assert.equal(invalid.written,false)
   assert.ok(invalid.summary.errors)
   assert.equal(existsSync(join(dir,'invalid.json')),false)
+})
+
+test('shipped v2 CLI detects replacement even at the same filename and never writes an unverified plan',t=>{
+  const dir=unpack(t,sitePath(index.examples.guided.kit))
+  const base=['tools/mark-comic.mjs','release']
+  const cmd=[...base,'--changes','practice/annotations.json','--output','stale.json']
+  const optional=run(dir,[...base,'--template','--chapter','2','--include','dusk.webp'])
+  assert.equal(optional.version,2)
+  assert.equal(optional.imageSha256['dusk.webp'],hash(readFileSync(join(root,'dusk.webp'))))
+  assert.equal(optional.imageSha256['invite.webp'],undefined)
+  assert.equal(run(dir,[...base,'--include','dusk.webp'],2).ok,false)
+  const file=join(dir,'release/people.webp')
+  writeFileSync(file,readFileSync(join(root,'tickets.webp')))
+  const stale=run(dir,cmd,1)
+  assert.equal(stale.error.code,'review_artwork')
+  assert.equal(stale.written,false)
+  assert.deepEqual(stale.artwork.pending,[{...first,changed:['people.webp'],unverified:[]}])
+  assert.equal(existsSync(join(dir,'stale.json')),false)
+  writeFileSync(join(dir,'legacy.json'),JSON.stringify(changeSet(source,[fixture])))
+  const legacy=run(dir,[...base,'--changes','legacy.json','--output','old.json'],1)
+  assert.ok(legacy.artwork.pending[0].unverified.includes('dusk.webp'))
+  assert.equal(existsSync(join(dir,'old.json')),false)
+  assert.equal(read(join(dir,'release/comic.json')),text)
 })
 
 test('the file fingerprint tolerates BOM and CRLF only, existing lines cannot be rewritten',async()=>{
@@ -163,7 +186,9 @@ test('multi-page positions, explicit removals and new dialogue preserve all othe
   assert.deepEqual(JSON.parse(result.text),expected)
   assert.deepEqual(JSON.parse(base.text),input)
   assert.deepEqual(result.changes.map(r=>r.fields),[['positions'],['dialogue'],['panels']])
-  const cleared=applyChanges(base,changeSet(base,[{...first,panels:[]}]))
+  assert.throws(()=>applyChanges(base,changeSet(base,[{...first,panels:[]}])),/panelId/)
+  const positions=base.comic.chapters[0].pages[0].dialogue.lines.map(({id})=>({id,panelId:null}))
+  const cleared=applyChanges(base,changeSet(base,[{...first,panels:[],positions}]))
   assert.equal(cleared.comic.chapters[0].pages[0].panels,undefined)
   assert.deepEqual(cleared.changes[0].panelIds,['dusk','hesitate','invite'])
   assert.throws(()=>adjustments(first,base.comic.chapters[0].pages[0],[],[]),/保留/)
@@ -214,6 +239,6 @@ test('mode estimates deduplicate files per scope and flag review topics without 
   const result=assess(comic,()=>1,1)
   assert.equal(result.pages,2)
   assert.equal(result.estimates.page.bytes,1)
-  assert.deepEqual(new Set(result.notes.map(n=>n.check)),new Set(['check_tail','check_layer_edges','check_plain_page_text','check_bubble_fit']))
+  assert.deepEqual(new Set(result.notes.map(n=>n.check)),new Set(['check_tail','check_layer_edges','check_plain_page_text','check_bubble_fit','check_panel_bounds']))
   assert.ok(result.notes.some(n=>n.language==='en'&&n.id==='why'))
 })

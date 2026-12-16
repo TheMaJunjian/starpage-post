@@ -22,6 +22,16 @@
 
 如果已有标注，附上 `annotations.json` 并指出对应的原作品目录。原清单一旦变化，先让 AI 报告差异。不要重写摘要来绕过检查。[整话标注与试读](dialogue.md)
 
+**比较本次更新**
+
+> 请读 https://themajunjian.github.io/starpage-post/ai.txt ，只在本机对比我指定的完整发布副本和上次验收通过的快照。列出涉及的章节、变动文件、上传量和待确认的移除项。不改稿、不推送。如果没有上次快照，请告诉我可用什么作基准。
+
+**只读检查公开版本**
+
+> 请读 https://themajunjian.github.io/starpage-post/ai.txt ，只读抽查我指定的阅读链接和已有省流版，对照书城介绍、封面路径、章数和翻译语言。告诉我哪些已验证、哪些还没验，以及是否需要更新书城资料。不修改文件、不发帖、不重新发布。
+
+附上公开阅读链接即可。两种委托共用[增量与验收教程](../public/kit/RELEASE_PROMPT.txt)。抽查不代表全书通过，完整下载需考虑流量。网页[发布指南](https://themajunjian.github.io/starpage-post/?view=guide#ai)也能直接复制以上委托。
+
 **决定公开时**
 
 说明确认公开的章节、图片、语言和目标仓库，以及允许的操作。AI 应先核实公开目录只含获准的文件，运行实际发布检查，按授权推送后再验证读者链接。是否申请书城收录、保存封面预览、允许截取明信片或接收 Issue，分别由你决定。[收录说明](catalog.md)
@@ -36,6 +46,8 @@
 | 逐格和逐句旁读 | [明早的船](https://themajunjian.github.io/starpage-post/kit/dialogue-template.zip) | `tools/GUIDED_PROMPT.txt` | 2 话、2 页、3 格、9 句、9 张图，另有标注练习 |
 | 小说 | [风的来信](https://themajunjian.github.io/starpage-post/kit/novel-template.zip) | `tools/NOVEL_PROMPT.txt` | 中文、英文和封面，共检查 7 个文件 |
 | 电影漫画预告 | [雾里多了一站](https://themajunjian.github.io/starpage-post/kit/trailer-template.zip) | `tools/TRAILER_PROMPT.txt` | 虚构影片资料、英文和 4 张图 |
+
+另有一项可选练习。明确让 AI 用《明早的船》练习增量发布时，它可以按 `ai.json` 的 `releaseExercise` 在独立临时目录调整一处气泡并比较两个版本。只应另存一份变动的 `comic.json`，9 张图片都保持不变。无需提供作者的真实作品或仓库权限。
 
 ## 给能运行工具的 AI
 

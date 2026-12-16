@@ -57,7 +57,7 @@ export type Entry = {
   ad?: boolean
   pages: number
 }
-export type Position = { chapter: number; page: number; focus?: Focus; cue?: string }
+export type Position = { chapter: number; page: number; focus?: Focus; cue?: string; line?: string }
 export type Progress = Position & {
   updated: number; src: string; chapterTitle: string; finished: boolean; edition?: Edition
   paragraph?: number; offset?: number; percent?: number
@@ -130,8 +130,15 @@ export function parsePage(p: unknown, field: string, reading=false): Page {
   const guides:Pick<Page,'panels'|'dialogue'>={}
   for (const key of ['panels','dialogue'] as const) {
     if (p[key]===undefined) continue
-    try { Object.assign(guides,readGuides({[key]:p[key]},field)) }
+    try { Object.assign(guides,readGuides({[key]:p[key]},field,reading)) }
     catch (e) { if (!reading) throw e }
+  }
+  const ids=new Set(guides.panels?.map(panel=>panel.id))
+  for (const [i,line] of (guides.dialogue?.lines??[]).entries()) {
+    if (line.panelId&&!ids.has(line.panelId)) {
+      if (!reading) throw new Error(field+'.dialogue.lines['+i+'].panelId 必须指向同一页的画格编号。')
+      delete line.panelId
+    }
   }
   const translations = translationMap(p.translations, field, guides.dialogue, reading)
   return { src: picture(p.src, field), ...guides, ...(alt && {alt}), ...(text && {text}), ...(translations && {translations}),

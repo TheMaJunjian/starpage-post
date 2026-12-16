@@ -17,6 +17,7 @@
     "compress": "node scripts/compress-comic.mjs",
     "check:novel": "node scripts/check-comic.mjs --novel",
     "check:comic": "node scripts/check-comic.mjs",
+    "review:release": "node scripts/release-review.mjs",
     "mark:comic": "node scripts/mark-comic.mjs"
   },
   "engines": {

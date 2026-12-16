@@ -5,7 +5,7 @@ import { zipSync } from 'fflate'
 import { imagePaths, parseManifest, serialize } from '../src/model.ts'
 import { novelFiles, parseNovel } from '../src/novel.ts'
 import { PUBLIC_URL } from '../src/sources.ts'
-import { original, applyChanges, changeSet, assess } from '../src/annotations.ts'
+import { original, applyChanges, changeSet, assess, fingerprint } from '../src/annotations.ts'
 import { trailerLabel } from '../src/trailer.ts'
 import { writeCatalog } from './catalog.mjs'
 import { writeUpdates } from './updates.mjs'
@@ -35,6 +35,7 @@ const program=await utility('check-comic.mjs')
 writeFileSync('public/kit/check-novel.mjs',program)
 writeFileSync('public/kit/check-novel.mjs.sha256',checksum(program)+'  check-novel.mjs\n')
 await utility('mark-comic.mjs')
+await utility('release-review.mjs')
 
 // The optional offline encoder uses Sharp. Keep native dependencies out of the reader and checker.
 const encoder=await build({
@@ -53,9 +54,9 @@ const guide=name=>kit(name+'_PROMPT.txt')
 const workflows={
   comic:guide('AI'), guided:guide('GUIDED'), novel:guide('NOVEL'), preview:guide('TRAILER'),
   translate:guide('TRANSLATE'), compress:guide('LITE'), listing:guide('LISTING'), update:guide('UPDATE'),
-  preparation:guide('ART_PREP'),
+  preparation:guide('ART_PREP'),review:guide('RELEASE'),
 }
-const utilityList=['check-comic','check-novel','mark-comic','compress-comic'].map(key=>{
+const utilityList=['check-comic','check-novel','mark-comic','compress-comic','release-review'].map(key=>{
   const file=key+'.mjs'
   return [key,{url:kit(file),sha256:checksum(readFileSync('public/kit/'+file)),
     ...(key==='compress-comic'?{node:24,requires:['sharp@0.35.6']}:{node:20,requires:[]})}]
@@ -73,6 +74,15 @@ const rehearsals={
 const index=json({
   version:1,start:PUBLIC_URL+'ai.txt',defaultTask:'learn',workflows,
   rehearsal:{requiresAuthorRequest:true,cwd:'directory containing START_HERE.txt',runtime:'node',expect:{ok:true,errors:0,warnings:0}},
+  releaseExercise:{
+    requiresAuthorRequest:true,example:'guided',network:false,
+    baseline:['tools/release-review.mjs','release','--strict','--snapshot','previous.json'],
+    clone:{from:'release',to:'next'},
+    annotate:['tools/mark-comic.mjs','release','--changes','practice/annotations.json','--output','review.json'],
+    replaceInClone:{from:'review.json',to:'next/comic.json'},
+    compare:['tools/release-review.mjs','next','--strict','--previous','previous.json','--delta','changed'],
+    expect:{chapters:[1],modified:['comic.json'],added:[],removed:[],unchanged:9,deltaFiles:1},
+  },
   schemas:{comic:kit('comic.schema.json'),novel:kit('novel.schema.json'),annotations:kit('annotations.schema.json')},
   tools:Object.fromEntries(utilityList),
   examples:Object.fromEntries([['comic','wind','manga'],['guided','ferry','dialogue'],['novel','wind-text','novel'],['preview','fog','trailer']].map(([key,id,archive])=>[
@@ -92,7 +102,7 @@ for (const chapter of template.chapters) for (const page of chapter.pages) {
   delete page.postcard
   for (const art of Object.values(page.translations??{})) delete art.postcard
 }
-const maintenance=['LISTING_PROMPT.txt','UPDATE_PROMPT.txt','AGENTS.example.md']
+const maintenance=['RELEASE_PROMPT.txt','release-review.mjs','release-review.mjs.sha256','LISTING_PROMPT.txt','UPDATE_PROMPT.txt','AGENTS.example.md']
 const tools=[...maintenance,'AI_PROMPT.txt','LITE_PROMPT.txt','TRANSLATE_PROMPT.txt','comic.schema.json','check-comic.mjs','check-comic.mjs.sha256']
 writeFileSync('public/kit/manga-template.zip',zipSync({
   ...introduction,
@@ -125,7 +135,8 @@ const prepGuide=readFileSync('docs/art-prep.md','utf8')
 const ferryRoot='public/samples/ferry/'
 const example=await original(readFileSync(ferryRoot+'comic.json','utf8'))
 const ferry=example.comic
-const demoChange=changeSet(example,[{chapter:1,page:1,src:'dusk.webp',positions:[{id:'why',at:[.325,.135]}]}])
+const demoChange=await fingerprint(changeSet(example,[{chapter:1,page:1,src:'dusk.webp',positions:[{id:'why',at:[.325,.135]}]}]),
+  ferry,async name=>checksum(readFileSync(ferryRoot+name)))
 const trial=applyChanges(example,demoChange)
 const results={
   summary:{chapters:2,pages:2,images:9,errors:0,warnings:0},

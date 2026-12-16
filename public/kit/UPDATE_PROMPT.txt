@@ -14,3 +14,6 @@
 已发布的漫画和预告如有 panels 或 dialogue，更新对应成稿时保留稳定编号，检查已确认的对白、译文、关键画面、图层和省流引用。只有作者要求时才增加可选功能，不擅自公开源文件。格式 https://github.com/TheMaJunjian/starpage-post/blob/main/docs/dialogue.md 。
 
 没有启用 GitHub Issues 也可按相同流程核对。不要因收到 Issue 或打开项目就启动检查。
+
+已提供画格及原作对白时，按需保留每句对应的 panelId 和整页对齐标记 dialogue.sheet。用标注 v2 核对同名换图，遇到 artwork.pending 只复核相关页。不要直接刷新摘要。
+本机版本对比或线上验收可按 tools/RELEASE_PROMPT.txt 或 https://themajunjian.github.io/starpage-post/kit/RELEASE_PROMPT.txt 使用 release-review.mjs。仅对获准的完整发布副本比较，快照和报告留在目录外。移出清单的文件单列，不自动删除。只在获准验收时加 --published 检查公开地址，按需用 --catalog 核对书城。区分抽查、全量文件核验和实际试读，报告未验证项。此流程不授权推送或发帖。

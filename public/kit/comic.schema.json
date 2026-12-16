@@ -425,6 +425,10 @@
         "src": {
           "$ref": "#/$defs/file"
         },
+        "panelId": {
+          "$ref": "#/$defs/key",
+          "description": "同页 panels 中的画格编号，按原有对白顺序关联。"
+        },
         "follow": {
           "$ref": "#/$defs/key"
         }
@@ -501,6 +505,10 @@
           "items": {
             "$ref": "#/$defs/line"
           }
+        },
+        "sheet": {
+          "type": "boolean",
+          "description": "为 true 时逐句跟读按原页画格裁取整页无字图，坐标仍相对整张图。"
         },
         "background": {
           "$ref": "#/$defs/file"

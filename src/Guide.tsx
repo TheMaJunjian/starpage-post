@@ -196,14 +196,15 @@ export default function Guide({add, read, check, preview}: {preview:(work:Work)=
             <div>
               <span className="guided-kicker">可选阅读方式 · AI 辅助创作</span>
               <h3 id="guided-heading">用《明早的船》试试旁读</h3>
-              <p>点台词，看看谁在说话。读到第五句切换画面，比较原画、换画和分层视差。</p>
+              <p>点台词对应到画格。按句跟读，读完这一格再往下看。读到第五句试试切换原画、换画和分层视差。</p>
               <div className="guide-buttons">
                 <a className="ink-button" href="?sample=ferry&ch=1&page=1"><BookOpen size={16}/>试读旁读版</a>
                 <a className="link" href="?sample=ferry&ch=1&page=1&focus=panels&cue=dusk">逐格看原页</a>
+                <a className="link" href="?sample=ferry&ch=1&page=1&focus=linked&cue=boat">逐句跟读</a>
               </div>
             </div>
           </div>
-          <p>把教程交给 AI，它可以从现有整页标出画格。有无字画和原台词就能做逐句旁读。换画、图层都可以省略。</p>
+          <p>把教程交给 AI，它可以从现有整页标出画格。有无字画和原台词就能做旁读。把台词关联到对应画格，读者可逐句跟读或只看画格。换画、图层都可以省略。</p>
           <div className="guide-buttons">
             <GuidedCopy/>
             <a className="secondary" href="?view=coordinates"><Crosshair size={16}/>标注画格与气泡</a>

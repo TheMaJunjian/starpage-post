@@ -12,7 +12,11 @@
 
 [试读《明早的船》](https://themajunjian.github.io/starpage-post/?sample=ferry&ch=1&page=1) · [逐格与逐句旁读](docs/dialogue.md) · [标注画格与气泡](https://themajunjian.github.io/starpage-post/?view=coordinates) · [下载教学包](https://themajunjian.github.io/starpage-post/kit/dialogue-template.zip) · [可选的素材保留指南](docs/art-prep.md)
 
-漫画可以按原页发布，或用坐标标出画格。旁读时，读者点一句显示对应气泡，也可以按作者提供的画面切换动作。独立图层和手动视差按需启用，已有漫画无须修改。[开发计划](docs/roadmap.md)
+漫画可以按原页发布，或用坐标标出画格。给已有台词关联画格后，读者可以[从第二句开始跟读](https://themajunjian.github.io/starpage-post/?sample=ferry&ch=1&page=1&focus=linked&cue=why)，切到逐格再回来仍是同一句。独立图层与视差按需启用，已有漫画无须修改。[开发计划](docs/roadmap.md)
+
+[让 AI 比较版本与验收链接](docs/check.md) · [给 AI 的操作说明](https://themajunjian.github.io/starpage-post/kit/RELEASE_PROMPT.txt) · [下载独立工具](https://themajunjian.github.io/starpage-post/kit/release-review.mjs)
+
+作者可以只让 AI 列出本次变动的章节、同名替换的图片与待处理的旧文件，也可以让它只读检查公开链接并比对书城资料。工具不自动上传或删除。普通阅读和上架都不要求作者保留快照。
 
 **创作者专注于创作，AI 负责整理和发布，邮局负责阅读和分发。**
 

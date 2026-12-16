@@ -4,6 +4,48 @@
 
 [打开网页检查工具](https://themajunjian.github.io/starpage-post/?view=check) · [下载独立脚本](https://themajunjian.github.io/starpage-post/kit/check-comic.mjs) · [SHA-256](https://themajunjian.github.io/starpage-post/kit/check-comic.mjs.sha256) · [完整发布提示词](../public/kit/AI_PROMPT.txt) · [清单格式](format.md)
 
+## 增量对比和线上验收
+
+[给 AI 的完整操作说明](https://themajunjian.github.io/starpage-post/kit/RELEASE_PROMPT.txt) · [独立工具](https://themajunjian.github.io/starpage-post/kit/release-review.mjs) · [SHA-256](https://themajunjian.github.io/starpage-post/kit/release-review.mjs.sha256)
+
+作者可以在[发布指南](https://themajunjian.github.io/starpage-post/?view=guide#ai)选择「增量对比」或「线上验收」，再把那句话交给自己的 AI。四个教学包都在 `tools/` 下提供工具。它与其他检查器共用发布目录检查。Node.js 20 及以上可直接运行。开发仓库可用 `npm run --silent review:release --` 代替 `node tools/release-review.mjs`。
+
+### 发布前只列出本次变化
+
+上一次的完整发布副本已验收且作者同意在本机留存快照时，可用第一条生成基准。第二条仅比较。第三条在新目录另存变化文件。这里的 `old-release` 和 `release` 均为只含清单及公开文件的完整目录。不要直接选择含工具、工作记录或 `.git` 的仓库根目录。
+
+```sh
+node tools/release-review.mjs old-release --strict --snapshot previous.json
+node tools/release-review.mjs release --strict --previous previous.json
+node tools/release-review.mjs release --strict --previous previous.json --delta changed
+```
+
+| 报告字段 | 怎么用 |
+| --- | --- |
+| `local.diff.added`、`modified` | 需要补上的新文件或内容变化的同名文件，按 SHA-256 和字节数比较 |
+| `local.diff.chapters` | 本版相应章或话，从 1 开始。整书元数据变化可能只影响清单 |
+| `local.diff.removed` | 旧版还有、这版已不再引用的路径。即使从清单移除，旧文件仍可能公开可读。工具不删除，另请作者决定 |
+| `transferBytes`、`unchangedBytes` | 变化文件字节数、保留文件字节数。实际网络流量还与传输方式有关 |
+| `written.deltaFiles` | 在新目录写入的文件数量。没有新增或修改文件时不会新建空目录 |
+
+保持旧路径稳定。增量目录必须合入对应的完整旧版后重新检查。目标公开分支可能已被他人更新，合入前核实基准和公开权限。省流副本按[压缩说明](compression.md)另行核对。快照只含类型、相对路径、大小和各项摘要，仍请留在本机。书名、署名或类型变化时重新确认身份，完整验收后再建基准。工具仅在明确指定 `--snapshot` 或 `--delta` 时写新文件，拒绝覆盖或写进发布目录。
+
+### 公开后只读验收
+
+仅在明确要求验收时使用 `--published`。可以省略本地目录，直接核查公开阅读链接或 GitHub 作品目录。提供本地目录会额外逐项比较清单和所查素材的原字节摘要。即使只有换行不同也会报告差异。下例使用公开教学作品。
+
+```sh
+node tools/release-review.mjs --published "https://themajunjian.github.io/starpage-post/?sample=ferry" --catalog
+node tools/release-review.mjs release --published "https://themajunjian.github.io/starpage-post/?sample=ferry" --all
+```
+
+- 链接含指定位置时，另核对漫画话页、画格、台词和译文，或小说章、段落与所选语言，并检查对应素材。失效位置在 `published.target` 中报错。小说按稳定编号优先定位，章节顺序有变化时会列出原章序 `relocatedFrom`。
+- 默认抽查封面、首尾正文，重复引用只检查一次。结合上次快照会加查变化文件。变动超过 48 个素材或 64 MiB 时，未抽到的变动列入 `deferredChanges`，结果未通过。全量核验需显式加 `--all`，会下载所有引用文件。按需用 `--novel`、`--require-trailer` 区分作品。
+- 已提供省流版时加 `--lite`，核对索引、对应图片的大小与摘要。自定义分支再加 `--catalog` 或 `--listed`，使用收录的分支与目录。旧索引无原图摘要时会标明 `hasOriginalHashes: false`，无法仅凭大小判断原图是否替换。
+- `--catalog` 按仓库、分支、目录及形式对照书城。返回 `matched`、`changed`、`unlisted` 或 `unverified`。未收录可独立阅读，如教学样例《明早的船》。预期已上架时用 `--listed`，此时未收录也会报错。同一作品的其他分支单列为 `otherRefs`。
+- 读 `published.files` 和可选的 `published.lite.files` 查实际检查数、通过数及未验数。抽查成功可返回 `ok: true`，只有所选范围内的所有引用文件都已核验通过时才有 `complete: true`。未指定的省流版、书城、译文内容和授权不在结论内。工具读取网页入口、文件头或文字和字节摘要，`browserTested` 固定为 `false`。另用浏览器打开读者链接，核对实际渲染、按钮、语言及更新位置。
+- 仅在本地执行时不联网。线上模式只从邮局正式站及公开 GitHub 读取文件，不携带令牌，不上传本地目录、快照或未发布路径，不写仓库。无法联网时把相关项留作未验证。所有报告只留在本机。
+
 ## 网文小说
 
 同一[网页工具](https://themajunjian.github.io/starpage-post/?view=check)识别 `novel.json` 和 `comic.json`。选择本地小说目录可核对文件名、UTF-8、空章、正文大小、译文覆盖与封面，再直接试读。粘贴清单只检查声明。远程模式对照文件树与大小，不下载各章内容。

@@ -23,8 +23,8 @@ node tools/mark-comic.mjs release --changes practice/annotations.json
 ## 标注整话并核对变化
 
 - **给 AI**。用 [标注工具](https://themajunjian.github.io/starpage-post/kit/mark-comic.mjs) 读取含 `comic.json` 的工作目录，下面的 `book` 换成实际路径。首条只生成模板，第二条核对差异。第三条仅在作者同意另存本机副本时使用，输出目录必须已存在，禁止覆盖已有文件。工具原样保留未修改的内容，另存时会重新排版 JSON。
-- **给作者**。打开[本地标注工具](https://themajunjian.github.io/starpage-post/?view=coordinates)，选择「打开作品目录」。有 AI 准备的 `annotations.json` 时选择「导入标注」。导入会替换当前标注，请先保存之前的工作。翻页可跨话，星号标出已改的页。锁定已有台词、说话人和编号，可修改气泡位置、尾巴和画格。撤销作用于当前页。点击「还原本页标注」可恢复原清单的内容。
-- **交接**。离开前选择「下载标注」。把文件和「复制复核要求」一起给能访问原目录的 AI。标注只带路径、画格改动、定位和新增的旁读资料，可能含台词，请勿直接公开。原目录、清单和图片均保留在本机。下次打开相同原目录再导入即可接着核对。
+- **给作者**。打开[本地标注工具](https://themajunjian.github.io/starpage-post/?view=coordinates)，选择「打开作品目录」。有 AI 准备的 `annotations.json` 时选择「导入标注」。导入会替换当前标注，请先保存之前的工作。翻页可跨话，星号标出已改的页。锁定已有台词、说话人和编号，可修改气泡位置、尾巴和对应画格。撤销作用于当前页。点击「还原本页标注」可恢复原清单的内容。
+- **交接**。离开前选择「下载标注」。把文件和「复制复核要求」一起给能访问原目录的 AI。标注只带路径、图片摘要、画格改动、定位和新增的旁读资料，可能含台词，请勿直接公开。原目录、清单和图片均保留在本机。下次打开相同原目录再导入即可接着核对。
 
 ```sh
 node tools/mark-comic.mjs book --template --chapter 1
@@ -32,17 +32,21 @@ node tools/mark-comic.mjs book --changes annotations.json
 node tools/mark-comic.mjs book --changes annotations.json --output review.json
 ```
 
-[标注格式](https://themajunjian.github.io/starpage-post/kit/annotations.schema.json)与 `comic.schema.json` 放在一起。版本 1 的 `manifestSha256` 以原清单 UTF-8 文本为准，去掉开头的 BOM，统一为 LF 换行。图像同名替换后需要重新看图。每页以从 1 开始的 `chapter`、`page` 和原路径 `src` 定位，最多一次出现一项。
+[标注格式](https://themajunjian.github.io/starpage-post/kit/annotations.schema.json)与 `comic.schema.json` 放在一起。标注现在使用版本 2，作品 `comic.json` 仍是版本 1。`manifestSha256` 以原清单 UTF-8 文本为准，去掉开头的 BOM，统一为 LF 换行。`imageSha256` 按原相对路径保存图片原字节的 SHA-256，覆盖对应页及其无字图、动作图、背景和图层。每页以从 1 开始的 `chapter`、`page` 和原路径 `src` 定位，最多一次出现一项。
 
 | 字段 | 使用方式 |
 | --- | --- |
 | `panels` | 传入完整画格列表，空数组移除画格，省略保持原样 |
-| `positions` | 已有对白按 `id` 调整 `at` 或 `tail`。省略时保留，显式 `null` 移除坐标。不可修改原台词 |
+| `positions` | 已有对白按 `id` 调整 `at`、`tail` 或 `panelId`。省略时保留，显式 `null` 移除相应坐标或画格关联。不可修改原台词 |
 | `dialogue` | 仅给尚无旁读的页面添加作者确认的对白与相关素材，不可与 `positions` 同时填写 |
 
 「预览与核对」显示改动话页、画格或对白编号、当前话或全书的图片用量和需复核的位置。试读整页、逐格或旁读，可切换译文和画质。省流预览按浏览器双画质导出的参数，只在本机临时压缩当前页的图像。切换条漫会使用原图。试读不写书架、进度和阅读偏好。下载清单副本得到的是全书 `review.json`，可能包含未公开资料，必须另做发布目录和检查。
 
 《明早的船》第一话按实际文件计，读一遍整页约 461 KB，固定原画约 167 KB，关键句换整图约 501 KB，分层约 207 KB。按模式分别去重，不含单独封面、译图、预载和重试。分层少传多少取决于图像内容。判断制作成本还要记录生成次数、修图时间和说话人辨识效果。
+
+如需为新旁读图预留摘要，在 `--template` 后重复使用 `--include 文件相对路径`。生成的模板不含原台词。导入时只复核实际有改动的页。新版能发现同文件名换图，旧版标注也能读，缺少摘要的相关页会进入待核对列表。命令行会返回 `review_artwork`，在 `artwork.pending` 给出话、页、`changed` 和 `unverified`，不写入副本。
+
+在标注工具中打开相同目录，导入原标注，按提示核对对应画格、气泡和说话人。可以先试读，按页确认或还原标注，再下载新版。AI 能看图且有权限时，也可核对后用新模板整理相应页。不要只替换摘要。标注校验关注定位相关图片，如需核对译图、封面或全书正文，请另用[增量与验收工具](https://themajunjian.github.io/starpage-post/kit/RELEASE_PROMPT.txt)。
 
 ## 用鼠标或手机标注一页
 
@@ -100,6 +104,22 @@ node tools/mark-comic.mjs book --changes annotations.json --output review.json
 - 每页 1 到 128 个区域，按数组顺序阅读。读者可以在整页、逐格和已有的旁读之间切换。翻页方向不会倒排数组。
 - `rect` 依次表示左、上、宽、高。原点为页面 `src` 左上角，横向数值除以整页宽度，纵向数值除以整页高度。宽高应为正，画格不能越界。跨格构图可以合并为一个区域。
 - 逐格读取原版整张图片并聚焦其中一部分，不额外切图，也不节省原图下载量。独立译图的布局可能不同，切到整页看译图。画格与旁读相互独立，不假设无字图和已排字的整页构图一致。
+
+## 把已有台词与画格关联起来
+
+[从《明早的船》的第二句跟读](https://themajunjian.github.io/starpage-post/?sample=ferry&ch=1&page=1&focus=linked&cue=why)。点「只看画格」看第一格的原页，点「旁读」仍落在第二句。返回逐格，点「逐句跟读」可一口气读到下一话。进入没有关联的页时会使用该页已有的阅读方式。
+
+在「气泡」里选择「对应画格」，或在 `dialogue.lines[]` 中写入可选的 `panelId`，值必须是同页 `panels[].id`。一格可以有多句或没有对白。全页每句都关联、且与画格顺序一致时，逐格模式提供跟读。无对白画格保留独立一步。只标了一部分、或原作需要回到前格时，读者仍可在已关联的画格与句子间切换，两个原始顺序均保留。不要为了开启跟读调整作者的台词。
+
+| 第一话的原页画格 | 关联的台词编号 | 跟读画面 |
+| --- | --- | --- |
+| `dusk` | `boat`、`why` | 共用 `pier.webp` |
+| `hesitate` | `changed`、`when` | 第三句起用 `hesitate.webp` |
+| `invite` | `together` | 第五句用 `invite.webp` |
+
+无字图是独立场景时按完整画面显示，如本例。无字图和所有换画图均与原页画格位置相同时，可用 `dialogue.sheet: true` 让跟读按画格裁切。原页本就是无字底图时自动按格裁切。`at` 和 `tail` 始终以当前完整底图为准。只导出对白、未授权发布画格时，导出器会一并移除关联和对齐标记。
+
+阅读链接里 `focus=linked&cue=why` 指跟读第二句。`focus=panels&cue=dusk&line=why` 指第一格并记住第二句。无对白画格的跟读位置用 `~` 加画格编号，链接里可能显示为 `%7E`。这些参数由阅读器生成，不用写进作品清单。
 
 ## 逐句对白和关键画面
 

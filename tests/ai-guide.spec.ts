@@ -34,7 +34,7 @@ test('one short handoff starts with learning, distinguishes practice from local 
   await page.goto('./?view=guide#ai')
   await expect(page.locator('#ai')).toBeInViewport()
   await expect(button(page,'只学流程')).toHaveAttribute('aria-pressed','true')
-  for (const [task,check] of [['只学流程','只学习'],['演练样例','只在临时目录'],['整理成稿','在本地另建阅读副本']]) {
+  for (const [task,check] of [['只学流程','只学习'],['演练样例','只在临时目录'],['整理成稿','在本地另建阅读副本'],['增量对比','上次已验证的快照'],['线上验收','只读抽查']]) {
     await button(page,task).click()
     const visible=await page.locator('.ai-note p').innerText()
     await button(page,'复制给我的 AI').click()
@@ -43,6 +43,7 @@ test('one short handoff starts with learning, distinguishes practice from local 
     expect(visible).toContain(check)
     expect(visible.length).toBeLessThan(165)
   }
+  await expect(page.locator('#ai a')).toHaveAttribute('href','./kit/RELEASE_PROMPT.txt')
   await button(page,'复制旁读教学给 AI').click()
   expect(await copied()).toContain('kit/GUIDED_PROMPT.txt')
   expect(await copied()).toContain('不运行工具')

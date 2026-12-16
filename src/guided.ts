@@ -6,13 +6,13 @@ export type Rect = [number,number,number,number]
 export type ArtPanel = { id:string; rect:Rect }
 export type Line = {
   id:string; text:string; speaker?:string; at?:Point; tail?:Point
-  src?:string; follow?:string
+  src?:string; follow?:string; panelId?:string
 }
 export type Layer = {
   id:string; src:string; rect?:Rect; shift?:number; from?:string; to?:string
 }
-export type Dialogue = { cleanSrc?:string; lines:Line[]; background?:string; layers?:Layer[] }
-export type Focus = 'page'|'panels'|'dialogue'
+export type Dialogue = { cleanSrc?:string; sheet?:boolean; lines:Line[]; background?:string; layers?:Layer[] }
+export type Focus = 'page'|'panels'|'dialogue'|'linked'
 export type PictureMode = 'story'|'still'|'layers'
 export const entire:Rect=[0,0,1,1]
 
@@ -56,7 +56,7 @@ function box(raw:unknown,where:string,bleed=false):Rect {
   }
   return [x,y,w,h]
 }
-export function readGuides(page:Record<string,unknown>,field:string):Pick<Page,'dialogue'|'panels'> {
+export function readGuides(page:Record<string,unknown>,field:string,reading=false):Pick<Page,'dialogue'|'panels'> {
   const result:Pick<Page,'dialogue'|'panels'>={}
   if (page.panels!==undefined) {
     const ids=new Set<string>()
@@ -67,10 +67,10 @@ export function readGuides(page:Record<string,unknown>,field:string):Pick<Page,'
   }
   if (page.dialogue===undefined) return result
   const where=field+'.dialogue'
-  const d=row(page.dialogue,['cleanSrc','lines','background','layers'],where)
+  const d=row(page.dialogue,['cleanSrc','sheet','lines','background','layers'],where)
   const ids=new Set<string>()
   const lines=items<Line>(d.lines,where+'.lines',256,(entry,key)=>{
-    const line=row(entry,['id','text','speaker','at','tail','src','follow'],key)
+    const line=row(entry,['id','text','speaker','at','tail','src','follow','panelId'],key)
     const text=label(line.text,key+'.text',600)
     if (!text) throw new Error(key+'.text 不能为空。')
     const speaker=label(line.speaker,key+'.speaker',48)
@@ -79,10 +79,17 @@ export function readGuides(page:Record<string,unknown>,field:string):Pick<Page,'
     if (line.src!==undefined) parsed.src=picture(line.src,key+'.src')
     if (line.at!==undefined) parsed.at=point(line.at,key+'.at')
     if (line.tail!==undefined) parsed.tail=point(line.tail,key+'.tail')
+    if (line.panelId!==undefined&&(!reading||typeof line.panelId==='string'&&idPattern.test(line.panelId))) {
+      parsed.panelId=id(line.panelId,key+'.panelId')
+    }
     if (line.follow!==undefined) parsed.follow=id(line.follow,key+'.follow')
     return parsed
   })
   const spec:Dialogue={lines}
+  if (d.sheet!==undefined&&(!reading||typeof d.sheet==='boolean')) {
+    if (typeof d.sheet!=='boolean') throw new Error(where+'.sheet 应为布尔值。')
+    spec.sheet=d.sheet
+  }
   if (d.cleanSrc!==undefined) spec.cleanSrc=picture(d.cleanSrc,where+'.cleanSrc')
   if (d.background!==undefined) {
     if (d.layers===undefined) throw new Error(where+'.background 需要配合 layers 使用。')
@@ -138,29 +145,70 @@ export function guidedAssets(page:Page) {
   d?.layers?.forEach((l,i)=>assets.push({src:l.src,field:'dialogue.layers['+i+'].src'}))
   return assets
 }
-export function remapDialogue(d:Dialogue, file:(src:string)=>string, layers=true):Dialogue {
-  const result:Dialogue={lines:d.lines.map(({src,follow,...rest})=>({
-    ...rest,...(src && {src:file(src)}),...(layers && follow && {follow})
+export function remapDialogue(d:Dialogue, file:(src:string)=>string, layers=true,panels=true):Dialogue {
+  const result:Dialogue={lines:d.lines.map(({src,follow,panelId,...rest})=>({
+    ...rest,...(src && {src:file(src)}),...(layers && follow && {follow}),...(panels&&panelId&&{panelId})
   }))}
+  if (panels&&d.sheet!==undefined) result.sheet=d.sheet
   if (d.cleanSrc) result.cleanSrc=file(d.cleanSrc)
   if (layers && d.background) result.background=file(d.background)
   if (layers && d.layers) result.layers=d.layers.map(l=>({...l,src:file(l.src)}))
   return result
 }
 
+// A panel may have many lines, or none. Only offer the combined order when it
+// can preserve BOTH the author's panel order and their complete dialogue.
+export type LinkedStep={id:string;panelId:string;line?:Line}
+export function linkedSteps(page:Page):LinkedStep[]|undefined {
+  const lines=page.dialogue?.lines
+  if (!lines||!page.panels) return
+  const steps:LinkedStep[]=[]
+  let n=0
+  for (const panel of page.panels) {
+    const start=n
+    while (lines[n]?.panelId===panel.id) {
+      const line=lines[n++]
+      steps.push({id:line.id,panelId:panel.id,line})
+    }
+    // "~" can't occur in a user-supplied id.
+    if (n===start) steps.push({id:'~'+panel.id,panelId:panel.id})
+  }
+  if (n===lines.length) return steps
+}
 export function focusOf(page:Page,pos:Partial<Position>) :Focus {
   if (pos.focus==='page') return 'page'
-  if (pos.focus==='panels' && page.panels) return 'panels'
+  if (pos.focus==='linked'&&linkedSteps(page)) return 'linked'
+  if ((pos.focus==='panels'||pos.focus==='linked') && page.panels) return 'panels'
   return page.dialogue?'dialogue':'page'
 }
 export function stepsFor(page:Page,focus:Focus) {
-  return focus==='dialogue'?page.dialogue?.lines:focus==='panels'?page.panels:undefined
+  return focus==='linked'?linkedSteps(page):focus==='dialogue'?page.dialogue?.lines:focus==='panels'?page.panels:undefined
 }
-export function focusPosition(page:Page,pos?:Partial<Position>):Pick<Position,'focus'|'cue'> {
+export function focusPosition(page:Page,pos?:Partial<Position>):Pick<Position,'focus'|'cue'|'line'> {
   if (!pos || (!page.panels&&!page.dialogue)) return {}
   const focus=focusOf(page,pos)
-  const cue=stepsFor(page,focus)?.find(x=>x.id===pos.cue)?.id
-  return {...((focus!=='page'||pos.focus==='page')&&{focus}),...(cue&&{cue})}
+  const cue=(focus==='page'?page.panels:stepsFor(page,focus))?.find(x=>x.id===pos.cue)?.id
+  const line=(focus==='page'||(focus==='panels'&&cue))?
+    page.dialogue?.lines.find(l=>l.id===pos.line&&(!cue||l.panelId===cue))?.id:undefined
+  return {...((focus!=='page'||pos.focus==='page')&&{focus}),...(cue&&{cue}),...(line&&{line})}
+}
+// cue is a step in the current mode. A plain crop can also remember the exact
+// line the reader left, so a round trip through the sheet is lossless.
+export function switchFocus(page:Page,pos:Position,to:Focus):Position {
+  const from=focusOf(page,pos)
+  if (from===to) return pos
+  const base={chapter:pos.chapter,page:pos.page,focus:to}
+  const lines=page.dialogue?.lines
+  const viaLine=from==='dialogue'||from==='linked'
+  const line=lines?.find(l=>l.id===(viaLine?pos.cue:pos.line))
+  const panel=viaLine?(line?.panelId??(from==='linked'?linkedSteps(page)?.find(s=>s.id===pos.cue)?.panelId:undefined)):pos.cue
+  if (to==='page'||to==='panels') {
+    const cue=panel??(to==='panels'?page.panels?.[0].id:undefined)
+    return {...base,...(cue&&{cue}),...(line&&(to==='page'||line.panelId===cue)&&{line:line.id})}
+  }
+  const cue=to==='linked'?(line?.id??linkedSteps(page)?.find(s=>s.panelId===panel)?.id??linkedSteps(page)?.[0]?.id):
+    line?.id??(panel?lines?.find(l=>l.panelId===panel)?.id:undefined)
+  return {...base,...(cue&&{cue})}
 }
 export function guidedTurn(page:Page,pos:Position,delta:1|-1,target?:{pos:Position;page:Page}):Position|undefined {
   const focus=focusOf(page,pos)
@@ -170,11 +218,11 @@ export function guidedTurn(page:Page,pos:Position,delta:1|-1,target?:{pos:Positi
     if (next>=0 && next<=items.length) return {chapter:pos.chapter,page:pos.page,focus,...(next>0&&{cue:items[next-1].id})}
   }
   if (!target) return
-  const intent=pos.focus==='page'?'page':focus==='panels'?'panels':undefined
+  const intent=pos.focus==='page'?'page':focus==='panels'||focus==='linked'?focus:undefined
   const chosen=focusOf(target.page,{focus:intent})
   const steps=stepsFor(target.page,chosen)
   if (!steps) return {...target.pos,...(intent==='page'&&{focus:intent})}
-  const cue=delta===-1 ? steps.at(-1)?.id : chosen==='panels'?steps[0].id:undefined
+  const cue=delta===-1 ? steps.at(-1)?.id : chosen==='panels'||chosen==='linked'?steps[0].id:undefined
   return {...target.pos,focus:chosen,...(cue&&{cue})}
 }
 export function atEnd(page:Page,pos:Position) {

@@ -329,6 +329,11 @@ export default function CheckPage({guide,open}:Props) {
         {report?.novel?<a className="link" href="?view=guide#novel">获取小说提示词<ArrowUpRight size={15}/></a>:
           <button className="link" onClick={guide}>获取 AI 提示词<ArrowUpRight size={15}/></button>}
       </div>
+      <p>准备更新或已发布的作品，可以让 AI 比较本地快照，或按指定的公开链接验收。</p>
+      <div>
+        <a className="link" href="./kit/RELEASE_PROMPT.txt" target="_blank" rel="noreferrer">增量与验收提示词<ArrowUpRight size={15}/></a>
+        <a className="link" href="./kit/release-review.mjs" download><CodeXml size={16}/>下载验收工具</a>
+      </div>
     </section>
   </main>
 }

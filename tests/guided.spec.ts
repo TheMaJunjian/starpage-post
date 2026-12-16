@@ -274,6 +274,7 @@ test('local release requires explicit artwork permission, downloads two complete
   expect(Object.keys(packed)).toHaveLength(8)
   expect(data.chapters).toHaveLength(1)
   expect(item.panels).toHaveLength(3)
+  expect(item.dialogue.lines.map((l:{panelId:string})=>l.panelId)).toEqual(['dusk','dusk','hesitate','hesitate','invite'])
   expect(item.translations.en.lines.why).toBe('Why are you still here?')
   for (const layer of item.dialogue.layers) expect((await sharp(packed[layer.src]).metadata()).hasAlpha).toBe(true)
   expect(JSON.parse(new TextDecoder().decode(lite['lite.json'])).images).toHaveLength(7)

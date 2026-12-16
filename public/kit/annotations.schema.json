@@ -1,13 +1,21 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://themajunjian.github.io/starpage-post/kit/annotations.schema.json",
-  "title": "星页邮局 · 漫画标注 v1",
+  "title": "星页邮局 · 漫画标注 v1 / v2",
   "description": "与 comic.schema.json 放在同一目录。摘要、图像路径、话页对应、对白编号和坐标边界须再用 mark-comic.mjs 核验。",
   "type": "object",
   "required": ["version", "manifestSha256", "pages"],
   "additionalProperties": false,
+  "if": {"properties":{"version":{"const":2}}},
+  "then": {"required":["imageSha256"]},
+  "else": {"not":{"required":["imageSha256"]}},
   "properties": {
-    "version": {"const": 1},
+    "version": {"enum": [1, 2]},
+    "imageSha256": {
+      "type": "object",
+      "propertyNames": {"$ref": "comic.schema.json#/$defs/file"},
+      "additionalProperties": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+    },
     "manifestSha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
     "pages": {
       "type": "array", "maxItems": 20000,
@@ -24,7 +32,7 @@
             "type": "array", "maxItems": 128, "items": {"$ref": "comic.schema.json#/$defs/panel"}
           },
           "positions": {
-            "description": "只定位已有台词，坐标为 null 时移除对应定位。",
+            "description": "按已有台词编号校正画格关联或位置，null 表示移除相应的关联或坐标。",
             "type": "array", "maxItems": 256,
             "items": {
               "type": "object",
@@ -32,6 +40,7 @@
               "additionalProperties": false,
               "properties": {
                 "id": {"$ref": "comic.schema.json#/$defs/key"},
+                "panelId": {"anyOf":[{"type":"null"},{"$ref":"comic.schema.json#/$defs/key"}]},
                 "at": {"$ref": "#/$defs/pointOrRemove"},
                 "tail": {"$ref": "#/$defs/pointOrRemove"}
               }

@@ -2,7 +2,7 @@
 .ai-top, .ai-guide footer, .ai-note { display:flex; align-items:center; justify-content:space-between; gap:12px 22px; }
 .ai-top h2 { display:flex; align-items:center; gap:10px; font-size:20px; letter-spacing:-.025em; }
 .ai-top h2 svg { color:var(--accent); }
-.ai-options { display:flex; background:var(--soft); border-radius:11px; padding:4px; }
+.ai-options { display:flex; flex-wrap:wrap; background:var(--soft); border-radius:11px; padding:4px; }
 .ai-options button { min-height:34px; flex:1; white-space:nowrap; border-radius:8px; color:var(--muted); font-size:14px; padding-inline:14px; }
 .ai-options button[aria-pressed=true] { color:var(--ink); box-shadow:var(--shadow); background:var(--card); font-weight:600; }
 .ai-options button:not([aria-pressed=true]):hover { background:var(--hover); }
@@ -11,6 +11,9 @@
 .ai-note p:focus-visible { outline:2px solid var(--outline); outline-offset:4px; }
 .ai-guide footer p { color:var(--muted); line-height:1.65; font-size:13px; overflow-wrap:anywhere; }
 .ai-guide footer a { flex:none; font-size:13px; }
+@media (max-width:825px) {
+  .ai-top { align-items:stretch; flex-direction:column; }
+}
 @media (max-width:700px) {
   .ai-guide { padding:18px; }
   .ai-top, .ai-note { align-items:stretch; flex-direction:column; }
@@ -19,5 +22,8 @@
   .ai-options button { padding-inline:4px; font-size:13px; }
   .ai-top h2 { font-size:18px; }
   .ai-note p { font-size:14px; }
+}
+@media (max-width:435px) {
+  .ai-options button { flex-basis:33%; min-height:38px; }
 }
 @media (max-width:360px) { .ai-guide { padding:13px; } }
