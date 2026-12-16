@@ -1,12 +1,14 @@
 # 我的漫画
 
+**可以直接交给你的 AI。** 把 [ai.txt](https://themajunjian.github.io/starpage-post/ai.txt) 发到创作对话，或将样例包交给它先读根目录的 `START_HERE.txt`。专用说明在 `tools/AI_PROMPT.txt`。只学习时无需提供作品。演练、整理本地成稿与公开发布分别按本次要求执行。样例的清单在根目录，发布时另建干净的作品目录。
+
 这是 [星页邮局](https://themajunjian.github.io/starpage-post/) 的可运行样例《风的来信》。解压后直接选择「打开仓库 → 本地文件夹」，打开含有 `comic.json` 的这一层文件夹。
 
 在线演示开放了部分画面的「漫画明信片」。本模板已清除所有摘图设置。若同意读者截取某几页并分享署名卡片，请分别指定原图页码和译图页码，或参考[授权字段示例](https://github.com/TheMaJunjian/starpage-post/blob/main/docs/format.md#漫画明信片)。不填写则关闭。
 
 ## 先检查样例
 
-在[发布前检查](https://themajunjian.github.io/starpage-post/?view=check)选择解压后的作品目录。也可以在当前目录使用 Node.js 24 运行以下命令，无需安装依赖。
+在[发布前检查](https://themajunjian.github.io/starpage-post/?view=check)选择解压后的作品目录。也可以在当前目录使用 Node.js 20 或更高版本运行以下命令，无需安装依赖。
 
 ```sh
 node tools/check-comic.mjs . --json --require-lang en,ja --require-images en

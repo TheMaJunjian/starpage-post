@@ -1,5 +1,7 @@
 # 发布已经完成的漫画预告
 
+**可以直接交给你的 AI。** 把 [ai.txt](https://themajunjian.github.io/starpage-post/ai.txt) 发到创作对话，或将样例包交给它先读根目录的 `START_HERE.txt`。专用说明在 `tools/TRAILER_PROMPT.txt`。只学习时无需提供作品。演练、整理本地成稿与公开发布分别按本次要求执行。样例的公开文件在 `release/`，不要把整包上传。
+
 预告怎么画、画多少页、用怎样的叙事顺序，都由创作者决定。星页邮局从作者确认的成稿开始，提供影片简介页、漫画阅读和分享链接。
 
 [浏览预告专区](https://themajunjian.github.io/starpage-post/?format=preview) · [看虚构样片《雾里多了一站》](https://themajunjian.github.io/starpage-post/?sample=fog) · [发布漫画预告](https://themajunjian.github.io/starpage-post/?view=studio) · [下载样例包](https://themajunjian.github.io/starpage-post/kit/trailer-template.zip) · [预告发布提示词](https://themajunjian.github.io/starpage-post/kit/TRAILER_PROMPT.txt)

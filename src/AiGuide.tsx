@@ -1,0 +1,56 @@
+import { useRef, useState } from 'react'
+import { ArrowUpRight, MailOpen } from 'lucide-react'
+import { PUBLIC_URL } from './sources.ts'
+import { CopyButton } from './ui.tsx'
+import './aiGuide.css'
+
+const start=PUBLIC_URL+'ai.txt'
+const topics={
+  comic:{name:'漫画',sample:'《明早的船》',practice:'按互动漫画教程用《明早的船》核对检查结果、图片用量和一次标注预演'},
+  novel:{name:'小说',sample:'小说《风的来信》',practice:'用小说《风的来信》核对原文、英文与发布目录'},
+  preview:{name:'漫画预告',sample:'《雾里多了一站》',practice:'用虚构样片《雾里多了一站》核对预告资料、译文与发布目录'},
+}
+const tasks=['只学流程','演练样例','整理成稿']
+
+export function AiGuide({format='comic'}:{format?:keyof typeof topics}) {
+  const [task,setTask]=useState(0)
+  const note=useRef<HTMLParagraphElement>(null)
+  const {name,sample,practice}=topics[format]
+  const messages=[
+    '请读 '+start+' ，用官方样例了解星页邮局的'+name+'发布流程，简要告诉我你能代办什么。只学习，不运行工具、不碰我的文件、不发布。',
+    '请读 '+start+' ，只在临时目录演练官方样例。核验工具后，'+practice+'，告诉我实际结果。不要碰我的作品或发布。',
+    '请读 '+start+' ，只用我指定的'+name+'定稿，在本地另建阅读副本并检查。保留原有内容和编排，缺项问我。不要改原稿、推送或上架。',
+  ]
+  return <section id="ai" className="ai-guide" aria-labelledby="ai-title">
+    <div className="ai-top">
+      <h2 id="ai-title"><MailOpen size={21} aria-hidden/>给你的 AI 一句话</h2>
+      <div className="ai-options" role="group" aria-label="委托范围">
+        {tasks.map((label,i)=><button key={i} aria-pressed={task===i} onClick={()=>setTask(i)}>{label}</button>)}
+      </div>
+    </div>
+    <div className="ai-note">
+      <p ref={note} tabIndex={0} aria-live="polite">{messages[task]}</p>
+      <CopyButton label="复制给我的 AI" text={messages[task]} onFail={()=>{
+        note.current?.focus()
+        if (note.current) window.getSelection()?.selectAllChildren(note.current)
+      }}/>
+    </div>
+    <footer>
+      <p>{task===0?'粘贴到创作对话即可。AI 不能联网时，把样例包交给它，先读 START_HERE.txt。':
+        task===1?'让能运行本地工具的 AI 用'+sample+'练习。无需提供自己的作品。':
+        '告诉 AI 成稿在哪、这次处理哪些章节。你可以先试读，再决定是否发布。'}</p>
+      <a href="./ai.txt" className="link" target="_blank" rel="noreferrer">查看 AI 教程<ArrowUpRight size={15}/></a>
+    </footer>
+  </section>
+}
+
+export function GuidedCopy() {
+  const [manual,setManual]=useState(false)
+  const text='请读 '+start+' 和 '+PUBLIC_URL+'kit/GUIDED_PROMPT.txt ，用《明早的船》的公开清单学会逐格、旁读、译文与分层，简要说明哪些需要额外素材。只学习，不运行工具、不碰我的文件、不发布。'
+  return <>
+    <CopyButton text={text} label="复制旁读教学给 AI" className="ink-button" onFail={()=>setManual(true)}/>
+    {manual&&<textarea aria-label="旁读教学短句" autoFocus readOnly value={text} onFocus={e=>e.currentTarget.select()}/>}
+  </>
+}
+
+export const reviewPrompt='请读 '+start+' 和 '+PUBLIC_URL+'kit/GUIDED_PROMPT.txt ，用我指定的原漫画目录核验 annotations.json。只预演，按话页报告差异、检查结果和待确认项。不要覆盖原稿、推送或发布。'

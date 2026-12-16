@@ -56,7 +56,7 @@ node check-comic.mjs ./public-copy --release --json
 
 ## AI 和命令行
 
-使用 Node.js 24。下载 [check-comic.mjs](https://themajunjian.github.io/starpage-post/kit/check-comic.mjs) 并审阅，或者直接使用[样例压缩包](https://themajunjian.github.io/starpage-post/kit/manga-template.zip)内的 `tools/check-comic.mjs`。脚本只用 Node.js 内置模块，不联网、不安装依赖、不改文件。它检查本地目录、文件头和明显的文件损坏，不负责像素解码。想逐张解码请用网页的本地检查。
+独立检查器使用 Node.js 20 或更高版本。项目源码和独立压缩工具使用 Node.js 24。下载 [check-comic.mjs](https://themajunjian.github.io/starpage-post/kit/check-comic.mjs) 并审阅，或者直接使用[样例压缩包](https://themajunjian.github.io/starpage-post/kit/manga-template.zip)内的 `tools/check-comic.mjs`。脚本只用 Node.js 内置模块，不联网、不安装依赖、不改文件。它检查本地目录、文件头和明显的文件损坏，不负责像素解码。想逐张解码请用网页的本地检查。
 
 下面的命令在解压后的样例根目录运行。单独下载脚本时，把 `tools/check-comic.mjs` 换成实际脚本路径。点号表示当前作品目录，也可以传入其他目录。
 

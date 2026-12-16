@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowDown, ArrowUp, ArrowUpRight, BookOpen, Check, ClipboardCheck, Download, FileText, Sparkles, X } from 'lucide-react'
 import { IconButton, CopyButton, Spinner } from './ui.tsx'
+import { AiGuide } from './AiGuide.tsx'
 import { message } from './model.ts'
 import { loadLocal, PROJECT_URL } from './sources.ts'
 import { downloadBlob } from './library.ts'
@@ -131,6 +132,7 @@ export default function NovelGuide({preview,check,children}:Props) {
         </div>
       </div>
     </div>
+    <AiGuide format="novel"/>
     <article className="guide-step"><div className="step-num">01</div><div>
       <h2>交给创作会话整理</h2>
       <p>把已定稿的章节交给你的 AI。它会按原有分章整理正文和译文，检查文件并生成阅读链接。首次上架时，AI 会确认是否记住后续维护约定。</p>

@@ -7,6 +7,7 @@ import { example, novelExample, parseRepo, PROJECT_URL, readerLink } from './sou
 import { CopyButton } from './ui.tsx'
 import { downloadBlob } from './library.ts'
 import { message, sourceKey, type RepoSource } from './model.ts'
+import { AiGuide, GuidedCopy } from './AiGuide.tsx'
 import { FirstListing } from './FirstListing.tsx'
 
 const NovelGuide=lazy(()=>import('./NovelGuide.tsx'))
@@ -91,7 +92,7 @@ export default function Guide({add, read, check, preview}: {preview:(work:Work)=
         supportBox.current.open=true
         supportBox.current.scrollIntoView({block:'start'})
       }
-      if (location.hash==='#dialogue') document.getElementById('dialogue')?.scrollIntoView({block:'start'})
+      if (location.hash==='#dialogue'||location.hash==='#ai') document.getElementById(location.hash.slice(1))?.scrollIntoView({block:'start'})
       if (location.hash==='#catalog'||location.hash==='#listing') {
         const entry=document.getElementById(location.hash.slice(1))
         const section=location.hash==='#listing'?entry?.closest('.guide-step'):entry
@@ -126,7 +127,8 @@ export default function Guide({add, read, check, preview}: {preview:(work:Work)=
         <h1>把漫画分享给读者</h1>
         <p>你决定作品怎么画。AI 按授权整理和发布，星页邮局负责阅读和分发。<a className="link" href="#listing">直接准备首次上架</a></p>
         <div className="guide-buttons">
-          <a href="./kit/manga-template.zip" className="primary" download><Download size={18}/>下载样例包</a>
+          <a href="#ai" className="primary"><Sparkles size={17}/>交给我的 AI</a>
+          <a href="./kit/manga-template.zip" className="link" download><Download size={17}/>下载样例包</a>
           <button className="link" onClick={check}><ClipboardCheck size={17}/>发布前检查</button>
           <a className="link" href="#dialogue"><BookOpen size={17}/>逐格与旁读</a>
           <a className="link" href="?view=updates"><Sparkles size={17}/>上架作品更新</a>
@@ -138,6 +140,7 @@ export default function Guide({add, read, check, preview}: {preview:(work:Work)=
         {['neon', 'tanuki', 'wind'].map(id => <img key={id} src={'./samples/' + id + '/thumb.webp'} alt=""/>)}
       </div>
     </div>
+    <AiGuide/>
     <article className="guide-step">
       <div className="step-num">01</div>
       <div>
@@ -200,10 +203,12 @@ export default function Guide({add, read, check, preview}: {preview:(work:Work)=
               </div>
             </div>
           </div>
-          <p>已有合成稿可直接发布。想让读者逐格放大，只需标出范围。需要逐句气泡时，再提供无字画和台词。换画、图层都可以省略。</p>
+          <p>把教程交给 AI，它可以从现有整页标出画格。有无字画和原台词就能做逐句旁读。换画、图层都可以省略。</p>
           <div className="guide-buttons">
-            <a className="ink-button" href="?view=coordinates"><Crosshair size={16}/>标注画格与气泡</a>
+            <GuidedCopy/>
+            <a className="secondary" href="?view=coordinates"><Crosshair size={16}/>标注画格与气泡</a>
             <a href="./kit/dialogue-template.zip" className="secondary" download><Download size={16}/>下载旁读教学包</a>
+            <a className="link" href="./kit/GUIDED_PROMPT.txt" target="_blank" rel="noreferrer">AI 旁读教程<ArrowUpRight size={15}/></a>
             <a className="link" href="./samples/ferry/comic.json" target="_blank" rel="noreferrer">示例清单<ArrowUpRight size={15}/></a>
             <a className="link" href={PROJECT_URL+'/blob/main/docs/dialogue.md'} target="_blank" rel="noreferrer">旁读格式说明<ArrowUpRight size={15}/></a>
           </div>

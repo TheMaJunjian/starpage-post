@@ -5,6 +5,52 @@
 }
 .marker-heading, .marker-work header, .marker-title, .marker-note { justify-content:space-between; }
 .marker-heading { margin:10px 0 24px; flex-wrap:wrap; }
+.marker-heading>div+div { flex-wrap:wrap; }
+.desk-bar, .desk-selection, .desk-tools, .desk-caption { display:flex; align-items:center; gap:12px; min-width:0; }
+.desk-bar { flex-wrap:wrap; justify-content:space-between; margin:-4px 0 18px; padding:12px; background:var(--card); border:1px solid var(--line); border-radius:15px; }
+.desk-selection { gap:8px; }
+.desk-selection .icon-btn { background:var(--soft); }
+.desk-selection select:first-of-type { max-width:min(40vw,21em); }
+.desk-selection select:last-of-type { flex:none; }
+.desk-tools { flex-wrap:wrap; gap:11px 20px; }
+.desk-tools button { min-height:38px; padding-inline:14px; }
+.desk-tools .link { padding-inline:0; }
+.desk-bar select, .desk-report select, .marker-form select {
+  color:var(--ink); background:var(--paper); border:1px solid var(--edge); border-radius:9px; min-height:37px;
+  font:inherit; font-size:14px; padding:0 8px; min-width:0; max-width:100%; text-overflow:ellipsis;
+}
+.desk-bar select:focus-visible, .desk-report select:focus-visible, .marker-form select:focus-visible { outline:3px solid var(--outline); outline-offset:2px; }
+.coordinates p.desk-status { background:var(--tint); color:var(--ink); padding:9px 18px; border-radius:11px; margin-bottom:14px; }
+.marker-form :is(input,textarea):read-only { color:var(--muted); }
+.marker-form .field { min-width:0; grid-template-columns:minmax(0,1fr); }
+.marker-export p.form-error { color:var(--accent); }
+.desk-proof { border:0; padding:0; margin:0; max-width:none; max-height:none; width:100%; height:100dvh; background:#161719; }
+.desk-report.modal { width:min(560px,94vw); }
+.desk-report :is(p,ol,ul) { color:var(--muted); line-height:1.7; font-size:14px; overflow-wrap:anywhere; }
+.desk-report :is(ol,ul) { max-height:9em; overflow:auto; padding-left:22px; margin:8px 0; }
+.desk-report li small { display:block; color:var(--muted); font-size:13px; }
+.desk-report .desk-tools { margin:13px 0; gap:9px 13px; }
+.desk-report h3 { font-size:16px; }
+.desk-report :is(.desk-caption,h3) { margin:15px 0 6px; }
+.desk-caption { justify-content:space-between; }
+.desk-caption h3 { margin:0; }
+.desk-report dl { display:grid; grid-template-columns:1fr 1fr; margin:8px 0 12px; border-radius:12px; background:var(--soft); padding:13px 16px; gap:12px; }
+.desk-report :is(dt,small) { color:var(--muted); font-size:13px; font-weight:400; }
+.desk-report dd { font-size:17px; font-weight:650; margin:0; font-variant-numeric:tabular-nums; }
+@media (max-width:745px) {
+  .desk-selection, .desk-bar .desk-tools { width:100%; justify-content:space-between; }
+  .desk-selection select:first-of-type { max-width:none; flex:1; }
+  .marker-heading>div+div { gap:8px; }
+  .marker-heading>div+div :is(.secondary,.ink-button) { min-height:38px; font-size:13px; gap:6px; padding-inline:10px; }
+}
+@media (max-width:400px) {
+  .desk-selection { gap:4px; }
+  .desk-selection select { padding-inline:2px; font-size:13px; }
+  .desk-report .modal-inside { padding:16px; }
+  .desk-report dl { padding:12px 10px; gap:8px; }
+  .desk-report dd { font-size:15px; }
+  .desk-tools button { padding-inline:9px; font-size:13px; }
+}
 .marker-heading h1 { font-size:clamp(24px,3vw,33px); letter-spacing:.02em; margin-bottom:3px; }
 .coordinates p { font-size:14px; line-height:1.75; color:var(--muted); overflow-wrap:anywhere; }
 .marker-studio { display:grid; grid-template-columns:minmax(0,1fr) clamp(330px,31%,390px); gap:20px; align-items:start; }

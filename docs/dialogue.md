@@ -4,6 +4,46 @@
 
 这些是 [comic.json v1](format.md) 中**可选的页面字段**。原有漫画无须修改。按作者确定的阅读顺序处理已定稿内容。不用新画、拆图或增加图层就能继续发布。需要给创作工具的素材说明时另见[开画前指南](art-prep.md)。
 
+## 先交给作者的 AI
+
+只需把 [AI 入口](https://themajunjian.github.io/starpage-post/ai.txt) 发到创作对话。明确说「只学习」时，AI 只读公开示例。想让它练习，可复制下面这句。
+
+> 请读 https://themajunjian.github.io/starpage-post/kit/GUIDED_PROMPT.txt ，在临时目录演练《明早的船》。核验工具后检查中英版，比较第一话图片用量，再预演一次气泡定位。对照预期告诉我实际结果，不碰我的文件、不发布。
+
+离线教学包先读 `START_HERE.txt` 和 `tools/GUIDED_PROMPT.txt`。有执行能力的 AI 按教程核验工具摘要，在解压目录运行三条命令。对照 `practice/expected.json`，不需要安装 npm 依赖。
+
+```sh
+node tools/check-comic.mjs release --release --strict --require-text en --json
+node tools/mark-comic.mjs release --chapter 1
+node tools/mark-comic.mjs release --changes practice/annotations.json
+```
+
+检查结果应有 2 话、2 页、9 张图片、3 格、9 句、2 次换画、2 层。最后一步只预演第一话第 1 页 `why` 的定位，`written` 为 `false`。练习到此结束。教学样例不占书城推荐位。
+
+## 标注整话并核对变化
+
+- **给 AI**。用 [标注工具](https://themajunjian.github.io/starpage-post/kit/mark-comic.mjs) 读取含 `comic.json` 的工作目录，下面的 `book` 换成实际路径。首条只生成模板，第二条核对差异。第三条仅在作者同意另存本机副本时使用，输出目录必须已存在，禁止覆盖已有文件。工具原样保留未修改的内容，另存时会重新排版 JSON。
+- **给作者**。打开[本地标注工具](https://themajunjian.github.io/starpage-post/?view=coordinates)，选择「打开作品目录」。有 AI 准备的 `annotations.json` 时选择「导入标注」。导入会替换当前标注，请先保存之前的工作。翻页可跨话，星号标出已改的页。锁定已有台词、说话人和编号，可修改气泡位置、尾巴和画格。撤销作用于当前页。点击「还原本页标注」可恢复原清单的内容。
+- **交接**。离开前选择「下载标注」。把文件和「复制复核要求」一起给能访问原目录的 AI。标注只带路径、画格改动、定位和新增的旁读资料，可能含台词，请勿直接公开。原目录、清单和图片均保留在本机。下次打开相同原目录再导入即可接着核对。
+
+```sh
+node tools/mark-comic.mjs book --template --chapter 1
+node tools/mark-comic.mjs book --changes annotations.json
+node tools/mark-comic.mjs book --changes annotations.json --output review.json
+```
+
+[标注格式](https://themajunjian.github.io/starpage-post/kit/annotations.schema.json)与 `comic.schema.json` 放在一起。版本 1 的 `manifestSha256` 以原清单 UTF-8 文本为准，去掉开头的 BOM，统一为 LF 换行。图像同名替换后需要重新看图。每页以从 1 开始的 `chapter`、`page` 和原路径 `src` 定位，最多一次出现一项。
+
+| 字段 | 使用方式 |
+| --- | --- |
+| `panels` | 传入完整画格列表，空数组移除画格，省略保持原样 |
+| `positions` | 已有对白按 `id` 调整 `at` 或 `tail`。省略时保留，显式 `null` 移除坐标。不可修改原台词 |
+| `dialogue` | 仅给尚无旁读的页面添加作者确认的对白与相关素材，不可与 `positions` 同时填写 |
+
+「预览与核对」显示改动话页、画格或对白编号、当前话或全书的图片用量和需复核的位置。试读整页、逐格或旁读，可切换译文和画质。省流预览按浏览器双画质导出的参数，只在本机临时压缩当前页的图像。切换条漫会使用原图。试读不写书架、进度和阅读偏好。下载清单副本得到的是全书 `review.json`，可能包含未公开资料，必须另做发布目录和检查。
+
+《明早的船》第一话按实际文件计，读一遍整页约 461 KB，固定原画约 167 KB，关键句换整图约 501 KB，分层约 207 KB。按模式分别去重，不含单独封面、译图、预载和重试。分层少传多少取决于图像内容。判断制作成本还要记录生成次数、修图时间和说话人辨识效果。
+
 ## 用鼠标或手机标注一页
 
 打开[画格与气泡标注](https://themajunjian.github.io/starpage-post/?view=coordinates)。默认显示《明早的船》的第一张漫画页，可以先试点、修改顺序和预览。选择本机图片后会清除示例数据。图片和文字在浏览器中处理。
@@ -11,7 +51,7 @@
 1. 选择成稿图片，在「画格」里依次点每格的两个对角，或用鼠标拖框。键盘可以用方向键移动十字，按回车或空格落点。标错可撤销、重标或调整顺序。长图用「铺满宽度」放大后上下滚动。
 2. 如需旁读，在「气泡」里选择参与旁读的无字图。当前页本身无字时可以沿用。填入原作台词和说话人，点图放置气泡。选「尾巴指向」再点说话人的位置。用「试读效果」确认画面。长句放不下时，正式阅读器会保留旁读栏中的全文。
 3. 在离开前复制本页或下载 `page.json`。这是单页对象，交给 AI 合入 `chapters[].pages[]`，校对实际路径。新标注只包含工具中的画格和对白，合入已有清单时请逐项比对，保留原有编号、译文、换画、图层、授权和其他字段。不要直接覆盖已有的页面。
-4. 每一页分别保存。工具不记录草稿，不改图，也不会自动发布。不要把 `page.json` 当作整部作品的 `comic.json`，也无需把中间文件放入公开目录。
+4. 单张图片模式每一页分别保存。需要一起保存时打开含清单的作品目录。工具不记录草稿，不改图，也不会自动发布。不要把 `page.json` 当作整部作品的 `comic.json`，也无需把中间文件放入公开目录。
 
 ## 用一张图开始
 

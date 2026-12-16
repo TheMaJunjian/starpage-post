@@ -16,7 +16,8 @@
     "updates": "node scripts/updates.mjs",
     "compress": "node scripts/compress-comic.mjs",
     "check:novel": "node scripts/check-comic.mjs --novel",
-    "check:comic": "node scripts/check-comic.mjs"
+    "check:comic": "node scripts/check-comic.mjs",
+    "mark:comic": "node scripts/mark-comic.mjs"
   },
   "engines": {
     "node": ">=24"

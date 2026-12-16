@@ -1,39 +1,15 @@
-import { openSync, closeSync, readSync, readFileSync, readdirSync, statSync, fstatSync } from 'node:fs'
+import { readFileSync, statSync } from 'node:fs'
 import { basename, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { MAX_TEXT, TEXT } from '../src/novel.ts'
 import { inspectNovel, chapterProblem, chapterTitles } from '../src/novelChecks.ts'
 import { inferComic, parseVolumes, serialize, MAX_MANIFEST } from '../src/model.ts'
 import {
-  badEncoding, binaryFailure, imageProblem, inspectComic, locationOf, requiredLanguages, tooLarge,
+  badEncoding, inspectComic, locationOf, requiredLanguages, tooLarge,
 } from '../src/checks.ts'
 
-export function inventory(root, prefix = '', excluded = {count:0}) {
-  const files = []
-  for (const entry of readdirSync(join(root,prefix), {withFileTypes:true})) {
-    if (entry.name.startsWith('.') || ['node_modules','__MACOSX'].includes(entry.name) ||
-      entry.isSymbolicLink() || (!entry.isFile() && !entry.isDirectory())) {
-      excluded.count++
-      continue
-    }
-    const path = prefix ? prefix + '/' + entry.name : entry.name
-    if (entry.isFile()) files.push(path)
-    if (entry.isDirectory()) files.push(...inventory(root,path,excluded))
-  }
-  return files
-}
-
-function examine(path, absolute) {
-  let file
-  try {
-    file = openSync(absolute,'r')
-    const header = Buffer.alloc(80)
-    const size = fstatSync(file).size
-    const read = readSync(file,header,0,header.length,0)
-    return imageProblem(path,size,header.subarray(0,read))
-  } catch { return binaryFailure }
-  finally { if (file !== undefined) closeSync(file) }
-}
+import {inventory, examine} from './image-files.mjs'
+export {inventory}
 
 export function inspectDirectory(root, options={}) {
   const excluded={count:0}

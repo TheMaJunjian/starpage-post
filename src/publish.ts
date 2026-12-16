@@ -213,6 +213,32 @@ function encoder(signal:AbortSignal) {
   return {encode,close:()=>worker?.terminate()}
 }
 
+// Match the exporter's dual WebP profile. Prepare a single page in memory only on request.
+export async function previewLite(book:Book,page:Page,signal:AbortSignal) {
+  const names=new Set([page.src,...guidedAssets(page).map(a=>a.src)])
+  for (const t of Object.values(page.translations??{})) if (t.src) names.add(t.src)
+  const codec=encoder(signal)
+  const images=new Map<string,{url:string;bytes:number;original:number}>()
+  function dispose() {
+    images.forEach(asset=>URL.revokeObjectURL(asset.url))
+    images.clear()
+    signal.removeEventListener('abort',dispose)
+  }
+  signal.addEventListener('abort',dispose,{once:true})
+  try {
+    for (const name of names) {
+      signal.throwIfAborted()
+      const file=book.localFile?.(name)
+      if (!file) throw new Error('本机缺少 '+name)
+      const {lite}=await codec.encode(file,name,'dual')
+      signal.throwIfAborted()
+      images.set(name,{url:URL.createObjectURL(lite!),bytes:lite!.size,original:file.size})
+    }
+    return images
+  } catch(e) { dispose();throw e }
+  finally { codec.close() }
+}
+
 async function packer(signal:AbortSignal) {
   const {Zip,ZipPassThrough}=await import('fflate')
   const parts:Blob[]=[]

@@ -109,8 +109,8 @@
 .comic-intro .guide-buttons {
   display: grid; grid-template-columns: repeat(3, max-content); gap: 11px 17px; justify-items: start;
 }
-.comic-intro .guide-buttons .primary { grid-row: span 2; }
-@media (min-width: 641px) and (max-width: 740px) {
+.comic-intro .guide-buttons .primary { grid-row: span 3; padding-inline:15px; }
+@media (min-width: 641px) and (max-width: 820px) {
   .comic-intro.guide-intro p { max-width: 21em; }
   .comic-intro .guide-buttons { gap: 10px; }
   .comic-intro .guide-buttons :is(button,a) { font-size: 13px; }

@@ -5,6 +5,7 @@ import { zipSync } from 'fflate'
 import { imagePaths, parseManifest, serialize } from '../src/model.ts'
 import { novelFiles, parseNovel } from '../src/novel.ts'
 import { PUBLIC_URL } from '../src/sources.ts'
+import { original, applyChanges, changeSet, assess } from '../src/annotations.ts'
 import { trailerLabel } from '../src/trailer.ts'
 import { writeCatalog } from './catalog.mjs'
 import { writeUpdates } from './updates.mjs'
@@ -12,23 +13,28 @@ import { writeUpdates } from './updates.mjs'
 writeUpdates(writeCatalog())
 
 // The distributed CLI and the web reader use the very same parser. No npm install for authors.
-const built=await build({
-  configFile:false,publicDir:false,logLevel:'error',
-  build:{
-    ssr:'scripts/check-comic.mjs',target:'node20',write:false,minify:false,
-    rolldownOptions:{output:{format:'es',entryFileNames:'check-comic.mjs'}},
-  },
-})
-const modules=built.output.filter(item=>item.type==='chunk')
-if (modules.length!==1 || modules[0].imports.some(name=>!name.startsWith('node:'))) {
-  throw new Error('The downloadable checker must be a single self-contained Node.js module.')
+const checksum=data=>createHash('sha256').update(data).digest('hex')
+async function utility(name) {
+  const built=await build({
+    configFile:false,publicDir:false,logLevel:'error',
+    build:{
+      ssr:'scripts/'+name,target:'node20',write:false,minify:false,
+      rolldownOptions:{output:{format:'es',entryFileNames:name}},
+    },
+  })
+  const modules=built.output.filter(item=>item.type==='chunk')
+  if (modules.length!==1 || modules[0].imports.some(item=>!item.startsWith('node:'))) {
+    throw new Error(name+' must be a single self-contained Node.js module.')
+  }
+  const program=Buffer.from(modules[0].code)
+  writeFileSync('public/kit/'+name,program)
+  writeFileSync('public/kit/'+name+'.sha256',checksum(program)+'  '+name+'\n')
+  return program
 }
-const program=Buffer.from(modules[0].code)
-const hash=createHash('sha256').update(program).digest('hex')+'  check-comic.mjs\n'
-writeFileSync('public/kit/check-comic.mjs',program)
-writeFileSync('public/kit/check-comic.mjs.sha256',hash)
+const program=await utility('check-comic.mjs')
 writeFileSync('public/kit/check-novel.mjs',program)
-writeFileSync('public/kit/check-novel.mjs.sha256',hash.replace('check-comic.mjs','check-novel.mjs'))
+writeFileSync('public/kit/check-novel.mjs.sha256',checksum(program)+'  check-novel.mjs\n')
+await utility('mark-comic.mjs')
 
 // The optional offline encoder uses Sharp. Keep native dependencies out of the reader and checker.
 const encoder=await build({
@@ -41,7 +47,44 @@ if (encoder.output.length!==1 || chunk.type!=='chunk') throw new Error('Unexpect
 writeFileSync('public/kit/compress-comic.mjs',chunk.code)
 writeFileSync('public/kit/compress-comic.mjs.sha256',createHash('sha256').update(chunk.code).digest('hex')+'  compress-comic.mjs\n')
 
+// A static, versioned index lets agents choose one workflow without running the website.
+const kit=name=>PUBLIC_URL+'kit/'+name
+const guide=name=>kit(name+'_PROMPT.txt')
+const workflows={
+  comic:guide('AI'), guided:guide('GUIDED'), novel:guide('NOVEL'), preview:guide('TRAILER'),
+  translate:guide('TRANSLATE'), compress:guide('LITE'), listing:guide('LISTING'), update:guide('UPDATE'),
+  preparation:guide('ART_PREP'),
+}
+const utilityList=['check-comic','check-novel','mark-comic','compress-comic'].map(key=>{
+  const file=key+'.mjs'
+  return [key,{url:kit(file),sha256:checksum(readFileSync('public/kit/'+file)),
+    ...(key==='compress-comic'?{node:24,requires:['sharp@0.35.6']}:{node:20,requires:[]})}]
+})
+const json=data=>Buffer.from(JSON.stringify(data,null,2)+'\n')
+// Argument arrays, never a shell string. Resolve each executable against the published checksums.
+const checkArgs=(...flags)=>['tools/check-comic.mjs','release','--release','--strict',...flags,'--require-text','en','--json']
+const rehearsals={
+  comic:{args:[['tools/check-comic.mjs','.','--require-lang','en,ja','--strict','--json']],checkedFiles:13},
+  guided:{args:[checkArgs(),['tools/mark-comic.mjs','release','--chapter','1'],
+    ['tools/mark-comic.mjs','release','--changes','practice/annotations.json']],checkedFiles:9,compare:'practice/expected.json'},
+  novel:{args:[['tools/check-novel.mjs','release','--release','--strict','--require-text','en','--json']],checkedFiles:7},
+  preview:{args:[checkArgs('--require-trailer')],checkedFiles:4},
+}
+const index=json({
+  version:1,start:PUBLIC_URL+'ai.txt',defaultTask:'learn',workflows,
+  rehearsal:{requiresAuthorRequest:true,cwd:'directory containing START_HERE.txt',runtime:'node',expect:{ok:true,errors:0,warnings:0}},
+  schemas:{comic:kit('comic.schema.json'),novel:kit('novel.schema.json'),annotations:kit('annotations.schema.json')},
+  tools:Object.fromEntries(utilityList),
+  examples:Object.fromEntries([['comic','wind','manga'],['guided','ferry','dialogue'],['novel','wind-text','novel'],['preview','fog','trailer']].map(([key,id,archive])=>[
+    key,{manifest:PUBLIC_URL+'samples/'+id+'/'+(key==='novel'?'novel':'comic')+'.json',kit:kit(archive+'-template.zip'),...rehearsals[key]}
+  ])),
+})
+writeFileSync('public/ai.json',index)
+// ZIP stores wall-clock time. All archives use the same local time in every build zone.
+const introduction={'START_HERE.txt':readFileSync('public/ai.txt'),'tools/ai.json':index}
+
 // Ship the same pictures the reader shows. The tools/ directory can be left out when publishing.
+const annotationTools=['GUIDED_PROMPT.txt','annotations.schema.json','mark-comic.mjs','mark-comic.mjs.sha256']
 const root='public/samples/wind/'
 const template=parseManifest(JSON.parse(readFileSync(root+'comic.json','utf8')))
 // Example permissions belong to the demo only, never to artwork published from this template.
@@ -52,21 +95,23 @@ for (const chapter of template.chapters) for (const page of chapter.pages) {
 const maintenance=['LISTING_PROMPT.txt','UPDATE_PROMPT.txt','AGENTS.example.md']
 const tools=[...maintenance,'AI_PROMPT.txt','LITE_PROMPT.txt','TRANSLATE_PROMPT.txt','comic.schema.json','check-comic.mjs','check-comic.mjs.sha256']
 writeFileSync('public/kit/manga-template.zip',zipSync({
+  ...introduction,
   'comic.json':Buffer.from(serialize(template)),
   'README.md':readFileSync('docs/template.md'),
   ...Object.fromEntries(imagePaths(template).map(file=>[file,readFileSync(root+file)])),
-  ...Object.fromEntries(tools.map(file=>['tools/'+file,readFileSync('public/kit/'+file)])),
-},{level:0,mtime:new Date('2020-01-01T00:00:00Z')}))
+  ...Object.fromEntries([...tools,...annotationTools].map(file=>['tools/'+file,readFileSync('public/kit/'+file)])),
+},{level:0,mtime:new Date(2020,0,1)}))
 
 // Authors upload only release/. It passes the same offline check as an independent public repository.
 const storyRoot='public/samples/wind-text/'
 const story=parseNovel(JSON.parse(readFileSync(storyRoot+'novel.json','utf8')))
 const novelKit=[...maintenance,'NOVEL_PROMPT.txt','novel.schema.json','check-novel.mjs','check-novel.mjs.sha256']
 writeFileSync('public/kit/novel-template.zip',zipSync({
+  ...introduction,
   'README.md':readFileSync('docs/novel.md'),
   ...Object.fromEntries(['novel.json',story.cover,...novelFiles(story)].map(file=>['release/'+file,readFileSync(storyRoot+file)])),
   ...Object.fromEntries(novelKit.map(file=>['tools/'+file,readFileSync('public/kit/'+file)])),
-},{level:6,mtime:new Date('2020-01-01T00:00:00Z')}))
+},{level:6,mtime:new Date(2020,0,1)}))
 
 // Authoring notes stay out of the reader manifest and the public release folder.
 const docsUrl='https://github.com/TheMaJunjian/starpage-post/blob/main/docs/'
@@ -78,25 +123,38 @@ const prepGuide=readFileSync('docs/art-prep.md','utf8')
   .replace('(dialogue.md)','(../README.md)')
   .replace('('+PUBLIC_URL+'kit/ART_PREP_PROMPT.txt)','(ART_PREP_PROMPT.txt)')
 const ferryRoot='public/samples/ferry/'
-const ferry=parseManifest(JSON.parse(readFileSync(ferryRoot+'comic.json','utf8')))
-// ZIP stores wall-clock time. Use the same value across local and CI time zones.
+const example=await original(readFileSync(ferryRoot+'comic.json','utf8'))
+const ferry=example.comic
+const demoChange=changeSet(example,[{chapter:1,page:1,src:'dusk.webp',positions:[{id:'why',at:[.325,.135]}]}])
+const trial=applyChanges(example,demoChange)
+const results={
+  summary:{chapters:2,pages:2,images:9,errors:0,warnings:0},
+  guided:{panels:3,dialoguePages:2,lines:9,frames:2,layers:2},
+  chapter1:assess(ferry,file=>readFileSync(ferryRoot+file).length,1).estimates,
+  changes:trial.changes,written:false,
+}
+const guidedTools=[...tools,...annotationTools]
 writeFileSync('public/kit/dialogue-template.zip',zipSync({
+  ...introduction,
+  'practice/annotations.json':json(demoChange),
+  'practice/expected.json':json(results),
   'README.md':Buffer.from(ferryGuide),
   'creation/art-prep.md':Buffer.from(prepGuide),
   'creation/ferry-art-prompts.json':readFileSync('docs/ferry-art-prompts.json'),
   'creation/ART_PREP_PROMPT.txt':readFileSync('public/kit/ART_PREP_PROMPT.txt'),
   ...Object.fromEntries(['comic.json',...imagePaths(ferry)].map(file=>['release/'+file,readFileSync(ferryRoot+file)])),
-  ...Object.fromEntries(tools.map(file=>['tools/'+file,readFileSync('public/kit/'+file)])),
+  ...Object.fromEntries(guidedTools.map(file=>['tools/'+file,readFileSync('public/kit/'+file)])),
 },{level:6,mtime:new Date(2020,0,1)}))
 
 // The trailer starter keeps the exact, independently checkable release apart from the authoring materials.
 const filmRoot='public/samples/fog/'
 const film=parseManifest(JSON.parse(readFileSync(filmRoot+'comic.json','utf8')))
 writeFileSync('public/kit/trailer-template.zip',zipSync({
+  ...introduction,
   'README.md':readFileSync('docs/trailer.md'),
   ...Object.fromEntries(['comic.json',...imagePaths(film)].map(file=>['release/'+file,readFileSync(filmRoot+file)])),
-  ...Object.fromEntries([...tools,'TRAILER_PROMPT.txt'].map(file=>['tools/'+file,readFileSync('public/kit/'+file)])),
-},{level:0,mtime:new Date('2020-01-01T00:00:00Z')}))
+  ...Object.fromEntries([...tools,...annotationTools,'TRAILER_PROMPT.txt'].map(file=>['tools/'+file,readFileSync('public/kit/'+file)])),
+},{level:0,mtime:new Date(2020,0,1)}))
 
 // GitHub Pages cannot select social tags from query parameters. Give this bundled film its own entry.
 const escapeHtml=value=>value.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')

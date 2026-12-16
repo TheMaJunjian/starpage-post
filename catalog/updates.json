@@ -2,6 +2,20 @@
   "version": 1,
   "updates": [
     {
+      "id": "2026-12-ai-annotations",
+      "date": "2026-12-16",
+      "scope": "comic",
+      "level": "optional",
+      "title": "可把整话标注和试读核对交给自己的 AI",
+      "summary": "已有作品无需修改。发布指南提供给 AI 的教学样例和离线标注工具。可在本机查看变动话页，试读译文、旁读和省流画质。",
+      "steps": [
+        "如需使用，先让 AI 读 ai.txt 和互动漫画教程。只学习时不接触作者文件。",
+        "对确认的成稿使用 annotations.json，核对原清单、路径和已有台词。保留译文、画面及授权。",
+        "标注与完整清单副本留在本机。实际发布时另行检查作者已确认公开的文件。"
+      ],
+      "guide": "dialogue"
+    },
+    {
       "id": "2026-12-guided-comics",
       "date": "2026-12-16",
       "scope": "comic",

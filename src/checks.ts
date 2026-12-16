@@ -79,7 +79,7 @@ export function locationOf(issue: Place, novel=false) {
 type Add = (item: Finding) => void
 // JSON.parse silently keeps the last value of a repeated language or page key.
 // Scan only after parsing succeeded so strings, escaped keys and nested objects are unambiguous.
-function repeatedKey(raw: string) {
+export function repeatedKey(raw: string) {
   const objects: Set<string>[] = []
   const tokens = /"(?:[^"\\]|\\.)*"|[{}]/g
   for (const token of raw.matchAll(tokens)) {

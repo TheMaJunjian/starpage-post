@@ -1,23 +1,32 @@
-import {useEffect, useLayoutEffect, useRef, useState, type PointerEvent} from 'react'
+import {useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent} from 'react'
 import {ArrowDown, ArrowLeft, ArrowUp, Check, Crosshair, Download, Eye, FolderOpen, ImagePlus,
   MessageCircle, PanelsTopLeft, Plus, RotateCcw, Trash2, Undo2} from 'lucide-react'
 import {Bubble, frameStyle} from './GuidedStage.tsx'
 import {remapDialogue, sceneAt, type ArtPanel, type Line, type Point, type Rect} from './guided.ts'
 import {download, samples} from './library.ts'
-import {message, parsePage, picture, type Page} from './model.ts'
+import {IMG, message, parsePage, picture, type Page, type Position} from './model.ts'
 import {CopyButton, IconButton} from './ui.tsx'
+import {currentPage, openDesk, withPage, readPlan, changesOf, review, type Desk} from './annotationDesk.ts'
+import {DeskReview, ExportPlan, PageTurner, ProofReader} from './AnnotationTools.tsx'
+import type {Revision} from './annotations.ts'
 import './coordinates.css'
 
-type Draft={main?:File;clean?:File;panels:ArtPanel[];lines:Line[]}
+type Draft={main?:File;clean?:File;initial?:Page;cleanPath?:string;panels:ArtPanel[];lines:Line[]}
 const sample=samples.find(b=>b.source.kind==='sample'&&b.source.id==='ferry')!
 const demo=sample.comic.chapters[0].pages[0]
 function starter():Draft {
   return {panels:demo.panels!,lines:remapDialogue(demo.dialogue!,p=>p,false).lines}
 }
-function pageOf({main,clean,panels,lines}:Draft):Page {
-  const cleanSrc=main?clean?.name:demo.dialogue!.cleanSrc
-  return {src:main?.name||demo.src,...(panels.length&&{panels}),
-    ...(lines.length&&{dialogue:{...(cleanSrc&&{cleanSrc}),lines}})}
+function pageOf({main,clean,initial,cleanPath,panels,lines}:Draft):Page {
+  const cleanSrc=initial?cleanPath:main?clean?.name:demo.dialogue!.cleanSrc
+  const {dialogue,...page}=initial??{src:main?.name||demo.src}
+  return {...page,panels:panels.length?panels:undefined,
+    dialogue:lines.length?{...dialogue,cleanSrc,lines}:undefined}
+}
+function draftOf(desk:Desk):Draft {
+  const initial=currentPage(desk)
+  return {initial,main:desk.files.get(initial.src),cleanPath:initial.dialogue?.cleanSrc,
+    panels:initial.panels??[],lines:initial.dialogue?.lines??[]}
 }
 function between(a:Point,b:Point):Rect {
   return [Math.min(a[0],b[0]),Math.min(a[1],b[1]),round(Math.abs(a[0]-b[0])),round(Math.abs(a[1]-b[1]))]
@@ -30,14 +39,14 @@ function fromPointer(e:PointerEvent<HTMLButtonElement>):Point {
   return [round((e.clientX-box.left)/box.width),round((e.clientY-box.top)/box.height)]
 }
 function usePicture(file?:File) {
-  const [url,setUrl]=useState<string>()
+  const [url,setUrl]=useState<{file:File;src:string}>()
   useLayoutEffect(()=>{
     if (!file) { setUrl(undefined);return }
     const next=URL.createObjectURL(file)
-    setUrl(next)
+    setUrl({file,src:next})
     return ()=>URL.revokeObjectURL(next)
   },[file])
-  return url
+  return url?.file===file?url?.src:undefined
 }
 
 type BoardProps={
@@ -113,7 +122,13 @@ function Board({src,name,preview,panels,index,line,start,mark}:BoardProps) {
   </div>
 }
 
-export default function CoordinateTool() {
+export default function CoordinateTool({onDirty}:{onDirty?:(value:boolean)=>void}) {
+  const [desk,setDesk]=useState<Desk>()
+  const [report,setReport]=useState<Revision>()
+  const [proof,setProof]=useState<Position>()
+  const [feedback,setFeedback]=useState('')
+  const folder=useRef<HTMLInputElement>(null)
+  const [loading,setLoading]=useState(false)
   const [draft,update]=useState<Draft>(starter)
   const [history,setHistory]=useState<Draft[]>([])
   const [saved,setSaved]=useState<Draft>()
@@ -134,11 +149,18 @@ export default function CoordinateTool() {
   const items=speech?lines:panels
   const current=Math.min(index,Math.max(0,items.length-1))
   const line=speech?lines[current]:undefined
-  const raw=pageOf(draft)
-  const name=speech?clean?.name||sceneAt(raw,current+1,'story').src:raw.src
-  const url=usePicture(speech&&clean?clean:main)
+  const raw=useMemo(()=>pageOf(draft),[draft])
+  const name=speech?clean?.name||(!lines.length&&draft.cleanPath)||sceneAt(raw,current+1,'story').src:raw.src
+  const url=usePicture(desk?desk.files.get(name):speech&&clean?clean:main)
   const changed=history.length>0
-  const dirty=!!main&&changed&&saved!==draft
+  const ready=useMemo(()=>desk&&withPage(desk,raw),[desk,raw])
+  const locked=!!desk&&!!draft.initial?.dialogue&&(!!desk.list[desk.cursor].item.dialogue||desk.imported.has(desk.cursor))
+  const dirty=useMemo(()=>ready?JSON.stringify(changesOf(ready))!==ready.saved:!!main&&changed&&saved!==draft,[ready,main,changed,saved,draft])
+  const images=useMemo(()=>desk?Array.from(desk.files.keys()).filter(f=>IMG.test(f)):[],[desk?.files])
+  useEffect(()=>{
+    onDirty?.(dirty)
+    return ()=>onDirty?.(false)
+  },[dirty,onDirty])
   useEffect(()=>{
     if (!dirty) return
     const warn=(e:BeforeUnloadEvent)=>{e.preventDefault();e.returnValue=true}
@@ -151,11 +173,56 @@ export default function CoordinateTool() {
   function commit(change:Partial<Draft>) {
     setHistory(values=>[...values.slice(-39),draft])
     update({...draft,...change})
-    setNotice('')
+    setNotice('');setFeedback('')
   }
   function undo() {
     if (!changed) return
     update(history.at(-1)!);setHistory(history.slice(0,-1));reset(current)
+  }
+  function show(next:Desk,keep=false) {
+    const item=currentPage(next)
+    const change=next.edits.get(next.cursor)?.markup
+    const target=change?.positions?.[0]?.id
+    const highlight=!keep&&target?item.dialogue?.lines.findIndex(l=>l.id===target):undefined
+    setDesk(next);update(draftOf(next));setHistory([]);reset(highlight??0)
+    setSpeech(keep?speech:!!item.dialogue&&(!item.panels||!!target||!!change?.dialogue))
+    setFeedback('')
+    serial.current=1
+  }
+  function unique(prefix:string) {
+    let id:string
+    do { id=prefix+serial.current++ } while (panels.some(p=>p.id===id)||lines.some(l=>l.id===id))
+    return id
+  }
+  function clearDesk() {
+    setDesk(undefined);setReport(undefined);setProof(undefined);setFeedback('');setLoading(false)
+  }
+  function canReplace() {
+    return !dirty||window.confirm('更换文件会清除尚未保存的标注。已保存需要的内容吗？')
+  }
+  async function load(selected:File[],plan=false) {
+    if (!selected.length||!canReplace()) return
+    const id=++readId.current
+    setLoading(true);setFeedback('')
+    try {
+      const next=plan&&desk?await readPlan(desk,selected[0]):await openDesk(selected)
+      if (id!==readId.current) return
+      show(next)
+      if (plan) setFeedback('已核对原清单和图片路径，导入 '+next.edits.size+' 页改动。')
+    } catch(e) {
+      if (id===readId.current) setFeedback(message(e)+' 当前标注已保留。')
+    } finally { if (id===readId.current) setLoading(false) }
+  }
+  function submit(save=false) {
+    if (!ready) return
+    try {
+      const result=review(ready)
+      if (save) {
+        download(JSON.stringify(result.data,null,2)+'\n','annotations.json')
+        setDesk({...ready,saved:JSON.stringify(result.data.pages)})
+        setFeedback('已生成 annotations.json，请与原清单配套保存。')
+      } else setReport(result)
+    } catch(e) { setFeedback(message(e)) }
   }
   async function choose(file?:File,extra=false) {
     if (!file) return
@@ -175,7 +242,8 @@ export default function CoordinateTool() {
       if (file.name===main?.name) {setNotice('请给原页和无字图使用不同的文件名。');return}
       commit({clean:file})
     } else {
-      if (dirty&&!window.confirm('换图会清除本页标注，已复制或下载本页数据吗？')) return
+      if (!canReplace()) return
+      clearDesk()
       serial.current=1
       update({main:file,panels:[],lines:speech?[{id:'l'+serial.current++,text:''}]:[]});setHistory([])
     }
@@ -186,14 +254,14 @@ export default function CoordinateTool() {
   }
   function addLine() {
     if (lines.length>=256) return
-    commit({lines:[...lines,{id:'l'+serial.current++,text:''}]})
+    commit({lines:[...lines,{id:unique('l'),text:''}]})
     reset(lines.length)
   }
   function mark(point:Point,from?:Point) {
     if (preview) return
     if (speech) {
       if (line) edit(tail?{tail:point}:{at:point})
-      else {commit({lines:[{id:'l'+serial.current++,text:'',at:point}]});reset()}
+      else {commit({lines:[{id:unique('l'),text:'',at:point}]});reset()}
       return
     }
     const corner=from||first
@@ -205,7 +273,7 @@ export default function CoordinateTool() {
       reset(current)
     } else {
       if (panels.length>=128) {setNotice('本页已标注 128 个画格。');return}
-      commit({panels:[...panels,{id:'p'+serial.current++,rect}]})
+      commit({panels:[...panels,{id:unique('p'),rect}]})
       reset(panels.length)
     }
   }
@@ -220,8 +288,8 @@ export default function CoordinateTool() {
     reset(current+direction)
   }
   let data='',problem=''
-  if (first||replace) problem='完成或取消当前选框后再复制。'
-  else if (!panels.length&&!lines.length) problem='先标出画格或添加一句台词。'
+  if (first||replace) problem='请先完成或取消当前选框。'
+  else if (!desk&&!panels.length&&!lines.length) problem='先标出画格或添加一句台词。'
   else if (lines.some(l=>!l.text.trim())) problem='请填写第 '+(lines.findIndex(l=>!l.text.trim())+1)+' 句台词，或删除空白句。'
   else try { data=JSON.stringify(parsePage(raw,'本页'),null,2) }
   catch(e) { problem=message(e) }
@@ -233,18 +301,24 @@ export default function CoordinateTool() {
     <a className="link" href="?view=guide#dialogue"><ArrowLeft size={16}/>返回旁读指南</a>
     <div className="marker-heading">
       <div><h1>画格与气泡标注</h1>
-        <p>选一张漫画，在本机生成坐标。图片和台词不会上传。</p></div>
+        <p>{desk?'《'+desk.base.comic.title+'》 · '+desk.list.length+' 页。可来回翻页，最后一起保存标注。':'选一张图，或打开含 comic.json 的作品目录，复核 AI 标注。'}图片和台词不会上传。</p></div>
       <div>
         {main&&<button className="link" onClick={()=>{
-          if (dirty&&!window.confirm('返回示例会清除本页标注，已经保存了吗？')) return
-          update(starter());setHistory([]);reset()
+          if (!canReplace()) return
+          ++readId.current;clearDesk();update(starter());setHistory([]);reset()
         }}><RotateCcw size={15}/>恢复示例</button>}
-        <button className="ink-button" onClick={()=>picker.current?.click()}><FolderOpen size={17}/>{main?'换一张漫画':'选择本机图片'}</button>
+        <button className="secondary" disabled={loading} onClick={()=>picker.current?.click()}><ImagePlus size={17}/>{main?'换一张漫画':'选择本机图片'}</button>
+        <button className="ink-button" disabled={loading} onClick={()=>folder.current?.click()}><FolderOpen size={17}/>{desk?'更换目录':'打开作品目录'}</button>
+        <input type="file" aria-label="选择漫画作品目录" hidden multiple ref={el=>{folder.current=el;el?.setAttribute('webkitdirectory','')}}
+          onChange={e=>{void load(Array.from(e.target.files??[]));e.target.value=''}}/>
         <input type="file" accept=".webp,.jpg,.jpeg,.png,.avif,.gif" ref={picker} hidden aria-label="选择本机漫画"
           onChange={e=>{choose(e.target.files?.[0]);e.target.value=''}}/>
       </div>
     </div>
-    <section className="marker-studio">
+    {ready&&<PageTurner desk={ready} read={file=>load([file],true)} turn={n=>show({...ready,cursor:n},true)}
+      invalid={!!problem||loading} inspect={()=>submit()}/>}
+    {(feedback||loading)&&<p className="desk-status" role="status">{loading?'正在读取本机文件…':feedback}</p>}
+    <section className="marker-studio" inert={loading}>
       <div className="marker-work">
         <header>
           <div role="group" className="marker-switch" aria-label="标注内容">
@@ -262,12 +336,19 @@ export default function CoordinateTool() {
       <aside className="marker-aside" aria-label="编辑当前页">
         <div className="marker-form">
           <div className="marker-title"><h2>{speech?'逐句对白':'阅读顺序'}</h2>
-            {main?<span>本机图片</span>:<span>示例 · 明早的船</span>}</div>
+            {ready?<span>第 {ready.list[ready.cursor].ref.chapter} 话第 {ready.list[ready.cursor].ref.page} 页</span>:main?<span>本机图片</span>:<span>示例 · 明早的船</span>}</div>
           {items.length>0?<div className="marker-order" role="group" aria-label={speech?'对白顺序':'画格顺序'}>
             {items.map((item,i)=><button key={item.id} aria-label={'选择第 '+(i+1)+(speech?' 句':' 格')} aria-pressed={i===current}
               onClick={()=>{reset(i);if(preview)setPreview(true)}}>{i+1}</button>)}
           </div>:<p>{speech?'添加原作台词，或直接点图标注第一句。':'用已排好字的成稿标注画格，不需要切图。'}</p>}
-          {speech&&!!main&&<div className="marker-clean">
+          {speech&&desk&&(locked?<p>保留已有对白、译文和图层。可调整气泡中心和尾巴指向。</p>:
+            <label className="field">旁读底图
+              <select value={draft.cleanPath||''} onChange={e=>commit({cleanPath:e.target.value||undefined})}>
+                <option value="">沿用原页（请确认画面无字）</option>
+                {images.filter(p=>p!==raw.src).map(path=><option key={path} value={path}>{path}</option>)}
+              </select>
+            </label>)}
+          {speech&&!!main&&!desk&&<div className="marker-clean">
             <button className="link" onClick={()=>cleanPicker.current?.click()}><ImagePlus size={16}/>{clean?'更换无字版':'另选无字版'}</button>
             <input type="file" ref={cleanPicker} hidden accept=".webp,.jpg,.jpeg,.png,.avif,.gif" aria-label="选择单独的无字图"
               onChange={e=>{choose(e.target.files?.[0],true);e.target.value=''}}/>
@@ -276,11 +357,11 @@ export default function CoordinateTool() {
           </div>}
           {line&&<>
             <label className="field">说话人
-              <input value={line.speaker||''} maxLength={48} autoComplete="off" placeholder="留空显示为旁白"
+              <input readOnly={locked} value={line.speaker||''} maxLength={48} autoComplete="off" placeholder="留空显示为旁白"
                 onChange={e=>edit({speaker:e.target.value||undefined})}/>
             </label>
             <label className="field">第 {current+1} 句台词
-              <textarea value={line.text} maxLength={600} rows={2} placeholder="填入作者已确认的台词"
+              <textarea readOnly={locked} value={line.text} maxLength={600} rows={2} placeholder="填入作者已确认的台词"
                 onChange={e=>edit({text:e.target.value})}/>
             </label>
             {!preview&&<div role="group" aria-label="定位气泡" className="marker-switch">
@@ -289,7 +370,7 @@ export default function CoordinateTool() {
               {line.tail&&<button onClick={()=>{edit({tail:undefined});setTail(false)}}>去掉尾巴</button>}
             </div>}
           </>}
-          {items.length>0&&<div className="marker-actions">
+          {items.length>0&&(!locked||!speech)&&<div className="marker-actions">
             {speech?<button className="link" disabled={lines.length>=256} onClick={addLine}><Plus size={17}/>添加台词</button>:
               <button className="link" onClick={()=>{reset(current);setReplace(true)}}><Crosshair size={16}/>重标此格</button>}
             <IconButton label="向前移动" disabled={current===0} onClick={()=>reorder(-1)}><ArrowUp size={17}/></IconButton>
@@ -300,7 +381,8 @@ export default function CoordinateTool() {
           <button className="link marker-undo" disabled={!changed} onClick={undo}><Undo2 size={16}/>撤销上一步</button>
           {notice&&<p role="alert" className="form-error">{notice}</p>}
         </div>
-        <div className="marker-export">
+        {ready?<ExportPlan count={ready.edits.size} save={()=>submit(true)} dirty={dirty} problem={problem} canReset={ready.edits.has(ready.cursor)}
+          reset={()=>{commit(draftOf({...ready,edits:new Map()}));reset()}}/>:<div className="marker-export">
           <h2>本页数据</h2>
           <p>{panels.length} 个画格 · {lines.length} 句对白</p>
           {data?<><details ref={output}>
@@ -313,8 +395,14 @@ export default function CoordinateTool() {
             <button className="secondary" onClick={()=>{download(data+'\n','page.json');setSaved(draft)}}><Download size={16}/>下载 JSON</button>
           </div></>:<p role="status">{problem}</p>}
           <p className="marker-foot"><Check size={16}/>{saved===draft?'已导出本页。':'离开前保存这一页。'}把数据交给 AI，合入 comic.json 的 pages 数组，并核对相对路径。单页文件无需上传。</p>
-        </div>
+        </div>}
       </aside>
     </section>
+    {report&&ready&&(proof?<ProofReader desk={ready} result={report} initial={proof} leave={()=>{setProof(undefined);setReport(undefined)}}/>:
+      <DeskReview desk={ready} result={report} close={()=>setReport(undefined)} read={focus=>{
+        const {chapter,page}=ready.list[ready.cursor].ref
+        const cue=focus==='panels'?panels[speech?0:current]?.id:focus==='dialogue'&&speech?line?.id:undefined
+        setProof({chapter:chapter-1,page:page-1,focus,cue})
+      }}/>)}
   </main>
 }

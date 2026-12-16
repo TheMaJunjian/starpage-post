@@ -164,7 +164,7 @@ test('the offline kit, prompt and downloadable CLI agree on the release folder a
   context.after(()=>rmSync(dir,{recursive:true,force:true}))
   const z=unzipSync(readFileSync('public/kit/trailer-template.zip'))
   for (const [name,bytes] of Object.entries(z)) {
-    assert.match(name,/^(README\.md|(?:release|tools)\/[a-z0-9_.\/-]+)$/i)
+    assert.match(name,/^(README\.md|START_HERE\.txt|(?:release|tools)\/[a-z0-9_.\/-]+)$/i)
     assert.ok(!name.includes('..'))
     const path=join(dir,name)
     mkdirSync(dirname(path),{recursive:true});writeFileSync(path,bytes)

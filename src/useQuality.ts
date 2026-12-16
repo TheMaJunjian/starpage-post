@@ -1,32 +1,35 @@
 import {useCallback, useEffect, useState} from 'react'
 import {listedByKey, prefersLite, type Preferences} from './library.ts'
 import {hasSampleEdition, loadLite, type LiteImages} from './lite.ts'
-import {message, type Book} from './model.ts'
+import {previewLite} from './publish.ts'
+import {message, type Book, type Page} from './model.ts'
 
 // Avoid loading an original image even briefly while the lightweight index is being checked.
-export function useQuality(book:Book, prefs:Preferences, setPrefs:(p:Preferences)=>void) {
+export function useQuality(book:Book, prefs:Preferences, setPrefs:(p:Preferences)=>void,proof?:Page) {
   const listing=listedByKey.get(book.key)
   const ready=!!listing?.lite||hasSampleEdition(book.source)
-  const supported=ready || book.source.kind==='github'
-  const available=supported && (book.comic.lite??ready)
+  const supported=!!proof || ready || book.source.kind==='github'
+  const available=!!proof || supported && (book.comic.lite??ready)
   const [lite,setLite]=useState<boolean>(()=>{
-    if (!supported) return false
+    if (proof||!supported) return false
     if (typeof history.state?.lite==='boolean') return history.state.lite
     return available && prefersLite(prefs.quality,book.comic.chapters.reduce((n,c)=>n+c.pages.length,0))
   })
   const [images,setImages]=useState<LiteImages>()
+  const [local,setLocal]=useState<{page:Page;images?:LiteImages;error?:string}>()
   const [error,setError]=useState('')
   const [attempt,setAttempt]=useState(0)
   const retry=()=>{setError('');setAttempt(n=>n+1)}
   const choose=useCallback((value:boolean)=>{
     if (lite===value) return
-    history.replaceState({...history.state,lite:value},'')
+    if (!proof) history.replaceState({...history.state,lite:value},'')
+    else setLocal(undefined)
     setLite(value)
     setError('')
     setPrefs({...prefs,quality:value?'lite':'original'})
-  },[lite,prefs,setPrefs])
+  },[lite,prefs,setPrefs,proof])
   useEffect(()=>{
-    if (!lite || images) return
+    if (proof || !lite || images) return
     const request=new AbortController()
     loadLite(book.source,book.comic,listing?.lite??{},request.signal).then(result=>{
       if (!request.signal.aborted) setImages(result)
@@ -34,6 +37,21 @@ export function useQuality(book:Book, prefs:Preferences, setPrefs:(p:Preferences
       if (!request.signal.aborted) setError(message(e))
     })
     return ()=>request.abort()
-  },[book,lite,listing,images,attempt])
+  },[book,lite,listing,images,attempt,proof])
+  useEffect(()=>{
+    if (!lite||!proof) return
+    const request=new AbortController()
+    setLocal(undefined)
+    previewLite(book,proof,request.signal).then(result=>{
+      if (!request.signal.aborted) setLocal({page:proof,images:result})
+    }).catch(e=>{
+      if (!request.signal.aborted) setLocal({page:proof,error:message(e)})
+    })
+    return ()=>request.abort()
+  },[book,proof,lite,attempt])
+  if (proof) {
+    const data=lite&&local?.page===proof?local:undefined
+    return {lite,supported,available,images:data?.images,choose,error:data?.error??'',retry}
+  }
   return {lite,supported,available,images:lite?images:undefined,choose,error,retry}
 }

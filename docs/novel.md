@@ -1,5 +1,7 @@
 # 在星页邮局发布小说
 
+**可以直接交给你的 AI。** 把 [ai.txt](https://themajunjian.github.io/starpage-post/ai.txt) 发到创作对话，或将样例包交给它先读根目录的 `START_HERE.txt`。专用说明在 `tools/NOVEL_PROMPT.txt`。只学习时无需提供作品。演练、整理本地成稿与公开发布分别按本次要求执行。样例的公开文件在 `release/`，不要把整包上传。
+
 一章一个文件，作者在自己的公开仓库连载，读者打开链接就能看。星页邮局按需读取当前章，无需创建账号。正在创作的内容可保留在本地或另一个私有仓库。
 
 [小说书城](https://themajunjian.github.io/starpage-post/?format=novel) · [发布指南](https://themajunjian.github.io/starpage-post/?view=guide#novel) · [中英示例包](https://themajunjian.github.io/starpage-post/kit/novel-template.zip) · [给 AI 的提示词](https://themajunjian.github.io/starpage-post/kit/NOVEL_PROMPT.txt) · [发布前检查](https://themajunjian.github.io/starpage-post/?view=check)
@@ -95,7 +97,7 @@ release/
 
 ## 检查与分享
 
-用浏览器的[发布前检查](https://themajunjian.github.io/starpage-post/?view=check)选择解压后的 release 文件夹。也可下载 [check-novel.mjs](https://themajunjian.github.io/starpage-post/kit/check-novel.mjs) 和 [SHA-256](https://themajunjian.github.io/starpage-post/kit/check-novel.mjs.sha256) 校验脚本，在示例包目录用 Node.js 24 运行。
+用浏览器的[发布前检查](https://themajunjian.github.io/starpage-post/?view=check)选择解压后的 release 文件夹。也可下载 [check-novel.mjs](https://themajunjian.github.io/starpage-post/kit/check-novel.mjs) 和 [SHA-256](https://themajunjian.github.io/starpage-post/kit/check-novel.mjs.sha256) 校验脚本，在示例包目录用 Node.js 20 或更高版本运行。
 
 ```sh
 node tools/check-novel.mjs ./release --release --json

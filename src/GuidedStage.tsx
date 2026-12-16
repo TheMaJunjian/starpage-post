@@ -14,7 +14,7 @@ type StageProps={
   prevPage:boolean; nextLabel:string; changeFocus:(focus:Focus)=>void
   seek:(cue?:string)=>void; turn:(direction:1|-1)=>void
   chapters:()=>void; original:()=>void; retry:()=>void; qualityError:string
-  favorite:()=>void; saved:boolean
+  favorite?:()=>void; saved:boolean
 }
 
 const pct=(n:number)=>100*n+'%'
@@ -151,7 +151,7 @@ function Artwork({book,page,pos,edition,images,lite,original,qualityError,retry,
   return <div className="guided-canvas">
     {error?<div className="sheet-error" role="alert"><ImageOff size={32}/><strong>{error}</strong>
       <button onClick={retryArt}>重试</button>{lite&&<button onClick={original}>切换到原图</button>}</div>:<>
-      <button ref={view} className={'guided-view'+(canDrag?' depth':'')} aria-label={'点画面'+advance} aria-description={page.alt}
+      <button ref={view} className={'guided-view'+(canDrag?' depth':'')} aria-label={'点画面'+advance+(bubble?'，'+bubble.text:'')} aria-description={page.alt}
         onPointerDown={e=>{
           if (!e.isPrimary || e.button!==0) return
           moved.current=false
@@ -263,7 +263,7 @@ export function GuidedStage(props:StageProps) {
             const role=known?(l.speaker||'旁白'):'未读'
             return <button key={l.id} ref={selected?active:undefined} className="guided-line"
               aria-current={selected?'step':undefined} aria-pressed={selected&&!hidden}
-              aria-label={'第 '+(i+1)+' 句，'+role+'，'+(known?lines?.[l.id]||l.text:'点按揭晓')}
+              aria-description={'第 '+(i+1)+' 句'+(known?'':'，点按揭晓')}
               onClick={()=>select(l.id)}>
               <span className="guided-num">{String(i+1).padStart(2,'0')}</span>
               <span className="guided-speaker">{role}</span>
@@ -290,9 +290,9 @@ export function GuidedStage(props:StageProps) {
         <button className="next-cue" onClick={()=>turn(1)}>{action}<ChevronRight size={18}/></button>
       </nav>
       <span className="guided-pages">第 {pos.page+1} / {book.comic.chapters[pos.chapter].pages.length} 页</span>
-      <IconButton className="mobile-save" label={props.saved?'取消收藏':'收藏漫画'} onClick={props.favorite} aria-pressed={props.saved}>
+      {props.favorite&&<IconButton className="mobile-save" label={props.saved?'取消收藏':'收藏漫画'} onClick={props.favorite} aria-pressed={props.saved}>
         <Bookmark fill={props.saved?'currentColor':'none'}/>
-      </IconButton>
+      </IconButton>}
     </footer>
   </>
 }

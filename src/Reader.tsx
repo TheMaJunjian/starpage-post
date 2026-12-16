@@ -32,7 +32,8 @@ type ReaderProps = {
   move: (pos: Position, edition?: Edition) => void
   leave: () => void
   saved: boolean
-  favorite: () => void
+  favorite?: () => void
+  proof?: boolean
 }
 type Panel = 'chapters' | 'settings' | 'share' | 'finish' | 'publish' | 'languages' | Omit<CardProps,'close'|'back'>
 
@@ -120,8 +121,8 @@ const Sheet = memo(function Sheet({book, chapter, page, strip, edition, broken, 
   </div>
 })
 
-export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved, favorite, backToStore}: ReaderProps) {
-  const quality=useQuality(book,prefs,setPrefs)
+export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved, favorite, backToStore, proof}: ReaderProps) {
+  const quality=useQuality(book,prefs,setPrefs,proof?book.comic.chapters[pos.chapter].pages[pos.page]:undefined)
   const {lite,images}=quality
   const entry=useMemo(()=>describe(book),[book])
   const original=useCallback(()=>quality.choose(false),[quality.choose])
@@ -156,7 +157,7 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
   const asset=images?.get(current.src)
   const artKey=lite?'lite:':'original:'
   const total = ch.pages.length
-  const strip = (prefs.mode ?? book.comic.mode) === 'scroll'
+  const strip = !(proof && lite) && (prefs.mode ?? book.comic.mode) === 'scroll'
   const width = prefs.fit === 'width'
   const percent = total < 2 ? 100 : (p / (total - 1)) * 100
   const prev = adjacent(book.comic, pos, -1)
@@ -164,7 +165,7 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
   const direct = book.source.kind !== 'local'
   const trailer=book.comic.trailer
   const intro=trailer && direct ? introductionLink(book.source,location.href) : undefined
-  const back=trailer?'返回电影简介':backToStore?'返回书城':'返回书架'
+  const back=proof?'返回标注':trailer?'返回电影简介':backToStore?'返回书城':'返回书架'
   const close = () => setPanel(undefined)
   const hasCard=!guided && direct && allowsPostcard(book.comic,current.translated?current.translation:page) && (!lite || !!asset)
   function createCard() {
@@ -285,7 +286,8 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
     if (guided) changeFocus('page')
     readingScroll.current = -1
     setZoom(100)
-    setPrefs({...prefs, mode: strip ? 'paged' : 'scroll'})
+    if (proof&&lite) original()
+    setPrefs({...prefs, ...(proof&&lite&&{quality:'original'}), mode: strip ? 'paged' : 'scroll'})
   }
   function zoomBy(n: number) { setZoom(z => Math.min(300, Math.max(75, z + n))) }
   async function toggleFull() {
@@ -368,9 +370,9 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
       <IconButton label={back} onClick={leave}><ArrowLeft/></IconButton>
       {trailer && <span className="reader-film" title={trailerLabel(trailer)}>{trailer.ad?'广告 · ':''}预告{trailer.ai!=='none'?' · AI':''}</span>}
       <div className="reader-name">
-        <h1 title={book.comic.title}>{book.comic.title}</h1>
+        <h1 title={book.comic.title}>{proof&&'试读 · '}{book.comic.title}</h1>
         <span aria-hidden="true">/</span>
-        <button className="chapter-trigger" onClick={() => setPanel('chapters')} aria-label="打开章节目录">
+        <button className="chapter-trigger" onClick={() => setPanel('chapters')} aria-label={'打开章节目录，'+chapterLabel(ch.title,c)}>
           <span>{chapterLabel(ch.title, c)}</span><ChevronDown size={16}/>
         </button>
       </div>
@@ -389,9 +391,9 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
           onClick={() => setPanel('languages')}>
           <Languages/><span>翻译</span>
         </IconButton>
-        <IconButton label={saved ? '取消收藏' : '收藏漫画'} className="reader-save" aria-pressed={saved} onClick={favorite}>
+        {favorite&&<IconButton label={saved ? '取消收藏' : '收藏漫画'} className="reader-save" aria-pressed={saved} onClick={favorite}>
           <Bookmark fill={saved ? 'currentColor' : 'none'}/>
-        </IconButton>
+        </IconButton>}
         {direct && <IconButton label={trailer?'分享漫画预告':'分享漫画'} onClick={() => setPanel('share')}><Share2/></IconButton>}
         <IconButton label="阅读设置" onClick={() => setPanel('settings')}><Settings2/></IconButton>
         <IconButton label={full ? '退出全屏' : '全屏阅读'} className="full-toggle" onClick={toggleFull}>
@@ -459,9 +461,9 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
         <button title="重置缩放" onClick={() => setZoom(100)}>{zoom}%</button>
         <IconButton label="放大" disabled={zoom >= 300} onClick={() => zoomBy(25)}><Plus/></IconButton>
       </div>
-      <IconButton className="mobile-save" label={saved ? '取消收藏' : '收藏漫画'} onClick={favorite} aria-pressed={saved}>
+      {favorite&&<IconButton className="mobile-save" label={saved ? '取消收藏' : '收藏漫画'} onClick={favorite} aria-pressed={saved}>
         <Bookmark fill={saved ? 'currentColor' : 'none'}/>
-      </IconButton>
+      </IconButton>}
     </footer>
     </>}
 
@@ -485,7 +487,9 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
             <button aria-pressed={!lite} className={!lite?'active':''} onClick={original}>原画质</button>
             <button aria-pressed={lite} className={lite?'active':''} onClick={()=>quality.choose(true)}>省流版</button>
           </div></div>
-          <p className="quality-note">{guided && lite && images?'已启用省流版。只按需加载当前画面，未开启的图层不会下载。':lite ? asset ? '本页 '+byteLabel(asset.bytes)+'，原图 '+byteLabel(asset.original)+'。翻页时不预载下一页。' :
+          <p className="quality-note">{proof?(lite?quality.error||(asset?
+            '本机省流预览 · '+(guided?'本页原页图':'当前页图')+' '+byteLabel(asset.bytes)+'，原文件 '+byteLabel(asset.original)+'。条漫使用原图。':'正在本机压缩当前页…'):
+            '省流预览按导出设置在本机压缩当前页，使用翻页模式。原稿不变。'):guided && lite && images?'已启用省流版。只按需加载当前画面，未开启的图层不会下载。':lite ? asset ? '本页 '+byteLabel(asset.bytes)+'，原图 '+byteLabel(asset.original)+'。翻页时不预载下一页。' :
             quality.error || '正在读取省流版…' : quality.available ?
               '选择省流版可减少下载量。你的选择会保存在此浏览器中。' : '可尝试加载作者在同一仓库发布的省流版。'}</p>
         </>}
@@ -522,12 +526,12 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
       </div>
       {guided?<p className="hint">点画面继续，用方向键前进或后退。再次点当前台词可收起气泡，切换到整页可使用缩放与条漫。</p>:<p className="hint">点画面中间可收起或显示工具栏。翻页时可点两侧、左右滑动，或使用方向键。</p>}
       <p className="hint keys">C 目录　T 翻译　M 模式　F 全屏　Esc 返回</p>
-      {book.source.kind === 'local' && <p className="hint">「导出清单」包含全部章节、翻译和旁读资料。只分享部分成稿，请选「导出发布包」。</p>}
+      {!proof && book.source.kind === 'local' && <p className="hint">「导出清单」包含全部章节、翻译和旁读资料。只分享部分成稿，请选「导出发布包」。</p>}
       <div className="settings-bottom">
         {book.source.kind === 'github' && <a href={sourcePage(book.source)} target="_blank" rel="noreferrer">
           <ExternalLink size={16}/>查看仓库</a>}
         {book.source.kind === 'local' && <button onClick={() => setPanel('publish')}><Archive size={16}/>导出发布包</button>}
-        <button onClick={() => download(serialize(book.comic))}><Download size={16}/>导出清单</button>
+        {!proof&&<button onClick={() => download(serialize(book.comic))}><Download size={16}/>导出清单</button>}
       </div>
       {book.inferred && <p className="hint">已按文件名自动分话。可将导出的 comic.json 放回作品目录，调整阅读顺序。</p>}
     </Modal>}

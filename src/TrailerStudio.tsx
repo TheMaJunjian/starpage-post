@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { ArrowUpRight, BookOpen, ChevronDown, Clapperboard, ClipboardCheck, Download, FolderOpen, Link2 } from 'lucide-react'
+import { AiGuide } from './AiGuide.tsx'
 import { LinkBuilder } from './Guide.tsx'
 import { CopyButton } from './ui.tsx'
 import { trailerDemo } from './library.ts'
@@ -72,6 +73,7 @@ export default function TrailerStudio({add,read}:Props) {
         <a className="secondary" href="./kit/trailer-template.zip" download><Download size={17}/>下载预告样例包</a>
       </div>
     </div>
+    <AiGuide format="preview"/>
     <article className="guide-step">
       <div className="step-num">01</div>
       <div>

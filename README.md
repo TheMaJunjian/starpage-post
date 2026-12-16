@@ -2,6 +2,14 @@
 
 **每个星夜，寄你一页。**
 
+**把下面这句话发给负责创作的 AI 就能开始。**
+
+> 请读 https://themajunjian.github.io/starpage-post/ai.txt ，用官方样例了解星页邮局的发布流程。只学习，先告诉我你能代办什么，不运行工具、不碰我的文件、不发布。
+
+[复制给我的 AI](https://themajunjian.github.io/starpage-post/?view=guide#ai) · [AI 教程](https://themajunjian.github.io/starpage-post/ai.txt) · [工具与样例索引](https://themajunjian.github.io/starpage-post/ai.json) · [离线演练和交接](docs/ai.md)
+
+作者只需说明本次要做什么。让 AI 用官方样例演练，或交给它已确认的成稿准备本地副本。等你明确要求发布时，才进入公开流程。漫画、小说和电影漫画预告共用上面的入口。各样例压缩包从 `START_HERE.txt` 开始。
+
 [试读《明早的船》](https://themajunjian.github.io/starpage-post/?sample=ferry&ch=1&page=1) · [逐格与逐句旁读](docs/dialogue.md) · [标注画格与气泡](https://themajunjian.github.io/starpage-post/?view=coordinates) · [下载教学包](https://themajunjian.github.io/starpage-post/kit/dialogue-template.zip) · [可选的素材保留指南](docs/art-prep.md)
 
 漫画可以按原页发布，或用坐标标出画格。旁读时，读者点一句显示对应气泡，也可以按作者提供的画面切换动作。独立图层和手动视差按需启用，已有漫画无须修改。[开发计划](docs/roadmap.md)
@@ -199,6 +207,8 @@ npm run test:e2e
 ```sh
 npm run check:comic -- public/samples/wind
 node scripts/check-comic.mjs /path/to/my-comic --infer
+npm run --silent mark:comic -- public/samples/ferry --chapter 1
+npm run --silent mark:comic -- public/samples/ferry --template --chapter 1
 ```
 
 本仓库通过 [GitHub Pages 工作流](.github/workflows/pages.yml)发布。推送到 `main` 后会跑测试、构建并发布 `dist/`。在其他仓库部署时，先在 Settings → Pages 中选择 GitHub Actions，调整 `src/sources.ts`、`index.html` 和文档中的项目地址。[GitHub Pages 官方说明](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages)

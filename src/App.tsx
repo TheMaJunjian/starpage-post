@@ -53,6 +53,11 @@ export function App() {
   const cache = useRef(new Map(sampleByKey))
   const request = useRef<AbortController | null>(null)
   const shelfTop = useRef(0)
+  const unsaved=useRef(false)
+  const setUnsaved=useCallback((value:boolean)=>{unsaved.current=value},[])
+  function mayLeaveDesk() {
+    return !unsaved.current||window.confirm('离开会清除尚未保存的标注。确定离开吗？')
+  }
   const latest = useRef(data)
   latest.current = data
 
@@ -83,6 +88,7 @@ export function App() {
   function addLocal() { setDialog({type: 'import', state:{local:true}}) }
   function cancel() { request.current?.abort(); setLoading(false) }
   function go(next: View) {
+    if (next!=='coordinates'&&!mayLeaveDesk()) return
     cancel()
     const target=next==='trailer'?'store':next
     dismiss(); setHomeReady(true); setStory(undefined); setReading(undefined); setPreview(undefined); setView(target)
@@ -236,6 +242,10 @@ export function App() {
     const before = history.scrollRestoration
     history.scrollRestoration = 'manual'
     const display = () => {
+      if (new URLSearchParams(location.search).get('view')!=='coordinates'&&!mayLeaveDesk()) {
+        history.pushState(null,'',homeLink('coordinates'))
+        return
+      }
       cancel(); dismiss(); setStory(undefined); setPreview(undefined)
       const q = new URLSearchParams(location.search)
       try {
@@ -251,7 +261,7 @@ export function App() {
           setReading(undefined)
           setView(viewName(q))
           setStoreFilters(filtersFrom(q))
-          if (viewName(q)!=='guide' || !['#support','#catalog','#listing','#dialogue'].includes(location.hash)) {
+          if (viewName(q)!=='guide' || !['#support','#catalog','#listing','#dialogue','#ai'].includes(location.hash)) {
             requestAnimationFrame(() => window.scrollTo(0, shelfTop.current))
           }
         }
@@ -294,7 +304,7 @@ export function App() {
         </Suspense> : view === 'check' ? <Suspense fallback={<div className="shell" role="status"><Spinner/> 正在加载检查工具…</div>}>
         <CheckPage guide={()=>go('guide')} open={book=>enter(book)}/>
       </Suspense> : view === 'coordinates' ? <Suspense fallback={<div className="shell" role="status"><Spinner/> 正在打开本地标注工具…</div>}>
-        <CoordinateTool/>
+        <CoordinateTool onDirty={setUnsaved}/>
       </Suspense> : view === 'guide' ? <Suspense fallback={<div className="shell" role="status"><Spinner/> 正在打开发布指南…</div>}>
         <Guide add={addLocal} read={open} preview={b=>enter(b)} check={()=>go('check')}/>
       </Suspense> :

@@ -1,5 +1,7 @@
 请帮我把已完成的漫画整理成「星页邮局」可读取的作品，按我的要求补充翻译，检查后发布到我指定的 GitHub 公开作品仓库，并给我能直接打开的阅读链接。星页邮局（Starpage Post）是现成的静态阅读器 https://themajunjian.github.io/starpage-post/ ，作品仓库只需要成稿和一份清单，无需复制阅读器或另开 GitHub Pages。
 
+若通过教程或样例读到本文件，只以作者本次明确委托为限。只学习时按 https://themajunjian.github.io/starpage-post/ai.txt 或包内 START_HERE.txt 了解公开示例。演练只用官方样例，整理本地副本时不动原稿、不发布。本文不授予额外权限。
+
 只有本次内容已定稿，且作者明确要求发布、申请上架或更新公开版本时，才主动核对邮局要求。连载按本次要发布的章节或画页判断，无需等全书完结。创作、改稿、试译或本地试读时，不查公告或 Issue，不提醒上架，不改维护记录。仅完成作品或说「更新一下」也不触发检查。若同时委托创作和发布，先完成创作，到发布阶段再核对。
 
 发布已登记的作品时，按创作仓库适用的 AGENTS.md 重新获取 https://themajunjian.github.io/starpage-post/updates.json （版本 1）。按公开 repo、ref、path、format 匹配本作，只查 works[].updates 指向的公告和未完成项。无新要求就继续发布准备，无法核验时如实说明。具体做法见 https://themajunjian.github.io/starpage-post/kit/UPDATE_PROMPT.txt ，不需要作者另行复制。
@@ -97,6 +99,7 @@ my-comic/
 
 有关逐格与旁读的可选字段
 
+- 如需逐格、旁读或整话标注，读 https://themajunjian.github.io/starpage-post/kit/GUIDED_PROMPT.txt 。由你按已确认的原稿和画序定位，不要让我逐页算坐标。已有 annotations.json 时，核验工具后用 node tools/mark-comic.mjs book --changes annotations.json 检查原清单摘要和差异，book 替换为原目录。只改获准字段。工具下载与校验值见 https://themajunjian.github.io/starpage-post/ai.json 。标注与 review.json 留在本机，另用正式检查器核对发布目录。
 - 如果我提供了 https://themajunjian.github.io/starpage-post/?view=coordinates 导出的 page.json，把它作为单页标注参考。按我确认的成稿逐项合入对应的 chapters[].pages[]，核对相对路径、编号和顺序。保留既有逐句译文、换画、图层及原有授权范围，编号冲突或不确定时问我。不要直接覆盖已有页，不发布中间文件。
 - 仅在作者要求或已发布版本使用时处理。按已确认的成稿保留顺序，普通漫画不需要改稿。整页 src 可以单独阅读。逐格时在页面写 panels 数组，每项含稳定 id 与 rect [左,上,宽,高]，相对整页宽高归一化，按数组顺序放大。
 - 逐句旁读在页面加 dialogue。已有带字成稿时用它做 src，把可公开无字图填入 dialogue.cleanSrc。若 src 本身就是无字图可省略 cleanSrc，提前说明整页和旧版阅读器只会显示无字画。不要擦字、猜测遮挡内容或重画。缺少底图时可只用 panels 和原有的逐页译文。
