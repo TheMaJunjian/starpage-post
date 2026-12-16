@@ -2,7 +2,7 @@ import {
   type Comic, type Page, MAX_CHAPTERS, MAX_MANIFEST, MAX_PAGES,
   isObject, languageCode, message, parseManifest, parsePage,
 } from './model.ts'
-import { TrailerError, trailerLabel } from './trailer.ts'
+import { filmStatus, TrailerError, trailerLabel } from './trailer.ts'
 import { providers, readSupport } from './support.ts'
 
 export type Scope = 'local' | 'repository' | 'manifest'
@@ -212,6 +212,11 @@ export function inspectComic(input: Input): {report: Report; comic?: Comic} {
   if (files) for (const path of files) names.set(norm(path),path)
   const warn = (code:string, description:string, place: Place) =>
     add({severity:'warning',code,message:description,...place})
+  if (book.trailer?.releaseDate && filmStatus(book.trailer)==='unknown') {
+    warn('verify_release_date',book.trailer.releaseStatus==='upcoming' ?
+      '预计上映日已过，请核实是否已上映或调整档期。核实前会显示“上映状态待确认”。' :
+      '已上映影片的日期在未来，请核对地区、日期和上映状态。核实前会显示“上映状态待确认”。',{field:'trailer.releaseDate'})
+  }
   function image(path: string, place: Place) {
     if (paths.has(path)) return
     paths.add(path)

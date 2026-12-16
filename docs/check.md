@@ -17,7 +17,7 @@ node check-novel.mjs release --release --require-text en --strict
 
 ## 漫画预告
 
-有 `trailer` 的清单会检查影片类型、署名、开场简介、AI 与广告声明、氛围、适合的口味和可选影片链接。报告会标出发布者声明。`invalid_trailer` 会指出出错字段。若缺少整个 `trailer`，阅读器将按普通漫画处理。选中「要求漫画预告资料」或使用 `--require-trailer`，此时缺失预告会产生 `missing_trailer` 错误。请对照[预告格式](trailer.md)，再试读分享链接，确认简介、所有画面、文件名和译文没有泄露关键剧情。程序无法验证授权或自动判定剧透。
+有 `trailer` 的清单会检查影片类型、署名、开场简介、AI 与广告声明、氛围、适合的口味和可选影片链接。还会检查 `releaseStatus`、`releaseDate` 和 `releaseRegion` 的格式与组合。虚构电影不能填上映资料。若计划日期已过或已上映日期仍在未来，会提示 `verify_release_date`。请向片方核实后更新。报告会标出发布者声明。`invalid_trailer` 会指出出错字段。若缺少整个 `trailer`，阅读器将按普通漫画处理。选中「要求漫画预告资料」或使用 `--require-trailer`，此时缺失预告会产生 `missing_trailer` 错误。请对照[预告格式](trailer.md)，再试读分享链接，确认简介、所有画面、文件名和译文没有泄露关键剧情。程序无法验证授权或自动判定剧透。
 
 ## 作者在网页里检查
 

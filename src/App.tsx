@@ -3,8 +3,9 @@ import { BookOpen, Bookmark, Check, ChevronRight, ExternalLink, Languages, Share
 import { describe, message, positionFor, resumePosition, sourceKey, type Book, type Edition, type Entry, type Position, type Progress, type RepoSource, type Source } from './model.ts'
 import { describeWork, initialPlace, novelLanguages, type NovelBook, type Place, type Work } from './novel.ts'
 import { languageName, availableLanguages, resolveEdition } from './editions.ts'
-import { chapterLabel, coverUrl, lengthLabel, listedByKey, loadPreferences, loadShelf, sampleByKey, saveShelf, trailerDemo, writeSaved } from './library.ts'
+import { chapterLabel, coverUrl, lengthLabel, listedByKey, loadPreferences, loadShelf, sampleByKey, saveShelf, writeSaved } from './library.ts'
 import { introductionLink, loadRepo, novelLink, PickDirectory, readerLink, sourceFromQuery, sourcePage } from './sources.ts'
+import { defaults, filtersFrom } from './catalog.ts'
 import { trailerPitch } from './trailer.ts'
 import { Footer, Header, Shelf, type View } from './Shelf.tsx'
 import { SupportPanel } from './SupportPanel.tsx'
@@ -23,7 +24,7 @@ const NovelReader = lazy(()=>import('./NovelReader.tsx'))
 const CheckPage = lazy(()=>import('./CheckPage.tsx'))
 const TrailerStudio = lazy(()=>import('./TrailerStudio.tsx'))
 const start = {chapter: 0, page: 0}
-const homeLink = (view: View) => window.location.pathname + (view === 'store' ? '' : '?view=' + view)
+const homeLink = (view: View) => window.location.pathname + (view === 'store' ? '' : view === 'trailer' ? '?format=preview' : '?view=' + view)
 function viewName(params: URLSearchParams): View {
   const view = params.get('view')
   return view === 'history' || view === 'guide' || view === 'check' || view === 'studio' || view === 'shelf' ? view : 'store'
@@ -35,6 +36,8 @@ export function App() {
   const [view, setView] = useState<View>(() => viewName(new URLSearchParams(location.search)))
   const [reading, setReading] = useState<Reading>()
   const [story,setStory]=useState<{book:NovelBook;initial:Place}>()
+  const [storeFilters,setStoreFilters]=useState(()=>filtersFrom(new URLSearchParams(location.search)))
+  const previewChannel=view==='store' && storeFilters.format==='preview'
   const [storeKey,setStoreKey]=useState(0)
   const [preview, setPreview] = useState<Book>()
   const [dialog, setDialog] = useState<Dialog>()
@@ -59,9 +62,9 @@ export function App() {
     const title = (story?.book || book)?.source.kind === 'local' ? '本地试读' :
       story ? story.book.novel.title+' · 小说' :
       book ? book.comic.title + (book.comic.trailer ? ' · 漫画预告' : '') :
-      view === 'studio' ? '制作漫画预告' : view === 'guide' ? '创作指南' : view === 'check' ? '发布前检查' : view === 'history' ? '阅读历史' : view === 'shelf' ? '我的书架' : ''
-    document.title = title ? title + ' · 星页邮局' : '星页邮局 Starpage Post · 漫画与小说'
-  }, [reading?.book, preview, story?.book, view])
+      previewChannel ? '漫画预告' : view === 'studio' ? '制作漫画预告' : view === 'guide' ? '创作指南' : view === 'check' ? '发布前检查' : view === 'history' ? '阅读历史' : view === 'shelf' ? '我的书架' : ''
+    document.title = title ? title + ' · 星页邮局' : '星页邮局 Starpage Post · 漫画、小说与预告'
+  }, [reading?.book, preview, story?.book, view, previewChannel])
   useEffect(() => {
     if (!saveShelf(data)) setToast('浏览器存储不可用，进度仅在本次阅读中保留。')
   }, [data])
@@ -78,9 +81,12 @@ export function App() {
   function cancel() { request.current?.abort(); setLoading(false) }
   function go(next: View) {
     cancel()
-    if (next === 'trailer') { showPreview(trailerDemo); return }
-    dismiss(); setHomeReady(true); setStory(undefined); setReading(undefined); setPreview(undefined); setView(next)
-    if (next==='store') setStoreKey(n=>n+1)
+    const target=next==='trailer'?'store':next
+    dismiss(); setHomeReady(true); setStory(undefined); setReading(undefined); setPreview(undefined); setView(target)
+    if (target==='store') {
+      setStoreKey(n=>n+1)
+      setStoreFilters(next==='trailer'?{...defaults,format:'preview'}:defaults)
+    }
     if (location.pathname + location.search !== homeLink(next)) history.pushState(null, '', homeLink(next))
     shelfTop.current = 0
     window.scrollTo(0, 0)
@@ -123,7 +129,10 @@ export function App() {
   function showPreview(book:Book, fromUrl=false) {
     const url = readerLink(book.source, undefined, location.href)
     if (fromUrl) history.replaceState(history.state, '', url)
-    else if (url !== location.href) history.pushState(null, '', url)
+    else if (url !== location.href) {
+      shelfTop.current=window.scrollY
+      history.pushState(null, '', url)
+    }
     remember(book); dismiss(); setStory(undefined); setReading(undefined); setHomeReady(true); setPreview(book)
     window.scrollTo(0,0)
   }
@@ -237,6 +246,7 @@ export function App() {
           setHomeReady(true)
           setReading(undefined)
           setView(viewName(q))
+          setStoreFilters(filtersFrom(q))
           if (viewName(q)!=='guide' || !['#support','#catalog'].includes(location.hash)) {
             requestAnimationFrame(() => window.scrollTo(0, shelfTop.current))
           }
@@ -267,18 +277,19 @@ export function App() {
   const showHome = !reading && !story
   return <>
     {homeReady && <div hidden={!showHome}>
-      <Header view={preview ? 'trailer' : view} go={go} dark={prefs.dark} setDark={() => setPrefs({...prefs, dark: !prefs.dark})} add={add}/>
+      <Header view={preview || previewChannel ? 'trailer' : view} go={go} dark={prefs.dark} setDark={() => setPrefs({...prefs, dark: !prefs.dark})} add={add}/>
       {preview ? <TrailerPage key={preview.key} book={preview} mark={data.marks[preview.key]}
         read={(pos,lang)=>enter(preview,pos,false,lang)} go={go}
         saved={data.favorites.includes(preview.key)} favorite={()=>favorite(preview.key)}
         remove={()=>setDialog({type:'remove',entry:describe(preview)})}
         share={()=>setDialog({type:'share',url:introductionLink(preview.source,location.href),pitch:trailerPitch(preview.comic)})}/> :
         view === 'studio' ? <Suspense fallback={<div className="shell" role="status"><Spinner/> 正在加载预告指南…</div>}>
-          <TrailerStudio go={go} add={addLocal} read={open}/>
+          <TrailerStudio add={addLocal} read={open}/>
         </Suspense> : view === 'check' ? <Suspense fallback={<div className="shell" role="status"><Spinner/> 正在加载检查工具…</div>}>
         <CheckPage guide={()=>go('guide')} open={book=>enter(book)}/>
       </Suspense> : view === 'guide' ? <Guide add={addLocal} read={open} preview={b=>enter(b)} check={()=>go('check')}/> :
         <Shelf key={view+storeKey} data={data} cache={cache.current} view={view} layout={prefs.layout}
+          storeFilters={storeFilters} setStoreFilters={setStoreFilters}
           quality={prefs.quality} setQuality={quality=>setPrefs({...prefs,quality})}
           setLayout={layout => setPrefs({...prefs, layout})} go={go} read={open} add={add}
           clear={() => setDialog({type: 'clear'})} favorite={favorite}
@@ -300,7 +311,7 @@ export function App() {
       if (location.search.includes('repo=')) {history.replaceState(null, '', homeLink('shelf'));setView('shelf')}
     }} variant="pending"><p><Spinner/>连接 GitHub 仓库…</p></Modal>}
     {dialog?.type === 'clear' && <Modal title="清空阅读历史？" close={dismiss}>
-      <p>所有漫画和小说的阅读进度都会重置，书架和收藏会保留。</p>
+      <p>所有漫画、小说和预告的阅读进度都会重置，书架和收藏会保留。</p>
       <div className="modal-actions">
         <button className="secondary" onClick={dismiss}>取消</button>
         <button className="primary" onClick={() => {setData({...data, marks:{}}); dismiss()}}>确认清空</button>

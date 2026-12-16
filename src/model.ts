@@ -1,4 +1,4 @@
-import { parseTrailer, type Trailer } from './trailer.ts'
+import { filmInfo, parseTrailer, type FilmInfo, type Trailer } from './trailer.ts'
 import { readSupport, type SupportLinks } from './support.ts'
 
 export const IMG = /\.(?:jpe?g|png|webp|gif|avif)$/i
@@ -51,6 +51,7 @@ export type Entry = {
   volumes?: number
   extras?: number
   preview?: boolean
+  film?: FilmInfo
   ad?: boolean
   pages: number
 }
@@ -80,7 +81,7 @@ export function describe(book: Pick<Book,'comic'|'key'|'source'>): Entry {
   return {
     key: book.key, source: book.source, title: c.title, author: c.author,
     cover: c.cover, tags: c.tags, count: c.chapters.length, ...volumeInfo(c),
-    ...(c.trailer && {preview:true,ad:c.trailer.ad}),
+    ...(c.trailer && {preview:true,ad:c.trailer.ad,film:filmInfo(c.trailer)}),
     pages: c.chapters.reduce((n, ch) => n + ch.pages.length, 0),
   }
 }

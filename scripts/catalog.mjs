@@ -6,6 +6,7 @@ import {parseManifest, languageCode, sourceKey, relative, IMG, MAX_CHAPTERS, MAX
 import {parseRepo, rawUrl, repoSource, requestText} from '../src/sources.ts'
 import {inspectNovel} from '../src/novelChecks.ts'
 import {inspectComic} from '../src/checks.ts'
+import {filmInfo} from '../src/trailer.ts'
 import {assetName} from '../src/lite.ts'
 
 const load=path=>JSON.parse(readFileSync(path,'utf8'))
@@ -44,7 +45,9 @@ function githubEntry(item) {
   } else check(Number.isSafeInteger(count)&&count>0&&count<=MAX_CHAPTERS && Number.isSafeInteger(pages)&&pages>=count&&pages<=MAX_PAGES,'页数或章节数无效')
   check(Array.isArray(item.tags) && item.tags.length && item.tags.length<=10,'需要 1 至 10 个题材标签')
   check(Array.isArray(item.translations),'translations 应列出可用的翻译语言')
+  check(item.preview===undefined || typeof item.preview==='boolean','预告类型需为布尔值')
   check(!item.preview || typeof item.ad==='boolean','预告需要声明是否为广告')
+  check(item.film===undefined || (item.preview && item.film && typeof item.film==='object' && !Array.isArray(item.film)),'只有预告可以填写影片资料')
   if (!item.novel || item.cover) {
     check(IMG.test(relative(item.cover)),'封面图片格式无效')
     rawUrl(source,item.cover)
@@ -55,7 +58,7 @@ function githubEntry(item) {
     intro:line(item.intro,220),cover:item.cover||'',tags:item.tags.map(t=>line(t,30)),count,pages,
     ...(item.language && {language:languageCode(item.language)}),
     translations:[...new Set(item.translations.map(t=>languageCode(t)))],
-    ...(item.preview===true && {preview:true,ad:item.ad}),
+    ...(item.preview===true && {preview:true,ad:item.ad,...(item.film && {film:filmInfo(item.film)})}),
   }
   if (item.volumes!==undefined) {
     check(Number.isSafeInteger(item.volumes) && item.volumes>0 && Number.isSafeInteger(item.extras) &&

@@ -2,7 +2,7 @@
 
 **每个星夜，寄你一页。**
 
-星页邮局是一款静态漫画与网文阅读器。创作者把已完成的章节保存在自己的 GitHub 公开仓库，读者打开链接就能阅读、切换译文、收藏和续读。创作会话可以使用提示词、样例和离线工具整理、检查与发布作品。
+星页邮局是一款支持漫画、网文小说和电影漫画预告的静态阅读器。创作者把已完成的章节保存在自己的 GitHub 公开仓库，读者打开链接就能阅读、切换译文、收藏和续读。创作会话可以使用提示词、样例和离线工具整理、检查与发布作品。
 
 [打开书城](https://themajunjian.github.io/starpage-post/) · [读小说《借星人》](https://themajunjian.github.io/starpage-post/?sample=stars) · [读漫画《风的来信》](https://themajunjian.github.io/starpage-post/?sample=wind) · [发布前检查](https://themajunjian.github.io/starpage-post/?view=check) · [给 Codex 和其他 AI 的入口](https://themajunjian.github.io/starpage-post/llms.txt)
 
@@ -38,9 +38,11 @@
 
 ## 我想用几页漫画介绍电影
 
-[看《雾里多了一站》](https://themajunjian.github.io/starpage-post/fog.html) · [制作漫画预告](https://themajunjian.github.io/starpage-post/?view=studio) · [下载预告样例包](https://themajunjian.github.io/starpage-post/kit/trailer-template.zip) · [预告发布指南](docs/trailer.md) · [给 Codex 等 AI 的入口](https://themajunjian.github.io/starpage-post/llms.txt)
+[浏览预告专区](https://themajunjian.github.io/starpage-post/?format=preview) · [看《雾里多了一站》](https://themajunjian.github.io/starpage-post/fog.html) · [制作漫画预告](https://themajunjian.github.io/starpage-post/?view=studio) · [下载预告样例包](https://themajunjian.github.io/starpage-post/kit/trailer-template.zip) · [预告发布指南](docs/trailer.md) · [给 Codex 等 AI 的入口](https://themajunjian.github.io/starpage-post/llms.txt)
 
-星页邮局的虚构电影样片用三页漫画讲一张旧船票的故事。读者先看开场、题材、观影氛围和内容提醒，再翻开漫画。分享按钮始终指向预告简介，避免把末页悬念发给别人。
+在书城选择「预告」可筛选已上映、未上映、概念预告和待确认的影片。上映状态由发布者按地区填写，和广告声明分别显示。站内只提供漫画预告与影片介绍，已上映也不保证当地有片源。
+
+《雾里多了一站》是一部虚构电影的概念预告，用三页漫画讲一张旧船票的故事。读者先看开场、题材、观影氛围和内容提醒，再翻开漫画。分享按钮始终指向预告简介，避免把末页悬念发给别人。
 
 把允许公开的电影梗概和[预告提示词](public/kit/TRAILER_PROMPT.txt)交给你的 AI，制作分镜、封面、漫画页和逐页翻译。沿用漫画清单，加入 [`trailer` 字段](docs/trailer.md#清单格式)，仅发布审过的成稿。授权、广告披露和剧透边界需要发布者确认。
 

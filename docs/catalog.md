@@ -4,7 +4,9 @@
 
 ## 读者怎样找书
 
-书城展示编辑已收录的公开漫画、[小说](https://themajunjian.github.io/starpage-post/?format=novel)和电影漫画预告。小说未提供封面时显示书名。可搜索书名、作者、仓库、标签、简介，或组合题材、形式和翻译语言。例如[只看有英文翻译的科幻短篇](https://themajunjian.github.io/starpage-post/?tag=科幻&format=single&translation=en)。复制地址就能分享筛选条件。
+书城展示编辑已收录的公开漫画、[小说](https://themajunjian.github.io/starpage-post/?format=novel)和[电影漫画预告](https://themajunjian.github.io/starpage-post/?format=preview)。三类作品在「全部作品」中一起展示，点「漫画」只看普通漫画。小说未提供封面时显示书名。可搜索书名、作者、仓库、标签、简介，或组合题材、形式和翻译语言。例如[只看有英文翻译的科幻短篇](https://themajunjian.github.io/starpage-post/?tag=科幻&format=single&translation=en)。复制地址就能分享筛选条件。
+
+预告专区可按[已上映](https://themajunjian.github.io/starpage-post/?format=preview&release=released)、[未上映](https://themajunjian.github.io/starpage-post/?format=preview&release=upcoming)、[概念预告](https://themajunjian.github.io/starpage-post/?format=preview&release=concept)和[待确认](https://themajunjian.github.io/starpage-post/?format=preview&release=unknown)筛选，还能叠加题材和翻译语言。状态、上映地区与日期显示在片名下方，广告另行标明。点击海报先看简介。
 
 默认按编辑顺序排列。还可以按上架日期、篇幅或书名排序。「猜你喜欢」只在当前浏览器里比较已收录作品的题材。收藏的题材权重是读过的三倍，优先显示没读过、没收藏的相似作品，并标明相似之处。没有可参考的记录时沿用编辑顺序。推荐不会把你的阅读记录写进分享链接。
 
@@ -43,6 +45,8 @@ npm run compress -- --cover ../public-copy public/covers/my-book.webp
 ```
 
 小说也使用 `npm run catalog:entry`，可直接传入公开 `novel.json` 的 GitHub 链接。条目标记 `novel: true`，`count` 为章数，`pages` 为 0。维护者只保留清单摘要，不复制各章或译文。封面可选，站内保存封面仍需作者许可。
+
+预告条目由脚本从 `comic.json` 的 `trailer` 提取。核对 `preview: true`、`ad` 以及 `film` 中的发布身份和可选的上映状态、日期、地区。不要复制影片外链、私密说明或剧情答案。片方改档或确认上映时，作者先更新作品仓库，再申请更新书城。维护者重新运行上面的命令，保留首次上架日期，核实后更新书目。书城读取审核过的摘要，读者打开影片简介时读取作者的清单。
 
 在 `catalog/works.json` 的 `works` 数组加入核对过的书目。允许缓存时设置 `"coverPreview": "covers/my-book.webp"`，工具会同时写出 `my-book-small.webp`。可选的 `"lite": {"ref":"starpage-lite","path":"path/to/book"}` 指向同一作者仓库中的 `lite.json` 所在目录。根目录用空字符串。省流版需按[教程](compression.md)检查，作者替换同名原图时也要更新。`featured` 标记轮播作品，数组中第一部被推荐的漫画就是首页首推。可用 `edition` 说明特殊的卷、话或番外结构。
 

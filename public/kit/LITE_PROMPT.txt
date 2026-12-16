@@ -10,7 +10,7 @@
 - 格式说明 https://github.com/TheMaJunjian/starpage-post/blob/main/docs/format.md
 - 压缩与上架说明 https://github.com/TheMaJunjian/starpage-post/blob/main/docs/compression.md
 - 将工具放在成稿目录外。使用 Node.js 24，下载 https://themajunjian.github.io/starpage-post/kit/check-comic.mjs 和 https://themajunjian.github.io/starpage-post/kit/compress-comic.mjs 。用各自的 .sha256 文件核对下载。压缩工具需在工具目录安装 npm install --no-save sharp@0.35.6 。网站阅读和日常检查不需要安装 sharp。
-- 若缺少清单，先按 https://themajunjian.github.io/starpage-post/kit/AI_PROMPT.txt 整理。把本次允许公开的清单和成稿复制到独立的 public-copy。核对书名、署名、描述、题材、授权的赞助字段和电影预告披露，确认不含私人说明、未选章节、未授权的译图或凭据。先运行 node check-comic.mjs ./public-copy --release --json 并解决错误。
+- 若缺少清单，先按 https://themajunjian.github.io/starpage-post/kit/AI_PROMPT.txt 整理。把本次允许公开的清单和成稿复制到独立的 public-copy。核对书名、署名、描述、题材、授权的赞助字段和电影预告披露（含已核实的上映资料），确认不含私人说明、未选章节、未授权的译图或凭据。先运行 node check-comic.mjs ./public-copy --release --json 并解决错误。
 - 新作品执行 node compress-comic.mjs ./public-copy ./web-output 。自动压缩封面、正文及译图，重写公开清单，保留故事顺序和各语言文本。输出目录必须是新目录。执行 node check-comic.mjs ./web-output --release --json 核对产物。遇到动态图片、超长条漫、错误、缺页或小字不清时先说明，不得擅自删页或覆盖原文件。只发布这一份时无需 lite 标记或任何额外分支。
 
 三、可选的双画质

@@ -6,7 +6,7 @@
 
 ## 电影漫画预告
 
-可选的顶层 `trailer` 会开启影片简介页。此时也要填写公开署名 `author`、不剧透的开场 `description` 和题材 `tags`。详见[预告清单规则](trailer.md#清单格式)、[三页英文对照样片](../public/samples/fog/comic.json)和[制作表单](https://themajunjian.github.io/starpage-post/?view=studio)。普通漫画可省略整个 `trailer`。
+可选的顶层 `trailer` 会开启影片简介页，并将作品归类为预告。真实影片可以在 `trailer` 中提供 `releaseStatus`、`releaseDate` 和 `releaseRegion`。虚构电影自动归为概念预告，省略这三个字段。此时也要填写公开署名 `author`、不剧透的开场 `description` 和题材 `tags`。详见[预告清单规则](trailer.md#清单格式)、[三页英文对照样片](../public/samples/fog/comic.json)和[制作表单](https://themajunjian.github.io/starpage-post/?view=studio)。普通漫画可省略整个 `trailer`。
 
 ## 单部漫画
 

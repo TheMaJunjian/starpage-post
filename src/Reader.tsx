@@ -481,7 +481,6 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
     {panel === 'finish' && <Modal title={trailer?'漫画预告结束':'已读至最后一页'} close={close} variant="reader-panel">
       {trailer ? <>
         <p>《{book.comic.title}》 · {trailerLabel(trailer)}</p>
-        {trailer.kind==='fictional' && <p className="hint">这是一部虚构电影的概念预告，暂无正片。</p>}
         <FilmDestination trailer={trailer}/>
         {direct && <button className="link film-send" onClick={()=>setPanel('share')}><Share2 size={16}/>分享漫画预告</button>}
       </> : <p>《{book.comic.title}》{lengthLabel(entry)}，共 {entry.pages} 页。</p>}

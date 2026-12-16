@@ -65,7 +65,7 @@ test('title, description, genre, translation and format filters combine and can 
   assert.equal(find({language:'any'}).length,7)
   assert.deepEqual(find({format:'novel'}),[stars,story])
   assert.deepEqual(find({format:'novel',language:'en'}),[story])
-  assert.deepEqual(find({format:'comic'}),[first,wind,neon,tanuki,orbit,mountain,film])
+  assert.deepEqual(find({format:'comic'}),[first,wind,neon,tanuki,orbit,mountain])
   assert.deepEqual(find({tag:'科幻',language:'en',format:'single'}),[neon,orbit])
   const filter={...defaults,query:'夜 & 夏',tag:'日常',format:'series',language:'ja',sort:'recent'}
   const url=new URL(storePath('/starpage-post/',filter),'https://example.com')
@@ -75,6 +75,34 @@ test('title, description, genre, translation and format filters combine and can 
   assert.equal(find({sort:'short'})[0].pages,2)
   assert.equal(find({sort:'long'})[0],first)
 })
+test('teasers have a separate channel with shareable release filters and reviewed public film fields',()=>{
+  assert.deepEqual(film.film,{kind:'fictional'})
+  const released={...film,key:'released',film:{kind:'authorized',releaseStatus:'released',releaseRegion:'中国大陆'},ad:true}
+  const upcoming={...film,key:'upcoming',film:{kind:'original',releaseStatus:'upcoming'},ad:false}
+  const old={...film,key:'old',film:undefined}
+  const stale={...film,key:'stale',film:{kind:'original',releaseStatus:'upcoming',releaseDate:'2020-05-01'}}
+  const items=[...works,released,upcoming,old,stale]
+  for (const [release,results] of Object.entries({released:[released],upcoming:[upcoming],unknown:[old,stale],concept:[film]})) {
+    const filter={...defaults,format:'preview',release,tag:'悬疑',language:'en',sort:'title'}
+    const url=new URL(storePath('/starpage-post/',filter),'https://example.com')
+    assert.deepEqual(filtersFrom(url.searchParams),filter)
+    assert.deepEqual(browse(items,filter,empty).selection.map(x=>x.book),results)
+  }
+  assert.equal(filtersFrom(new URLSearchParams('format=preview&release=constructor')).release,'')
+  assert.equal(filtersFrom(new URLSearchParams('format=novel&release=upcoming')).release,'')
+  assert.equal(storePath('/',{...defaults,release:'concept'}),'/')
+  assert.deepEqual(browse(items,{...defaults,query:'已上映 中国大陆'},empty).selection.map(x=>x.book),[released])
+  const sourceFilm=load('public/samples/fog/comic.json')
+  const manifest={...sourceFilm,trailer:{...sourceFilm.trailer,...released.film,ad:true}}
+  const draft=catalogEntry(repoSource('studio/release','main',''),JSON.stringify(manifest),'2026-01-02')
+  assert.deepEqual(draft.film,released.film)
+  const review=patch=>buildCatalog({version:1,works:[source.works[0],{...draft,...patch}]}).works[1]
+  assert.deepEqual(review({film:{...draft.film,privateNote:'secret'}}).film,released.film)
+  assert.throws(()=>review({preview:false}),/影片资料/)
+  assert.throws(()=>review({film:{kind:'fictional',releaseStatus:'released'}}),/releaseStatus/)
+  assert.throws(()=>review({film:{...draft.film,releaseDate:'not a date'}}),/releaseDate/)
+})
+
 test('recommendations use only books in the public catalog and keep imports off the storefront',()=>{
   const priv={...neon,title:'客户的私稿',key:'local/draft',source:{kind:'local'}}
   const data={entries:[priv],favorites:[priv.key],marks:{[priv.key]:{updated:9}}}

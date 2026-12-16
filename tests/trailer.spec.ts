@@ -14,6 +14,8 @@ const waitForPage=async(p:Page)=>expect(p.locator('.sheet.ok')).toBeVisible({tim
 test('film teaser shows the setup before reading, remembers progress, and shares from the introduction',async({page})=>{
   await page.goto('./')
   await click(page,'漫画预告')
+  await expect(page).toHaveURL(/\?format=preview$/)
+  await click(page,'查看电影简介')
   await expect(page).toHaveURL(/\?sample=fog$/)
   await expect(title(page)).toBeVisible()
   await expect(page.locator('.film-kicker')).toContainText('虚构电影')
@@ -26,6 +28,7 @@ test('film teaser shows the setup before reading, remembers progress, and shares
   await click(page,'阅读历史')
   await expect(page.locator('.book')).toHaveCount(0)
   await click(page,'漫画预告')
+  await click(page,film.title)
   await click(page,'收藏预告')
   await click(page,'书架')
   await click(page,'收藏')
@@ -106,7 +109,8 @@ test('creator prompt, kit, link builder, strict trailer requirement and web chec
 test('public GitHub subdirectories, optional film links, ad visibility and removal use the same preview', async({page})=>{
   const headers={'Access-Control-Allow-Origin':'*'}
   const dest='https://www.imdb.com/title/tt1234567/'
-  const remote={...film,title:'开场之前',trailer:{...film.trailer,kind:'authorized',ad:true,runtimeMinutes:92,ai:'assisted',link:dest}}
+  const remote={...film,title:'开场之前',trailer:{...film.trailer,kind:'authorized',ad:true,runtimeMinutes:92,ai:'assisted',link:dest,
+    releaseStatus:'released',releaseRegion:'中国大陆',releaseDate:'2020-02-29'}}
   const requests:string[]=[]
   page.on('request',r=>requests.push(r.url()))
   await page.route('https://raw.githubusercontent.com/**',route=>{
@@ -119,6 +123,7 @@ test('public GitHub subdirectories, optional film links, ad visibility and remov
   await expect(page.locator('.film-kicker')).toContainText('广告')
   await expect(page.locator('.film-kicker')).toContainText('AI 辅助')
   await expect(page.locator('.film-meta')).toContainText('正片 92 分钟')
+  await expect(page.locator('.film-release')).toHaveText('已上映 · 中国大陆 · 2020-02-29')
   await expect(page.locator('.film-destination')).toHaveAttribute('href',dest)
   await expect(page.locator('.film-destination')).toHaveAttribute('rel',/noreferrer.*sponsored/)
   await expect(page.locator('.film-notes')).toContainText('发布者声明')
@@ -128,13 +133,15 @@ test('public GitHub subdirectories, optional film links, ad visibility and remov
   await page.keyboard.press('End')
   await click(page,'分享漫画预告')
   await expect(shareUrl(page)).toHaveValue(/\?repo=studio\/new&ref=main&path=release$/)
-  await expect(page.getByLabel('推荐语和链接')).toHaveValue(/广告 · 授权宣传 · AI 辅助/)
+  await expect(page.getByLabel('推荐语和链接')).toHaveValue(/广告 · 授权宣传 · AI 辅助 · 已上映 · 中国大陆 · 2020-02-29/)
   await click(page,'关闭')
   await click(page,'下一页')
   await expect(page.getByRole('dialog').locator('.film-destination')).toHaveAttribute('href',dest)
   await page.getByRole('dialog').getByRole('button',{name:'返回电影简介'}).click()
   await click(page,'书架')
   await expect(page.locator('.book-info .ad-notice')).toHaveText('广告')
+  await page.reload()
+  await expect(page.locator('.book-info .book-release')).toHaveText('已上映 · 中国大陆 · 2020-02-29')
   await expect(page.locator('.book-info .book-kind')).toHaveText('预告')
   await expect(page.locator('.cover-link')).toHaveAccessibleName(/广告 · 预告/)
   await expect(page.locator('.cover-link')).toHaveText('')
@@ -196,6 +203,13 @@ test('missing, unsafe or incomplete trailer fields get actionable errors in the 
   await input.fill(JSON.stringify({...film,trailer:{...film.trailer,ad:undefined}}))
   await click(page,'开始检查')
   await expect(result).toContainText('trailer.ad')
+  await input.fill(JSON.stringify({...film,trailer:{...film.trailer,releaseStatus:'released'}}))
+  await click(page,'开始检查')
+  await expect(result).toContainText('trailer.releaseStatus')
+  await input.fill(JSON.stringify({...film,trailer:{...film.trailer,kind:'original',releaseStatus:'upcoming',releaseDate:'2020-01-01'}}))
+  await click(page,'开始检查')
+  await expect(result).toContainText('verify_release_date')
+  await expect(result).toContainText('上映状态待确认')
   await click(page,'填入预告示例')
   await click(page,'开始检查')
   await expect(result).toContainText('清单格式通过')
@@ -207,7 +221,7 @@ test('the film share entry includes film-specific social tags and opens the intr
   const html=await res!.text()
   expect(html).toContain('property="og:title" content="雾里多了一站 · 漫画预告 · 星页邮局"')
   for(const tag of ['name="description"', 'property="og:description"']) {
-    expect(html).toContain(tag+' content="虚构电影 · AI 生成。'+film.description+'"')
+    expect(html).toContain(tag+' content="虚构电影 · AI 生成 · 暂无正片。'+film.description+'"')
   }
   expect(html).toContain('https://themajunjian.github.io/starpage-post/samples/fog/poster.webp')
   expect(html).not.toContain('samples/wind')

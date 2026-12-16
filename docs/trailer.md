@@ -2,7 +2,7 @@
 
 读者先看人物、处境、类型和节奏，再决定要不要翻开漫画。翻到最后一页，谜底依然在电影里。
 
-[看虚构样片《雾里多了一站》](https://themajunjian.github.io/starpage-post/?sample=fog) · [制作漫画预告](https://themajunjian.github.io/starpage-post/?view=studio) · [下载样例包](https://themajunjian.github.io/starpage-post/kit/trailer-template.zip) · [给 AI 的完整提示词](https://themajunjian.github.io/starpage-post/kit/TRAILER_PROMPT.txt)
+[浏览预告专区](https://themajunjian.github.io/starpage-post/?format=preview) · [看虚构样片《雾里多了一站》](https://themajunjian.github.io/starpage-post/?sample=fog) · [制作漫画预告](https://themajunjian.github.io/starpage-post/?view=studio) · [下载样例包](https://themajunjian.github.io/starpage-post/kit/trailer-template.zip) · [给 AI 的完整提示词](https://themajunjian.github.io/starpage-post/kit/TRAILER_PROMPT.txt)
 
 对其他 Codex 会话，可以直接说「请读 https://themajunjian.github.io/starpage-post/llms.txt 的电影漫画预告流程，用我确认可公开的开场制作预告，先交付分镜、成稿和发布检查报告。」
 
@@ -67,11 +67,35 @@ README.md
 | `kind` | 必填。`fictional` 虚构电影、`original` 自制电影、`authorized` 授权宣传、`independent` 独立介绍。按实际关系选择，声明由发布者提供。 |
 | `ai` | 必填，说明这支预告的制作方式。`generated` 为 AI 生成，`assisted` 为 AI 辅助，`none` 为人工创作。 |
 | `ad` | 必填。广告用布尔值 `true`，其余用 `false`。前者在预告页和阅读器中标明「广告」。 |
+| `releaseStatus` | 真实影片已上映填 `released`，确认尚未上映填 `upcoming`。未核实就省略，显示「上映状态待确认」。 |
+| `releaseDate` | 选填，格式为 `YYYY-MM-DD` 的有效日期。已上映时填实际日期，未上映时填片方公布的预计日期。 |
+| `releaseRegion` | 选填，40 字内的上映地区。影片在不同地区有不同档期时，明确本次介绍的地区。 |
 | `hook` | 必填，80 字内的一句悬念。 |
 | `tone`、`audience` | 必填，各 160 字内。分别交代观影氛围和适合的口味。 |
 | `contentNote` | 选填，160 字内。用中性词提醒可能引起不适的内容，避免说出关键人物与结果。 |
 | `runtimeMinutes` | 选填，已确认的正片时长，单位为分钟，填写正整数。预告的页数由阅读器计算。 |
 | `link` | 选填，真实影片可指向一条已核对的站外影片页或视频。虚构示例应省略。 |
+
+### 影片状态与宣传声明
+
+有 `trailer` 的作品归入「预告」。虚构电影用 `kind` 的 `fictional` 值，自动归为「概念预告 · 暂无正片」，省略上映状态、日期、地区和站外链接。真实影片只有在已确认状态时才能填写日期和地区。尚未定档的真实影片可填 `upcoming` 并省略日期。
+
+假设作者已确认一部自制电影尚未上映，暂时没有定档，可在该片的 `trailer` 中这样填写。示例只展示相关字段，其余必填信息按上表补齐。
+
+```json
+{
+  "kind": "original",
+  "ad": false,
+  "releaseStatus": "upcoming",
+  "releaseRegion": "中国大陆"
+}
+```
+
+`ad` 只说明是否为广告。已上映电影的付费宣传仍需填写 `true`。站外链接、预告上线时间、作品上架时间都不能用来推断正片是否上映。已上映也不代表正在院线上映或可以在线观看。
+
+若预计日期早于读者设备的当天，或「已上映」日期还在未来，网站会显示「上映状态待确认」，检查工具会提示 `verify_release_date`。实际上映后先核实该地区的情况，再把 `releaseStatus` 改为 `released`，修正日期或省略未核实的日期。若作品已上架，另请[更新书城条目](https://github.com/TheMaJunjian/starpage-post/issues/new?template=listing.yml)。
+
+### 链接与译文
 
 短文字使用单行纯文本。`trailer` 内不接受额外字段。`link` 仅支持下面的 HTTPS 格式，替换尖括号中的内容，去掉短链与跟踪参数。网页不会自动请求影片链接。请确认跳转目标和站外剧透风险。
 

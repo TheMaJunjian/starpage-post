@@ -1,4 +1,5 @@
 import { isObject, parseManifest, sourceKey, type Book, type Entry, type Marks, type Source } from './model.ts'
+import { filmInfo } from './trailer.ts'
 import type { Listing } from './catalog.ts'
 import { describeWork, parseNovel, type Work, type NovelBook } from './novel.ts'
 import { rawUrl, repoSource, requestChapter, sourcePath, encodePath } from './sources.ts'
@@ -77,7 +78,13 @@ export function loadShelf(): ShelfData {
           typeof item.cover !== 'string' || !Number.isSafeInteger(item.count) || !Number.isSafeInteger(item.pages)) continue
       const source = repoSource(s.repo, s.ref, sourcePath(s))
       if (item.cover || !source.novel) rawUrl(source, item.cover)
-      if (sourceKey(source) === item.key) entries.push({ ...item, source })
+      if (sourceKey(source) === item.key) {
+        const entry:Entry={...item,source}
+        if (entry.preview && entry.film) {
+          try { entry.film=filmInfo(entry.film) } catch { delete entry.film }
+        }
+        entries.push(entry)
+      }
     } catch { /* A damaged bookmark should not prevent opening other books. */ }
   }
   const keys = new Set([...entries.map(e => e.key), ...listedByKey.keys()])

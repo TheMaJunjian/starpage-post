@@ -26,6 +26,8 @@
 .film-demo h1 { font:400 clamp(42px,4.7vw,68px)/1.18 'Starpage Post Fog','KaiTi',serif; }
 .film-meta { color:#f3dbac; font-size:14px; gap:0 10px; }
 .film-meta span:not(:first-child)::before { content:'·'; margin-right:10px; color:#ffffff99; }
+.film-release { display:flex; align-items:center; gap:7px; margin-top:9px; color:#ffe3a6; font-size:14px; font-weight:600; }
+.film-release svg { flex:none; }
 .film-intro p { font-size:clamp(16px,1.4vw,20px); margin:20px 0 25px; line-height:1.65; text-wrap:pretty; }
 .film-actions { gap:10px; }
 .film-actions button { height:44px; }
@@ -69,11 +71,17 @@
 .studio-top h1 { max-width:14em; font-size:clamp(25px,3vw,34px); line-height:1.35; text-wrap:balance; margin:12px 0; }
 .studio-top p { font-size:14px; line-height:1.85; }
 .studio-top .secondary { color:var(--ink); }
+.film-studio .primary { background:#ac3e23; }
+.film-studio .studio-top .primary { background:#ffdb98; color:#302312; }
+.film-studio .studio-top .primary:hover { background:#ffe8bf; color:#302312; }
+.film-studio .studio-fields :is(input,textarea)::placeholder { color:var(--muted); opacity:1; }
 .film-flow { list-style:none; gap:10px; padding:0; margin:0 0 20px; }
 .film-flow li { flex:1 1 175px; border-radius:11px; padding:14px 16px; background:var(--soft); font-weight:600; }
 .film-flow b { display:inline-block; font-size:12px; margin-right:10px; color:color-mix(in srgb,var(--accent),var(--ink) 16%); }
 .film-flow span { display:block; margin-top:6px; font-size:14px; font-weight:400; color:var(--muted); }
-.studio-fields { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+.studio-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+.studio-fields .release-help { align-self:center; font-size:13px; margin:0; color:var(--muted); }
+.studio-fields input[type=date] { width:100%; min-width:0; }
 .studio-wide { grid-column:1/-1; }
 .studio-fields select, .studio-fields .field textarea {
   width:100%; margin:0; padding:10px 12px; border:1px solid var(--edge); border-radius:10px;

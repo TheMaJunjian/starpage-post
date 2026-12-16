@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState, type TouchEvent } from 'react'
+import { useRef, useState, type TouchEvent } from 'react'
 import { ArrowRight, BookOpen, Bookmark, ChevronLeft, ChevronRight, CirclePlus, Clapperboard, Ellipsis,
   Compass, History, LayoutGrid, LibraryBig, List, Moon, PenLine, Search, Sun, Trash2, X } from 'lucide-react'
 import { catalog, coverUrl, lengthLabel, listedByKey, prefersLite, samples, timeLabel, type Preferences, type ShelfData } from './library.ts'
-import { browse, defaults, filtersFrom, formats, genreTags, matches, personalBooks, rankings, storePath,
+import { browse, defaults, formats, genreTags, matches, matchesFormat, personalBooks, rankings, storePath,
   type Filters, type Format, type Ranking } from './catalog.ts'
+import { releaseLabels, releaseText, type FilmStatus } from './trailer.ts'
 import { languageName } from './editions.ts'
 import type { Work } from './novel.ts'
 import { type Entry, type Progress, type Source } from './model.ts'
@@ -62,14 +63,14 @@ type Common = {
   setQuality: (q: 'lite'|'original') => void
 }
 const highlights=catalog.filter(item=>item.featured)
-const mediaTabs={all:'全部作品',comic:'漫画',novel:'小说'} as const
-const tags=genreTags(catalog)
+const mediaTabs={all:'全部作品',comic:'漫画',novel:'小说',preview:'预告'} as const
+const releases={ '':'全部', ...releaseLabels }
 const languages=[...new Set(catalog.flatMap(b=>b.translations))]
 const personalTabs={all:'全部',reading:'在读',finished:'已读完',saved:'收藏'}
 const readText=(mark?:Progress,book?:Entry)=>mark?.finished?(book?.status==='ongoing'?'查看更新':'重新阅读'):mark?'继续阅读':'开始阅读'
 
 function Hero({ data, read, favorite, quality, setQuality, cache, format }: Common & {format:Format}) {
-  const matching=highlights.filter(b=>format==='novel'?b.novel:format==='all'||!b.novel)
+  const matching=highlights.filter(b=>matchesFormat(b,format==='single'||format==='series'?'comic':format))
   const featured=matching.length?matching:highlights
   const [slide, setSlide] = useState(0)
   const book=featured[slide]
@@ -136,6 +137,8 @@ function Hero({ data, read, favorite, quality, setQuality, cache, format }: Comm
 
 type ShelfProps = Common & {
   view: View
+  storeFilters: Filters
+  setStoreFilters: (next: Filters) => void
   details: (entry: Entry) => void
   add: () => void
   layout: Preferences['layout']
@@ -154,17 +157,26 @@ function progressText(entry:Entry,mark: Progress) {
 function StoreFilters({filters,change,reset,personal}:{
   filters:Filters;change:(values:Partial<Filters>)=>void;reset:()=>void;personal:boolean
 }) {
-  const active=!!(filters.query || filters.tag || filters.language || !(filters.format in mediaTabs) || filters.sort!=='featured')
+  const previews=filters.format==='preview'
+  const active=!!(filters.query || filters.tag || filters.language || filters.release || !(filters.format in mediaTabs) || filters.sort!=='featured')
+  const tags=genreTags(catalog.filter(b=>matchesFormat(b,filters.format)))
   return <>
     <div className="filter-bar">
-      <div className="tag-bar" role="group" aria-label="按题材筛选">
-        {['',...(filters.format==='novel'?genreTags(catalog.filter(b=>b.novel)):filters.format==='comic'?genreTags(catalog.filter(b=>!b.novel)):tags)].map(tag=><button key={tag} aria-pressed={filters.tag===tag}
+      {previews ? <div className="tag-bar release-filters" role="group" aria-label="按上映状态筛选">
+        {(Object.keys(releases) as (FilmStatus|'')[]).map(status=>
+          <button key={status} aria-pressed={filters.release===status} onClick={()=>change({release:status})}>{releases[status]}</button>)}
+      </div> : <div className="tag-bar" role="group" aria-label="按题材筛选">
+        {['',...tags].map(tag=><button key={tag} aria-pressed={filters.tag===tag}
           onClick={()=>change({tag:tag===filters.tag?'':tag})}>{tag||'全部'}</button>)}
-      </div>
+      </div>}
       <div className="facets">
-        <select aria-label="作品形式" value={filters.format} onChange={e=>change({format:e.target.value as Format})}>
+        {previews ? <select aria-label="影片题材" value={filters.tag} onChange={e=>change({tag:e.target.value})}>
+          <option value="">全部题材</option>
+          {tags.map(t=><option key={t}>{t}</option>)}
+          {filters.tag && !tags.includes(filters.tag) && <option>{filters.tag}</option>}
+        </select> : <select aria-label="作品形式" value={filters.format} onChange={e=>change({format:e.target.value as Format})}>
           {Object.entries(formats).map(([id,name])=><option key={id} value={id}>{name}</option>)}
-        </select>
+        </select>}
         <select aria-label="翻译语言" value={filters.language} onChange={e=>change({language:e.target.value})}>
           <option value="">全部译文</option><option value="any">有翻译</option>
           {languages.map(code=><option key={code} value={code}>{languageName(code)}</option>)}
@@ -179,7 +191,7 @@ function StoreFilters({filters,change,reset,personal}:{
     {active && <div className="filter-note">
       <span>{filters.sort==='relevant' ? (personal?'按你在本机收藏和读过的作品推荐，优先展示同题材的新书。':
         '还没有匹配的偏好，先看看编辑推荐。收藏或阅读后再来试试。') :
-        [filters.tag,filters.query.trim() && '“'+filters.query.trim()+'”'].filter(Boolean).join(' · ')}</span>
+        [filters.release && releaseLabels[filters.release],filters.tag,filters.query.trim() && '“'+filters.query.trim()+'”'].filter(Boolean).join(' · ')}</span>
       <button onClick={reset}><X size={14}/>重置筛选</button>
     </div>}
   </>
@@ -189,6 +201,7 @@ function BookCard({row,props,eager}:{row:Row;props:ShelfProps;eager:boolean}) {
   const {data,cache,details,read,view,favorite,layout}=props
   const {book:entry,reason}=row
   const store=view==='store'
+  const inChannel=store && props.storeFilters.format==='preview'
   const Heading=store?'h3':'h2'
   const mark=data.marks[entry.key]
   const progress=mark && progressText(entry,mark)
@@ -200,10 +213,11 @@ function BookCard({row,props,eager}:{row:Row;props:ShelfProps;eager:boolean}) {
     entry.source.kind==='github'?entry.source.repo:entry.tags.join(' · ')
   const kind=entry.preview?'预告':entry.novel?'小说':'漫画'
   const length=entry.preview?entry.pages+' 页':lengthLabel(entry)
+  const release=entry.preview?releaseText(entry.film):''
   return <article className="book">
-    <button className="cover-link" onClick={()=>read(entry.source)}
-      aria-label={'阅读「'+title+'」 '+(entry.ad?'广告 · ':'')+kind+(progress?' '+progress:'')}>
-      <Cover url={url} title={entry.title} key={url} eager={eager}/>
+    <button className={inChannel?'cover-link wide-cover':'cover-link'} onClick={()=>read(entry.source)}
+      aria-label={'阅读「'+title+'」 '+(entry.ad?'广告 · ':'')+kind+(release?' '+release:'')+(progress?' '+progress:'')}>
+      <Cover url={url} title={entry.title} key={inChannel?'wide:'+url:url} eager={eager}/>
     </button>
     <div className="book-info">
       <Heading><button title={title} onClick={()=>read(entry.source)}>{title}</button></Heading>
@@ -219,13 +233,17 @@ function BookCard({row,props,eager}:{row:Row;props:ShelfProps;eager:boolean}) {
           <IconButton className="details-link" label={title+' 详情'} onClick={()=>details(entry)}><Ellipsis size={18}/></IconButton>
         </div>
       </div>
+      {release && <p className="book-release">{release}</p>}
       {origin && <p className="book-origin">{origin}</p>}
       {progress && <small className="progress-tag">{progress}</small>}
       {store && info && <div className="book-intro">{info.intro}</div>}
       {reason && <small className="reason">{reason}</small>}
+      {inChannel && layout==='grid' && <button className="ink-button open-preview" onClick={()=>read(entry.source)}>
+        查看电影简介<ArrowRight size={16}/>
+      </button>}
       {view==='history' && mark && <time dateTime={new Date(mark.updated).toISOString()}>{timeLabel(mark.updated)}</time>}
     </div>
-    {layout==='list' && <button className="read-link link" onClick={()=>read(entry.source)}>{readText(mark,entry)}<ArrowRight size={16}/></button>}
+    {layout==='list' && <button className="read-link link" onClick={()=>read(entry.source)}>{entry.preview?'查看电影简介':readText(mark,entry)}<ArrowRight size={16}/></button>}
   </article>
 }
 
@@ -234,20 +252,24 @@ export function Shelf(props: ShelfProps) {
   const store=view==='store'
   const isHistory=view==='history'
   const [tab,setTab]=useState<keyof typeof personalTabs>('all')
-  const [filters,setFilters]=useState(()=>store ? filtersFrom(new URLSearchParams(location.search)) : defaults)
-  const activeMedia=filters.format==='novel'?'novel':filters.format==='all'?'all':'comic'
+  const [localFilters,setLocalFilters]=useState(defaults)
+  const filters=store?props.storeFilters:localFilters
+  const activeMedia=filters.format==='single'||filters.format==='series'?'comic':filters.format
+  const previews=store && activeMedia==='preview'
   const query=filters.query
-  useEffect(()=>{
-    if (!store) return
-    const pop=()=>setFilters(filtersFrom(new URLSearchParams(location.search)))
-    window.addEventListener('popstate',pop)
-    return ()=>window.removeEventListener('popstate',pop)
-  },[store])
   function change(patch:Partial<Filters>) {
     const next={...filters,...patch}
-    setFilters(next)
-    if (store) window.history.replaceState(null,'',storePath(location.pathname,next))
+    if (!store) { setLocalFilters(next); return }
+    if (next.format!=='preview') next.release=''
+    if (patch.format && next.tag && !catalog.some(b=>matchesFormat(b,next.format) && b.tags.includes(next.tag))) next.tag=''
+    props.setStoreFilters(next)
+    const url=storePath(location.pathname,next)
+    if (previews!==(next.format==='preview')) {
+      window.history.pushState(null,'',url)
+      window.scrollTo(0,0)
+    } else window.history.replaceState(null,'',url)
   }
+  const reset=()=>change(previews?{...defaults,format:'preview'}:defaults)
   const personalList=store?[]:personalBooks(catalog,data).filter(b=>!isHistory||data.marks[b.key])
   const {selection,personal}=browse(store?catalog:[],filters,data)
   const list:Row[]=store?selection.map(({book,reason})=>({book,reason:filters.sort==='recent'?
@@ -257,17 +279,24 @@ export function Shelf(props: ShelfProps) {
       return matches(book,query) && (tab==='all' || (tab==='saved' && data.favorites.includes(book.key)) ||
         (tab==='reading' && mark && !mark.finished) || (tab==='finished' && mark?.finished))
     }).map(book=>({book}))
-  return <main className={'shell shelf '+(store?'bookstore':'personal')}>
-    {store && <Hero {...props} key={filters.format} format={filters.format}/>}
+  return <main className={'shell shelf '+(previews?'bookstore preview-channel':store?'bookstore':'personal')}>
+    {previews ? <div className="preview-intro">
+      <div>
+        <h1><Clapperboard size={25}/>漫画预告</h1>
+        <p>读几页开场，看看这部电影合不合你的口味。</p>
+      </div>
+      <button className="secondary" onClick={()=>go('studio')}><PenLine size={16}/>制作漫画预告</button>
+    </div> : store && <Hero {...props} key={filters.format} format={filters.format}/>}
     <section className="collection" aria-labelledby="shelf-title">
       <div className="shelf-toolbar">
         <div className="section-title">
           {store?<><h2 className="visually-hidden" id="shelf-title">书城作品</h2>
             <div role="group" aria-label="书城分区" className="media-tabs">
               {(Object.keys(mediaTabs) as (keyof typeof mediaTabs)[]).map(format=>
-                <button key={format} aria-label={mediaTabs[format]} aria-pressed={format===activeMedia}
-                  onClick={()=>change({format,tag:''})}>{mediaTabs[format]}
-                  {format===activeMedia && <span className="book-count" aria-live="polite">{list.length}</span>}</button>)}
+                <span className="media-tab" key={format}>
+                  <button aria-pressed={format===activeMedia} onClick={()=>change({format,tag:''})}>{mediaTabs[format]}</button>
+                  {format===activeMedia && <span className="book-count" role="status">{list.length}<span className="visually-hidden"> 部作品</span></span>}
+                </span>)}
             </div></>:<h1 id="shelf-title">{isHistory?'阅读历史':'我的书架'}</h1>}
           {!store && <span className="book-count" aria-live="polite">{list.length}</span>}
         </div>
@@ -285,7 +314,7 @@ export function Shelf(props: ShelfProps) {
           </div>
         </div>
       </div>
-      {store?<StoreFilters filters={filters} change={change} reset={()=>change(defaults)} personal={personal}/>:
+      {store?<StoreFilters filters={filters} change={change} reset={reset} personal={personal}/>:
         isHistory?<p className="history-hint">阅读记录仅保存在此浏览器中。</p>:
         <div className="personal-bar">
           <div className="tag-bar" aria-label="书架筛选" role="group">
@@ -298,11 +327,11 @@ export function Shelf(props: ShelfProps) {
         {list.map((row,i)=><BookCard key={row.book.key} row={row} props={props} eager={i<5}/>)}
       </div>:<div className="empty">
         {query || store?<Search/>:tab==='saved'?<Bookmark/>:isHistory?<History/>:<LibraryBig/>}
-        <h2>{query || store?'没有找到相关作品':isHistory?'还没有阅读记录':tab==='saved'?'还没有收藏的作品':
+        <h2>{previews?'没有符合条件的预告':query || store?'没有找到相关作品':isHistory?'还没有阅读记录':tab==='saved'?'还没有收藏的作品':
           tab==='all'?'书架还是空的':'这里暂时没有作品'}</h2>
-        <p>{query || store?'试试其他书名、作者或题材。':'逛逛书城，点一下书签，喜欢的作品就会留在书架上。'}</p>
-        <button className="secondary" onClick={()=>store || query?change(defaults):go('store')}>
-          {store?'查看全部作品':query?'清除搜索':'去书城逛逛'}</button>
+        <p>{previews?'试试其他上映状态或题材。':query || store?'试试其他书名、作者或题材。':'逛逛书城，点一下书签，喜欢的作品就会留在书架上。'}</p>
+        <button className="secondary" onClick={()=>store || query?reset():go('store')}>
+          {previews?'查看全部预告':store?'查看全部作品':query?'清除搜索':'去书城逛逛'}</button>
       </div>}
       {store && <div className="list-work"><span>有作品想与读者分享？</span>
         <a className="link" href={PROJECT_URL+'/blob/main/docs/catalog.md'} target="_blank" rel="noreferrer">如何上架书城<ArrowRight size={16}/></a>

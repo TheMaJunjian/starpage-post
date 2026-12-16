@@ -5,6 +5,7 @@ import { zipSync } from 'fflate'
 import { imagePaths, parseManifest, serialize } from '../src/model.ts'
 import { novelFiles, parseNovel } from '../src/novel.ts'
 import { PUBLIC_URL } from '../src/sources.ts'
+import { trailerLabel } from '../src/trailer.ts'
 import { writeCatalog } from './catalog.mjs'
 
 writeCatalog()
@@ -73,7 +74,7 @@ writeFileSync('public/kit/trailer-template.zip',zipSync({
 // GitHub Pages cannot select social tags from query parameters. Give this bundled film its own entry.
 const escapeHtml=value=>value.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const filmTitle=escapeHtml(film.title+' · 漫画预告 · 星页邮局')
-const summary=escapeHtml('虚构电影 · AI 生成。'+film.description)
+const summary=escapeHtml(trailerLabel(film.trailer)+'。'+film.description)
 const entry=readFileSync('index.html','utf8')
   .replace(/<title>.*?<\/title>/,()=>'<title>'+filmTitle+'</title>')
   .replace(/(<meta (?:name="description"|property="og:description") content=")[^"]*/g,(_,prefix)=>prefix+summary)

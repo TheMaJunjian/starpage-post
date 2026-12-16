@@ -66,7 +66,7 @@ function ReportView({report,scopeNote,preview,previewing,url}:{
       <h3>{s.title}</h3>
       {report.novel?<p>小说 · {s.chapters} 章{report.scope!=='manifest' && ' · 找到 '+s.checkedFiles+' 个文件'}</p>:<p>{s.chapters} 话 · {s.pages} 页 · {s.transcripts} 页原文 · {s.images} 张引用图片
         {report.scope!=='manifest' && ' · 找到 '+s.checkedFiles+' 张'}</p>}
-        {report.trailer && <p>漫画预告 · {report.trailer}。请人工核对授权、片方声明、链接，以及每张画面和译文是否剧透。</p>}
+        {report.trailer && <p>漫画预告 · {report.trailer}。请人工核对上映资料、授权、片方声明、链接，以及每张画面和译文是否剧透。</p>}
         {report.supportProviders && <p>支持作者 · {report.supportProviders.join('、')}。仅检查地址格式，发布前请打开主页核对收款人。</p>}
     </div>}
     {report.languages.length>0 && <div className="coverage">
@@ -267,7 +267,7 @@ export default function CheckPage({guide,open}:Props) {
       <div className="release-check">
         <label><input type="checkbox" checked={requireTrailer} onChange={e=>{reset();setRequireTrailer(e.target.checked)}}/>
           要求漫画预告资料</label>
-        {requireTrailer && <p>必须有 trailer 和电影简介。请另行审查剧透及授权。</p>}
+        {requireTrailer && <p>必须有 trailer 和电影简介。检查上映字段格式，实际档期、剧透及授权需人工核实。</p>}
       </div>
       {dirs.length>1 && <label className="field check-dirs">
         发现 {dirs.length} 部作品，请选择要检查的目录

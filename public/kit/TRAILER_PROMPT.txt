@@ -76,6 +76,9 @@
 字段约定
 - version 为 1。title 为片名，author 为可公开的预告署名，description 写无剧透的开场，tags 至少一个题材。cover 建议使用独立横图。language 是原文语言，例如 zh-Hans。mode 可用 paged 或 scroll。direction 可用 ltr 或 rtl。
 - 要在阅读前显示影片简介页，顶层必须有 trailer。kind 选 fictional（虚构电影）、original（自制电影）、authorized（授权宣传）或 independent（独立介绍）。ai 如实选 generated（AI 生成）、assisted（AI 辅助）或 none（人工创作）。ad 必须是布尔值，广告填 true，否则填 false。不要自行猜测声明，不确定时向我核实。
+- 上映状态与广告声明分别填写。真实电影只按我核准的上映资料在 trailer 里写 releaseStatus。已上映填 "released"，确认未上映填 "upcoming"。没有可靠消息时省略上映字段，保留待确认。不要从链接、预告发布日期、付费情况、片长或今日日期推断正片已上映。
+- 仅在已填 releaseStatus 时，按需加入 releaseRegion（上映地区，最多 40 字）和 releaseDate（有效日期 YYYY-MM-DD）。已上映时用实际上映日，未上映时只用已公布的预计上映日。未定档就省略日期。虚构电影自动归为概念预告，省略 releaseStatus、releaseRegion、releaseDate 和 link。表单的「上映资料」只提供字段值，不要把中文字段名或整段表单写入清单。
+- 遇到 verify_release_date 时，向我核实改档或上映情况。已过预计日期的影片不会自动标为已上映。获准更新后再修改公开清单，提醒我为已收录作品申请更新书城条目。
 - hook 用最多 80 字说出一个有画面感的问题。tone 写节奏与情绪，audience 写适合的观影口味。可选 contentNote 写内容提醒，后三项各最多 160 字。均为非空单行纯文本。正片时长已核实时可加 runtimeMinutes 正整数，单位为分钟。
 - 真实影片可选 link，限 https://movie.douban.com/subject/数字/、https://www.imdb.com/title/tt加数字/、https://www.bilibili.com/video/BV加10位字母数字/ 或 https://www.youtube.com/watch?v=11位视频ID 。只用我核对过的直达地址，无跟踪参数。虚构电影不加链接。不要在 trailer 放其他字段。
 - 仅在我主动指定时，为顶层 support 填入我确认的爱发电或 Ko-fi 作者主页。不要替我选择收款人。
@@ -85,4 +88,4 @@
 1. 发布包样例 https://themajunjian.github.io/starpage-post/kit/trailer-template.zip 。样例中 release/ 是演示作品，tools/ 是工具。把我自己的作品放在另建的空目录中。机器可读规则 https://themajunjian.github.io/starpage-post/kit/comic.schema.json 。
 2. 在包含 release/ 与 tools/ 的目录，用 Node.js 运行 node tools/check-comic.mjs release --release --require-trailer --strict --json 。需要全书英文译文时再加 --require-text en，需要逐页译图时加 --require-images en。脚本可从 https://themajunjian.github.io/starpage-post/kit/check-comic.mjs 下载，校验值为同地址加 .sha256 。无法运行时说明未验证的项目，使用 https://themajunjian.github.io/starpage-post/?view=check&release=1&trailer=1 检查独立目录。
 3. 人工复核所有画面、字幕、旁白、译文、图片说明、封面、文件名、图片内嵌元数据、分享文字和外部地址是否泄露谜底、个人资料或未授权内容。检查结果不能代替权利核实和人工防剧透审稿。保留必要的 AI 标识。先在本地打开 release 文件夹，试读简介、每一页和每个翻译。
-4. 交付分镜与预告文案、实际生成的文件清单、检查报告和仍需作者核实的事项。发布需要我的明确授权，未获授权时停在本地。获准后只把 release/ 内核准的内容提交到指定公开仓库，不要公开创作库或其历史、不上传工具、密钥、私密原稿。链接格式为 https://themajunjian.github.io/starpage-post/?repo=OWNER/REPO ，必要时加 &ref=分支&path=目录 ，对参数编码。不要附加 ch、page，让读者先看简介。用未登录窗口验证后再交付可分享的真实链接。
+4. 交付分镜与预告文案、实际生成的文件清单、检查报告和仍需作者核实的事项。核对简介和分享文案的上映状态、地区、日期与广告声明。发布需要我的明确授权，未获授权时停在本地。获准后只把 release/ 内核准的内容提交到指定公开仓库，不要公开创作库或其历史、不上传工具、密钥、私密原稿。链接格式为 https://themajunjian.github.io/starpage-post/?repo=OWNER/REPO ，必要时加 &ref=分支&path=目录 ，对参数编码。不要附加 ch、page，让读者先看简介。用未登录窗口验证后再交付可分享的真实链接。

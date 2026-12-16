@@ -41,7 +41,8 @@ export function Cover({url, title, eager = false}: {url?: string; title: string;
   function fillMargins(image: HTMLImageElement) {
     const canvas = matte.current
     if (!canvas) return
-    canvas.hidden = Math.abs(image.naturalWidth / image.naturalHeight - 2/3) < 0.01
+    const ratio = image.clientHeight ? image.clientWidth / image.clientHeight : 2/3
+    canvas.hidden = Math.abs(image.naturalWidth / image.naturalHeight - ratio) < 0.01
     if (!canvas.hidden) canvas.getContext('2d')?.drawImage(image, 0, 0, canvas.width, canvas.height)
   }
   return <>

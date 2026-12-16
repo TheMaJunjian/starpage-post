@@ -248,6 +248,26 @@
         "link": {
           "type": "string",
           "pattern": "^https://(movie\\.douban\\.com/subject/[1-9][0-9]{0,11}/?|www\\.imdb\\.com/title/tt[0-9]{7,12}/?|www\\.bilibili\\.com/video/BV[A-Za-z0-9]{10}/?|www\\.youtube\\.com/watch\\?v=[A-Za-z0-9_-]{11})$"
+        },
+        "releaseStatus": {
+          "description": "真实影片的上映情况。已上映填 released，未上映填 upcoming，待确认时省略。与广告声明相互独立。",
+          "enum": [
+            "released",
+            "upcoming"
+          ]
+        },
+        "releaseDate": {
+          "description": "所填地区的正式或预计上映日，未知时省略。",
+          "type": "string",
+          "format": "date",
+          "pattern": "^[1-9][0-9]{3}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$"
+        },
+        "releaseRegion": {
+          "description": "上映状态和日期所适用的地区。",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "pattern": "^(?!.*[\\u0000-\\u001f\\u007f\\u202a-\\u202e\\u2066-\\u2069])(?=.*\\S).+$"
         }
       },
       "if": {
@@ -258,11 +278,20 @@
         }
       },
       "then": {
-        "not": {
-          "required": [
-            "link"
-          ]
+        "properties": {
+          "link": false,
+          "releaseStatus": false,
+          "releaseDate": false,
+          "releaseRegion": false
         }
+      },
+      "dependentRequired": {
+        "releaseDate": [
+          "releaseStatus"
+        ],
+        "releaseRegion": [
+          "releaseStatus"
+        ]
       }
     }
   },

@@ -28,7 +28,7 @@ body:
     id: work
     attributes:
       label: 作品名、形式（漫画、小说或漫画预告）、署名和申请内容
-      description: 上架请提供一句无剧透简介、题材、创作方式、内容提醒和可选的翻译语言。更新或撤回请说明涉及的项目。
+      description: 上架请提供一句无剧透简介、题材、创作方式、内容提醒和可选的翻译语言。预告请说明是否为广告、正片上映状态和已确认的地区及日期。更新或撤回请说明涉及的项目。
     validations:
       required: true
   - type: dropdown

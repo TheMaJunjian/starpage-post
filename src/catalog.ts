@@ -1,6 +1,7 @@
 import { describe, sourceKey, type Comic, type Entry, type Marks, type Source } from './model.ts'
 import { describeNovel, novelLanguages, type Novel } from './novel.ts'
 import { availableLanguages } from './editions.ts'
+import { filmStatus, releaseLabels, releaseText, type FilmStatus } from './trailer.ts'
 import { LITE_BRANCH, type LiteSource } from './lite.ts'
 
 export type Listing = Entry & {
@@ -16,14 +17,14 @@ export type Listing = Entry & {
 }
 export type Ranking = 'featured' | 'relevant' | 'recent' | 'short' | 'long' | 'title'
 export type Format = 'all' | 'novel' | 'comic' | 'single' | 'series' | 'preview'
-export type Filters = { query:string; tag:string; format:Format; language:string; sort:Ranking }
+export type Filters = { query:string; tag:string; format:Format; release:FilmStatus|''; language:string; sort:Ranking }
 export type ReadingData = { entries: Entry[]; favorites: string[]; marks: Marks }
 
 export const rankings = {
   featured:'编辑推荐', relevant:'猜你喜欢', recent:'最近上架', short:'短篇优先', long:'长篇优先', title:'按书名',
 } as const
 export const formats = {all:'全部形式',novel:'小说',comic:'全部漫画',single:'短篇漫画',series:'多话漫画',preview:'漫画预告'} as const
-export const defaults:Filters = {query:'',tag:'',format:'all',language:'',sort:'featured'}
+export const defaults:Filters = {query:'',tag:'',format:'all',release:'',language:'',sort:'featured'}
 export const metadata = (source:Source,comic:Comic) => ({
   ...describe({source,comic,key:sourceKey(source)}),
   intro:comic.description.split(/\r?\n/)[0].slice(0,220),
@@ -42,9 +43,11 @@ export const novelMetadata=(source:Source,novel:Novel)=>({
 export function filtersFrom(params: URLSearchParams): Filters {
   const format=params.get('format') || ''
   const sort=params.get('sort') || ''
+  const release=params.get('release') || ''
   return {
     query:(params.get('q') || '').slice(0,120), tag:(params.get('tag') || '').slice(0,30),
     language:(params.get('translation') || '').slice(0,35),
+    release:format==='preview' && Object.hasOwn(releaseLabels,release) ? release as FilmStatus : '',
     format:Object.hasOwn(formats,format) ? format as Format : 'all',
     sort:Object.hasOwn(rankings,sort) ? sort as Ranking : 'featured',
   }
@@ -54,6 +57,7 @@ export function storePath(pathname:string,filters:Filters) {
   if (filters.query.trim()) p.set('q',filters.query.trim())
   if (filters.tag) p.set('tag',filters.tag)
   if (filters.format!=='all') p.set('format',filters.format)
+  if (filters.format==='preview' && filters.release) p.set('release',filters.release)
   if (filters.language) p.set('translation',filters.language)
   if (filters.sort!=='featured') p.set('sort',filters.sort)
   return pathname+(p.size?'?'+p:'')
@@ -64,10 +68,13 @@ export function matches(entry:Entry,query:string,intro='') {
   const terms=normalize(query).split(/\s+/).filter(Boolean)
   if (!terms.length) return true
   const text=normalize([entry.title,entry.author,...entry.tags,intro,
-    entry.source.kind==='github'?entry.source.repo:'',entry.novel?'小说 网文 '+(entry.status==='completed'?'完结':entry.status==='ongoing'?'连载':''):entry.preview?'漫画预告':entry.count>1?'多话漫画':'短篇漫画'].join(' '))
+    entry.source.kind==='github'?entry.source.repo:'',entry.novel?'小说 网文 '+(entry.status==='completed'?'完结':entry.status==='ongoing'?'连载':''):entry.preview?'电影预告 漫画预告 '+releaseText(entry.film):entry.count>1?'多话漫画':'短篇漫画'].join(' '))
   return terms.every(term=>text.includes(term))
 }
 export const formatOf=(entry:Entry):Format=>entry.novel?'novel':entry.preview?'preview':entry.count>1?'series':'single'
+export function matchesFormat(entry:Entry, format:Format) {
+  return format==='all' || (format==='comic' ? !entry.novel && !entry.preview : formatOf(entry)===format)
+}
 const genre=(tag:string)=>!['连载','完结','连载中','已完结','短篇','长篇','漫画预告'].includes(tag)
 export function genreTags(books: Listing[]) {
   return [...new Set(books.flatMap(b=>b.tags).filter(genre))]
@@ -84,7 +91,8 @@ export function browse(books:Listing[], filters:Filters, data:ReadingData) {
   }
   const selection=books.filter(b=>
     (!filters.tag || b.tags.includes(filters.tag)) &&
-    (filters.format==='all' || (filters.format==='comic' && !b.novel) || formatOf(b)===filters.format) &&
+    matchesFormat(b,filters.format) &&
+    (filters.format!=='preview' || !filters.release || filmStatus(b.film)===filters.release) &&
     (!filters.language || (filters.language==='any' ? !!b.translations.length : b.translations.includes(filters.language))) &&
     matches(b,filters.query,b.intro)
   ).map(book=>{

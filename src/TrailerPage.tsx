@@ -5,7 +5,7 @@ import {
 } from 'lucide-react'
 import { describe, resumePosition, type Book, type Position, type Progress } from './model.ts'
 import { availableLanguages } from './editions.ts'
-import { destinationName, trailerKinds, artLabels, type Trailer } from './trailer.ts'
+import { destinationName, releaseText, trailerKinds, artLabels, type Trailer } from './trailer.ts'
 import { sourcePage } from './sources.ts'
 import { IconButton } from './ui.tsx'
 import type { View as SiteView } from './Shelf.tsx'
@@ -58,6 +58,7 @@ export function TrailerPage({book,mark,read,go,saved,favorite,share,remove}:Prop
           {comic.tags.map((tag,i)=><span key={i}>{tag}</span>)}
           {trailer.runtimeMinutes && <span>正片 {trailer.runtimeMinutes} 分钟</span>}
         </div>
+        <div className="film-release"><Ticket size={16}/>{releaseText(trailer)}</div>
         <p>{trailer.hook}</p>
         <div className="film-actions">
           <button className="primary" onClick={()=>read(pos)}><BookOpen size={18}/>
@@ -86,7 +87,7 @@ export function TrailerPage({book,mark,read,go,saved,favorite,share,remove}:Prop
           {local && <span>仅本机试读</span>}
           {!demo && <button onClick={remove}><Trash2 size={14}/>移出书架</button>}
         </div>
-        <p className="film-notice">{trailer.kind==='fictional'?'这是虚构电影的概念预告，暂无正片。':'影片信息与授权情况由发布者声明，请以片方信息为准。'}</p>
+        <p className="film-notice">{trailer.kind==='fictional'?'这是虚构电影的概念预告，暂无正片。':'上映状态、影片信息与授权情况由发布者声明。各地区的档期和观看渠道请以片方信息为准。'}</p>
         <FilmDestination trailer={trailer}/>
         <SupportPanel book={book}/>
       </section>

@@ -33,13 +33,14 @@
 .hero-novel .hero-meta { color:#fbd895; }
 .visually-hidden { position:absolute; width:1px; height:1px; clip-path:inset(50%); white-space:nowrap; overflow:hidden; }
 .media-tabs { display:flex; align-items:center; gap:clamp(16px,2vw,28px); }
+.media-tab { display:flex; align-items:center; gap:7px; position:relative; }
 .media-tabs button {
   font-size:19px; font-weight:600; letter-spacing:.02em; color:var(--muted); position:relative;
   min-height:40px; white-space:nowrap;
 }
 .media-tabs button[aria-pressed="true"] { font-size:24px; color:var(--ink); font-weight:750; }
 .media-tabs button:hover { color:var(--ink); }
-.media-tabs button+button::before { content:""; height:15px; width:1px; background:var(--edge); left:clamp(-14px,-1vw,-8px); position:absolute; }
+.media-tab+.media-tab::before { content:""; height:15px; width:1px; background:var(--edge); left:clamp(-14px,-1vw,-8px); position:absolute; }
 .media-tabs .book-count { font-weight:600; font-size:13px; letter-spacing:0; }
 .media-tabs button[aria-pressed="true"]::after { content:""; position:absolute; inset:auto 2% 3px; height:.35em; background:var(--gold); opacity:.24; border-radius:50%; z-index:-1; }
 .section-title .book-count { background:var(--tint); color:var(--accent); }
@@ -80,13 +81,31 @@
   .hero-novel .hero-copy p { max-width:100%; margin-bottom:12px; }
   .hero-novel .hero-art { object-position:88% center; height:61%; }
 }
+@media(max-width:449px) {
+  .media-tabs { gap:15px; }
+  .media-tabs button { font-size:15px; }
+  .media-tabs button[aria-pressed="true"] { font-size:18px; }
+  .bookstore .shelf-controls { gap:4px; }
+  .bookstore .shelf-controls .divider { display:none; }
+  .bookstore .view-toggle .icon-btn { width:29px; }
+}
 @media(max-width:385px) {
   .media-tabs { gap:14px; }
   .media-tabs button { font-size:14px; }
   .media-tabs button[aria-pressed="true"] { font-size:17px; }
   .brand small { font-size:8px; letter-spacing:.15em; }
 }
-@media(max-width:349px) {
+@media(max-width:375px) {
   .bookstore .book-count { display:none; }
+}
+@media(max-width:349px) {
+  .media-tabs { gap:10px; }
+  .media-tab+.media-tab::before { left:-5px; }
+  .media-tabs button { font-size:13px; }
+  .media-tabs button[aria-pressed="true"] { font-size:15px; }
+  .bookstore .shelf-toolbar { gap:6px; }
+  .bookstore .shelf-controls { gap:1px; }
+  .release-filters { gap:1px; }
+  .release-filters button { font-size:12px; padding-inline:6px; }
   .site-footer { gap:6px; font-size:11px; }
 }

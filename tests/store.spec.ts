@@ -102,7 +102,8 @@ test('catalog filters, sorting and query links survive reading and browser navig
   await button(page,'雾里多了一站').click()
   await expect(page).toHaveURL(/sample=fog/)
   await page.goBack()
-  await expect(page.getByLabel('作品形式')).toHaveValue('preview')
+  await expect(button(page,'预告')).toHaveAttribute('aria-pressed','true')
+  await expect(page.getByRole('group',{name:'按上映状态筛选'})).toBeVisible()
 })
 
 test('local recommendations prefer similar unread titles and private imports never enter the catalog',async({page})=>{
@@ -253,7 +254,7 @@ test('bookstore, hero controls and the reader work at compact and intermediate w
   await page.setViewportSize({width:320,height:710})
   await page.getByLabel('作品形式').selectOption('preview')
   await expect(books(page)).toHaveCount(1)
-  await button(page,'重置筛选').click()
+  await button(page,'全部作品').click()
   await button(page,'列表视图').click()
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)
   await button(page,'查看推荐「风的来信」').click()
