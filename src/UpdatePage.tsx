@@ -17,7 +17,7 @@ function PromptPanel({project,updates}:{project?:UpdateProject;updates:Update[]}
   const prompt=forAssistant(__UPDATE_PROMPT__,project,updates,remember?__MEMORY_TEMPLATE__:undefined)
   return <section>
     <h2><Sparkles size={19}/>交给 AI 核对</h2>
-    <p>{project?'提示词已带上当前仓库、相关编号和检查链接。':'选择仓库可生成专用提示词，也可先复制通用版。'}让 AI 先核对，再向你报告。</p>
+    <p>{project?'提示词已带上当前仓库、相关编号和检查链接。':'选择仓库可生成专用提示词，也可先复制通用版。'}可单独检查已发布的版本，不会发布新内容。</p>
     <label className="update-memory">
       <input type="checkbox" checked={remember} onChange={e=>setRemember(e.target.checked)}/>
       <span>允许 AI 记在本地创作仓库里</span>
@@ -45,7 +45,7 @@ export default function UpdatePage() {
     <section className="updates-heading">
       <div>
         <h1><Inbox size={28}/>上架作品更新</h1>
-        <p>按仓库查看哪些作品需要调整，也可以把核对交给自己的 AI。</p>
+        <p>准备发布新内容时，按仓库查看本作的要求，也可以交给你的 AI 核对。</p>
       </div>
       <label>选择上架仓库
         <select value={project?.repo||''} onChange={e=>select(e.target.value)}>
@@ -95,14 +95,14 @@ export default function UpdatePage() {
       <aside aria-label="维护工具">
         <PromptPanel key={project?.repo||''} project={project} updates={updates}/>
         <section>
-          <h2><BookMarked size={19}/>让下次对话接着做</h2>
-          <p>已在首次上架时保存约定的作者，直接让 AI 更新作品即可。还没保存时，勾选上方选项，让 AI 把约定合并到创作仓库的 <code>AGENTS.md</code>。</p>
+          <h2><BookMarked size={19}/>定稿后再查发布要求</h2>
+          <p>写作、绘画或改稿时不打扰。等你要求发布成稿时，AI 再查公告。下次发布时可勾选上方选项，让 AI 更新本地的 <code>AGENTS.md</code>。</p>
           <CopyText text={__MEMORY_TEMPLATE__} label="仓库约定" download="下载约定示例" file="./kit/AGENTS.example.md"/>
         </section>
         <section>
           <h2><Mail size={19}/>接收 Issue 提醒</h2>
           <p>关闭 Issues 也能上架。想在作品仓库收到提醒，可启用 Issues 并登记意愿。无需授予邮局代码写入权。</p>
-          <p>收到提醒后，把链接交给自己的 AI。仅收到 Issue 不会启动 AI。</p>
+          <p>收到 Issue 不会启动 AI，等下次发布时再处理即可。</p>
           <div className="update-links">
             <a className="link" href={PROJECT_URL+'/issues/new?template=listing.yml'} target="_blank" rel="noreferrer">
               <CircleCheck size={15}/>登记或更改偏好</a>

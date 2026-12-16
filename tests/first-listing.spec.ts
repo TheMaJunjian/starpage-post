@@ -29,6 +29,9 @@ for (const [format,route] of [['comic','?view=guide'],['novel','?view=guide#nove
     await page.setViewportSize({width:360,height:812})
     await page.goto('./'+route)
     await expect(listing(page)).toBeVisible()
+    const release=format==='preview'?'发布这版预告':format==='comic'?'发布这一话':'发布这一章'
+    await expect(listing(page)).toContainText('定稿后，等你说「'+release+'」')
+    await expect(listing(page)).toContainText('创作期间不查公告')
     await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{value:{
       writeText:async(text:string)=>{document.body.dataset.copied=text},
     }}))
@@ -44,7 +47,10 @@ for (const [format,route] of [['comic','?view=guide'],['novel','?view=guide#nove
     expect(text).toContain('我同意你在本地')
     expect(text).toContain('这项授权不包括发帖、改稿、提交或推送')
     expect(text).toContain('<!-- starpage-post:maintenance:v1 -->')
-    expect(text).toContain('每次更新下表中的作品前')
+    expect(text).toContain('每次准备发布下表中的作品时，重新获取')
+    expect(text).toContain('本次内容定稿且我要求发布')
+    expect(text).toContain('不查公告或 Issue，不提醒上架，不改维护记录')
+    expect(text).not.toMatch(/每次更新前|今后每次更新本作|开工前/)
     expect(text).toContain('https://themajunjian.github.io/starpage-post/updates.json')
     expect(text).not.toMatch(/private-material|private-notes/)
     const work=JSON.parse(text.slice(text.lastIndexOf('\n{')))

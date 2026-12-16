@@ -6,7 +6,7 @@ body:
     attributes:
       value: |
         这里的内容所有人可见。只填写公开成稿地址，请勿粘贴私人联系方式、令牌、未公开页或私有仓库地址。
-        首次上架时，可让自己的 AI 用[首次上架提示词](https://themajunjian.github.io/starpage-post/kit/LISTING_PROMPT.txt)在本地创作仓库记住维护约定。以后每次更新前主动核对新要求。无需在此粘贴本地记录或开启 Issues。
+        首次上架时，可让自己的 AI 用[首次上架提示词](https://themajunjian.github.io/starpage-post/kit/LISTING_PROMPT.txt)在本地创作仓库记住维护约定。以后只在定稿并要求发布时主动核对新要求。无需在此粘贴本地记录或开启 Issues。
         [收录说明](https://github.com/TheMaJunjian/starpage-post/blob/main/docs/catalog.md) · [发布前检查](https://themajunjian.github.io/starpage-post/?view=check)
   - type: dropdown
     id: action

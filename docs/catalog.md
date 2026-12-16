@@ -22,13 +22,13 @@
 
 1. 用[发布提示词](https://themajunjian.github.io/starpage-post/kit/AI_PROMPT.txt)或[格式说明](format.md)准备一份独立的公开成稿。每部作品一个目录，在 `comic.json` 写好 `title`、`author`、`description`、`tags`、`cover`、`chapters`。书城使用简介第一行的前 220 个字符。请核对作者确认的公开简介和题材，标签为 1 至 10 个。翻译按页填在 `translations`，电影预告还有[预告专用字段](trailer.md)。
 2. 先在[发布前检查](https://themajunjian.github.io/starpage-post/?view=check&release=1)核对文件、页序和译图。只把核对过的成稿发布到公开仓库，自己点开读者链接试读。**这时已能直接分享。** 想为慢网读者节约流量，可加做[省流版](compression.md)。
-3. 申请时把[首次上架提示词](https://themajunjian.github.io/starpage-post/kit/LISTING_PROMPT.txt)交给 AI。若已使用新版发布提示词，只要说「请帮我申请上架」即可。作者同意后，AI 在本地创作仓库记住作品位置和维护约定，以后每次更新前主动核对新要求。也可跳过此项。
+3. 申请时把[首次上架提示词](https://themajunjian.github.io/starpage-post/kit/LISTING_PROMPT.txt)交给 AI。若已使用新版发布提示词，只要说「请帮我申请上架」即可。作者同意后，AI 在本地创作仓库记住作品位置和维护约定，以后只在成稿进入发布阶段时主动核对新要求。也可跳过此项。
 4. [提交收录申请](https://github.com/TheMaJunjian/starpage-post/issues/new?template=listing.yml)。表单内容公开可见。请用能证明发布权限的账号提交，标明公开作品地址、署名、创作方式和内容提醒，选择封面授权范围。请勿提交私人信息、令牌、草稿或私有仓库。编辑确认来源、链接、内容和授权后再收录，首页推荐单独选择。
 5. 补充翻译、改变清单或封面时，可用同一表单申请更新。阅读器打开作品时从指定仓库读取最新清单，书城上的简介、篇幅和筛选信息则随网站重新发布更新。作者可申请下架或撤回展示副本，历史提交和第三方缓存可能仍保留以前的公开文件。
 
 ## 以后怎样知道需要更新
 
-已保存约定的作品直接交给能读取仓库指引的 AI 更新即可。关闭 Issues 不影响收录。尚未保存的作品可在[上架作品更新](https://themajunjian.github.io/starpage-post/?view=updates)选择仓库，试读、检查，或复制专用提示词交给自己的 AI。勾选本地记录后交给 AI 一次，后续更新时无需再次复制。详见[更新与提醒流程](updates.md)。
+新内容定稿后，告诉读取了约定的 AI「发布这一话」即可。只委托创作或修改本地文件时，不查公告或 Issue。关闭 Issues 不影响收录。尚未保存的作品可在下次发布时到[上架作品更新](https://themajunjian.github.io/starpage-post/?view=updates)选择仓库，试读、检查，或复制专用提示词交给自己的 AI。勾选本地记录后交给 AI 一次，以后发布时无需再次复制。详见[更新与提醒流程](updates.md)。
 
 若希望在公开作品仓库接收 Issue，请在上架表单里单独选择。提醒按仓库登记，适用于该仓库内全部上架作品。随时可在同一表单申请关闭。仅变更提醒偏好时保留原封面授权，不需要修改作品。
 

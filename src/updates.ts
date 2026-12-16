@@ -23,7 +23,7 @@ export function appliesTo(update:Update,project:UpdateProject) {
 
 export function forAssistant(template:string,project:UpdateProject|undefined,updates:Update[],memory?:string) {
   const instructions=memory ? template.trim()+'\n\n'+[
-    '本次我同意你把下方的维护约定合并到本地创作仓库适用的 AGENTS.md 中，缺少文件时可在适用的创作目录新建。请记录本次核对结果和后续提醒条件，保留已有指引及历史记录，向我展示差异。',
+    '本次我同意你把下方的维护约定合并到本地创作仓库适用的 AGENTS.md 中，缺少文件时可在适用的创作目录新建。请记录本次核对结果，今后只在定稿并按我的要求发布时主动核对。若本作有旧约定，更新其中的检查时机，保留已有指引及历史记录，向我展示差异。',
     '这项授权仅限本地维护记录。若无法确认工作区、与既有规则冲突或只有纯发布包，请给我可复制的内容并说明原因。没有授予提交、推送、发帖、关单或改动作品的权限。',
     memory.trim(),
   ].join('\n\n')+'\n' : template

@@ -43,6 +43,10 @@ test('published feed matches the catalog, keeps the pilot receipt and never reis
   assert.equal(result.feed.listing,PUBLIC_URL+'kit/LISTING_PROMPT.txt')
   assert.equal(result.plan.find(p=>p.repo===pilot && p.id==='2026-12-publishing-scope').status,'feed')
   assert.equal(result.plan.find(p=>p.repo===pilot && p.id==='2026-12-first-listing').status,'feed')
+  const timing=result.plan.find(p=>p.repo===pilot && p.id==='2026-12-release-checks')
+  assert.equal(timing.status,'feed')
+  assert.equal(timing.level,'optional')
+  assert.throws(()=>issueDraft(result,pilot,timing.id))
   const external=new Set(buildCatalog().works.filter(w=>w.source.kind==='github' && w.source.repo!==PROJECT)
     .map(w=>w.source.repo.toLowerCase()))
   assert.deepEqual(result.feed.projects.map(p=>p.repo.toLowerCase()),[...external])
@@ -91,6 +95,8 @@ test('review drafts require affirmative, timely opt-in and stop on withdrawal or
   assert.match(draft.title,/\[links\]/)
   assert.match(draft.body,/<!-- starpage-post:links -->/)
   assert.match(draft.body,/AGENTS.example.md/)
+  assert.match(draft.body,/定稿、作者要求发布或更新公开版本时再处理/)
+  assert.match(draft.body,/创作期间不查公告或 Issue/)
   assert.equal(new URL(draft.search).searchParams.get('q'),'is:issue "links"')
   assert.equal(new URL(draft.compose).searchParams.get('body'),draft.body)
   for (const [name,id] of [[repo,'film'],[repo,'display'],['Only/Novel','books'],[repo,'nonexistent']])
@@ -167,11 +173,35 @@ test('each authoring kit supplies the same prompt and an inert example outside t
     assert.ok(text.includes(PUBLIC_URL+'kit/LISTING_PROMPT.txt'))
     assert.ok(text.includes(PUBLIC_URL+'updates.json'))
     if (f!=='llms.txt') {
-      assert.match(text,/每次更新前主动重新获取/)
+      assert.match(text,/发布已登记的作品时，.*重新获取/)
       assert.match(text,/首次上架时，记住这部作品/)
       assert.match(text,/即使还在等审核或没有公告/)
       assert.match(text,/无需作者再复制提示词/)
     }
+  }
+})
+
+test('only final material entering a requested release triggers automatic checks across publishing formats',()=>{
+  const oldTiming=/每次更新前|每次更新(下表中的作品|本作|这部作品)|更新作品前|开工前|下次更新重试/
+  const commands=['AI','NOVEL','TRAILER','LITE','TRANSLATE'].map(key=>read('public/kit/'+key+'_PROMPT.txt'))
+  for(const text of [memory,firstListing,prompt,...commands]) {
+    assert.match(text,/已定稿，且作者明确要求发布、申请上架或更新公开版本时，才主动核对/)
+    assert.match(text,/不查公告或 Issue，不提醒上架，不改维护记录/)
+    assert.match(text,/仅完成作品或说「更新一下」也不触发检查/)
+    assert.doesNotMatch(text,oldTiming)
+    assert.ok(text.indexOf('已定稿')<text.indexOf('updates.json'))
+  }
+  for(const text of [memory,firstListing,...commands]) assert.match(text,/同时委托创作和发布/)
+  assert.match(memory,/打开工作区、收到 Issue 都不触发核对/)
+  assert.match(memory,/作者单独要求核查已发布版本时.*不据此发布/)
+  for(const text of [firstListing,prompt,...commands]) assert.match(text,/替换本作的检查时机/)
+  const guide=read('public/llms.txt')
+  assert.match(guide,/only when the material is final and the author asks to publish/)
+  assert.match(guide,/skip notices and issues/)
+  assert.doesNotMatch(guide,/each future edit|before each update|next edit/i)
+  for (const f of ['README.md','docs/updates.md','docs/catalog.md','docs/novel.md','docs/template.md',
+    'docs/trailer.md','.github/ISSUE_TEMPLATE/listing.yml','catalog/updates.json']) {
+    assert.doesNotMatch(read(f),oldTiming,f)
   }
 })
 
@@ -197,11 +227,11 @@ test('first listing records the work before approval, independent of the per-not
   assert.equal(memory.split('<!-- starpage-post:maintenance:v1 -->').length,2)
   assert.equal(memory.split('<!-- /starpage-post:maintenance -->').length,2)
   const [targets,checks]=memory.split('### 核对记录')
-  assert.match(targets,/每次更新下表中的作品前/)
+  assert.match(targets,/每次准备发布下表中的作品时，重新获取/)
   assert.match(targets,/repo .*ref .*path .*format .*上架状态/)
   assert.match(checks,/通知编号 .*核对日期/)
   assert.ok(memory.includes(PUBLIC_URL+'updates.json') && memory.includes(PUBLIC_URL+'catalog.json'))
-  assert.ok(memory.includes('works[].updates') && memory.includes('下次更新重试'))
+  assert.ok(memory.includes('works[].updates') && memory.includes('下次发布时重试'))
   assert.match(memory,/无需作者再次提醒或复制提示词/)
   assert.match(memory,/不在后台运行/)
 })
