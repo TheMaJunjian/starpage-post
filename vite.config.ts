@@ -17,6 +17,9 @@ export default defineConfig({
   plugins: [react()],
   worker: {format:'es'},
   define: {
+    __UPDATES__: JSON.stringify(JSON.parse(readFileSync('public/updates.json','utf8'))),
+    __UPDATE_PROMPT__: JSON.stringify(readFileSync('public/kit/UPDATE_PROMPT.txt','utf8')),
+    __MEMORY_TEMPLATE__: JSON.stringify(readFileSync('public/kit/AGENTS.example.md','utf8')),
     __CATALOG__: JSON.stringify(JSON.parse(readFileSync('public/catalog.json','utf8')).works),
     __NOVELS__: JSON.stringify(novels),
     __SAMPLES__: JSON.stringify(samples),

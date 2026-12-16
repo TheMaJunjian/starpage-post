@@ -22,12 +22,13 @@ type Dialog = {type: 'import'; state?: ImportState} | {type: 'info'; book: Work}
 
 const NovelReader = lazy(()=>import('./NovelReader.tsx'))
 const CheckPage = lazy(()=>import('./CheckPage.tsx'))
+const UpdatePage = lazy(()=>import('./UpdatePage.tsx'))
 const TrailerStudio = lazy(()=>import('./TrailerStudio.tsx'))
 const start = {chapter: 0, page: 0}
 const homeLink = (view: View) => window.location.pathname + (view === 'store' ? '' : view === 'trailer' ? '?format=preview' : '?view=' + view)
 function viewName(params: URLSearchParams): View {
   const view = params.get('view')
-  return view === 'history' || view === 'guide' || view === 'check' || view === 'studio' || view === 'shelf' ? view : 'store'
+  return view === 'history' || view === 'guide' || view === 'check' || view === 'updates' || view === 'studio' || view === 'shelf' ? view : 'store'
 }
 
 export function App() {
@@ -62,7 +63,7 @@ export function App() {
     const title = (story?.book || book)?.source.kind === 'local' ? '本地试读' :
       story ? story.book.novel.title+' · 小说' :
       book ? book.comic.title + (book.comic.trailer ? ' · 漫画预告' : '') :
-      previewChannel ? '漫画预告' : view === 'studio' ? '制作漫画预告' : view === 'guide' ? '创作指南' : view === 'check' ? '发布前检查' : view === 'history' ? '阅读历史' : view === 'shelf' ? '我的书架' : ''
+      previewChannel ? '漫画预告' : view === 'studio' ? '制作漫画预告' : view === 'guide' ? '创作指南' : view === 'updates' ? '上架作品更新' : view === 'check' ? '发布前检查' : view === 'history' ? '阅读历史' : view === 'shelf' ? '我的书架' : ''
     document.title = title ? title + ' · 星页邮局' : '星页邮局 Starpage Post · 漫画、小说与预告'
   }, [reading?.book, preview, story?.book, view, previewChannel])
   useEffect(() => {
@@ -283,7 +284,9 @@ export function App() {
         saved={data.favorites.includes(preview.key)} favorite={()=>favorite(preview.key)}
         remove={()=>setDialog({type:'remove',entry:describe(preview)})}
         share={()=>setDialog({type:'share',url:introductionLink(preview.source,location.href),pitch:trailerPitch(preview.comic)})}/> :
-        view === 'studio' ? <Suspense fallback={<div className="shell" role="status"><Spinner/> 正在加载预告指南…</div>}>
+        view === 'updates' ? <Suspense fallback={<div className="shell" role="status"><Spinner/> 正在打开作品更新…</div>}>
+          <UpdatePage/>
+        </Suspense> : view === 'studio' ? <Suspense fallback={<div className="shell" role="status"><Spinner/> 正在加载预告指南…</div>}>
           <TrailerStudio add={addLocal} read={open}/>
         </Suspense> : view === 'check' ? <Suspense fallback={<div className="shell" role="status"><Spinner/> 正在加载检查工具…</div>}>
         <CheckPage guide={()=>go('guide')} open={book=>enter(book)}/>

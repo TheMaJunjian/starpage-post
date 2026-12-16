@@ -116,6 +116,7 @@ export function Guide({add, read, check, preview}: {preview:(work:Work)=>void; a
         <div className="guide-buttons">
           <a href="./kit/manga-template.zip" className="primary" download><Download size={18}/>下载样例包</a>
           <button className="link" onClick={check}><ClipboardCheck size={17}/>发布前检查</button>
+          <a className="link" href="?view=updates"><Sparkles size={17}/>上架作品更新</a>
           <a className="link" href="?view=studio"><Clapperboard size={17}/>制作漫画预告</a>
           <a className="link" href="#support" onClick={()=>{if(supportBox.current) supportBox.current.open=true}}><Heart size={17}/>接收打赏</a>
         </div>
@@ -247,7 +248,7 @@ export function Guide({add, read, check, preview}: {preview:(work:Work)=>void; a
         </div>
         <h3>申请上架书城</h3>
         <p>阅读链接可以直接分享。希望让新读者从书城发现你的作品，可以再申请收录。在公开清单中写好署名、题材和一句无剧透的介绍。</p>
-        <p>正文保留在你的公开仓库。你可以单独授权星页邮局保存封面预览。</p>
+        <p>正文保留在你的公开仓库。保存封面预览和接收 GitHub Issue 提醒分别由你选择。关闭 Issues 也能上架，今后可以让 AI 查阅<a className="link" href="?view=updates">作品更新清单</a>。</p>
         <div className="guide-buttons">
           <a className="primary" href={PROJECT_URL+'/issues/new?template=listing.yml'} target="_blank" rel="noreferrer">申请上架<ArrowUpRight size={16}/></a>
           <a className="link" href={PROJECT_URL+'/blob/main/docs/catalog.md'} target="_blank" rel="noreferrer">收录与下架说明<ArrowUpRight size={15}/></a>

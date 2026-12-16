@@ -113,7 +113,9 @@ export function buildCatalog(index=load('catalog/works.json')) {
   return {version:1,works}
 }
 export function writeCatalog() {
-  writeFileSync('public/catalog.json',JSON.stringify(buildCatalog(),null,2)+'\n')
+  const catalog=buildCatalog()
+  writeFileSync('public/catalog.json',JSON.stringify(catalog,null,2)+'\n')
+  return catalog
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href===import.meta.url) {

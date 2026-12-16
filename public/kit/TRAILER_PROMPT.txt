@@ -89,3 +89,7 @@
 2. 在包含 release/ 与 tools/ 的目录，用 Node.js 运行 node tools/check-comic.mjs release --release --require-trailer --strict --json 。需要全书英文译文时再加 --require-text en，需要逐页译图时加 --require-images en。脚本可从 https://themajunjian.github.io/starpage-post/kit/check-comic.mjs 下载，校验值为同地址加 .sha256 。无法运行时说明未验证的项目，使用 https://themajunjian.github.io/starpage-post/?view=check&release=1&trailer=1 检查独立目录。
 3. 人工复核所有画面、字幕、旁白、译文、图片说明、封面、文件名、图片内嵌元数据、分享文字和外部地址是否泄露谜底、个人资料或未授权内容。检查结果不能代替权利核实和人工防剧透审稿。保留必要的 AI 标识。先在本地打开 release 文件夹，试读简介、每一页和每个翻译。
 4. 交付分镜与预告文案、实际生成的文件清单、检查报告和仍需作者核实的事项。核对简介和分享文案的上映状态、地区、日期与广告声明。发布需要我的明确授权，未获授权时停在本地。获准后只把 release/ 内核准的内容提交到指定公开仓库，不要公开创作库或其历史、不上传工具、密钥、私密原稿。链接格式为 https://themajunjian.github.io/starpage-post/?repo=OWNER/REPO ，必要时加 &ref=分支&path=目录 ，对参数编码。不要附加 ch、page，让读者先看简介。用未登录窗口验证后再交付可分享的真实链接。
+
+上架后的维护（可选）
+- 已上架作品可从 https://themajunjian.github.io/starpage-post/?view=updates 选择公开仓库。下次维护或发布时，用 https://themajunjian.github.io/starpage-post/kit/UPDATE_PROMPT.txt 核对适用的更新，先向作者报告。无需启用 Issues，不默认订阅。
+- 仅经作者同意，将 https://themajunjian.github.io/starpage-post/kit/AGENTS.example.md 的维护约定合并到创作仓库适用的 AGENTS.md，保留原有指引和核对历史，按作品和通知编号记录结果。维护资料留在创作工作区，不放入纯发布包。收到 Issue 不代表获准改稿、发帖或推送。

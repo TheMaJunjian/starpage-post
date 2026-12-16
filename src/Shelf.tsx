@@ -11,7 +11,7 @@ import { type Entry, type Progress, type Source } from './model.ts'
 import { PROJECT_URL } from './sources.ts'
 import { Cover, GitHub, IconButton } from './ui.tsx'
 
-export type View = 'store' | 'shelf' | 'history' | 'guide' | 'check' | 'trailer' | 'studio'
+export type View = 'store' | 'shelf' | 'history' | 'guide' | 'check' | 'trailer' | 'studio' | 'updates'
 type HeaderProps = {view: View; go: (v: View) => void; dark: boolean; setDark: () => void; add: () => void }
 const sections = [
   {id: 'store', label: '书城', Icon: Compass},
@@ -21,7 +21,7 @@ const sections = [
   {id: 'guide', label: '创作指南', Icon: PenLine},
 ] as const
 export function Header({view, go, dark, setDark, add}: HeaderProps) {
-  const section = view==='check'?'guide':view==='studio'?'trailer':view
+  const section = view==='check'||view==='updates'?'guide':view==='studio'?'trailer':view
   return <header className="masthead">
     <div className="shell mast-inner">
       <button className="brand" onClick={() => go('store')} aria-label="星页邮局 Starpage Post 首页">

@@ -23,6 +23,12 @@
 3. [提交收录申请](https://github.com/TheMaJunjian/starpage-post/issues/new?template=listing.yml)。表单内容公开可见。请用能证明发布权限的账号提交，标明公开作品地址、署名、创作方式和内容提醒，选择封面授权范围。请勿提交私人信息、令牌、草稿或私有仓库。编辑确认来源、链接、内容和授权后再收录，首页推荐单独选择。
 4. 补充翻译、改变清单或封面时，可用同一表单申请更新。阅读器打开作品时从指定仓库读取最新清单，书城上的简介、篇幅和筛选信息则随网站重新发布更新。作者可申请下架或撤回展示副本，历史提交和第三方缓存可能仍保留以前的公开文件。
 
+## 以后怎样知道需要更新
+
+关闭 Issues 不影响收录。可直接在[上架作品更新](https://themajunjian.github.io/starpage-post/?view=updates)选择仓库，试读、检查，或复制专用提示词交给自己的 AI。作者可勾选在本地创作仓库保留核对记录，下次维护时再核对。详见[更新与提醒流程](updates.md)。
+
+若希望在公开作品仓库接收 Issue，请在上架表单里单独选择。提醒按仓库登记，适用于该仓库内全部上架作品。随时可在同一表单申请关闭。仅变更提醒偏好时保留原封面授权，不需要修改作品。
+
 ## 哪些文件放在哪里
 
 - 作者仓库保管正文、译文、图片及清单（`comic.json` 或 `novel.json`）。星页邮局不要求作者提供仓库写入权限。
@@ -50,7 +56,10 @@ npm run compress -- --cover ../public-copy public/covers/my-book.webp
 
 在 `catalog/works.json` 的 `works` 数组加入核对过的书目。允许缓存时设置 `"coverPreview": "covers/my-book.webp"`，工具会同时写出 `my-book-small.webp`。可选的 `"lite": {"ref":"starpage-lite","path":"path/to/book"}` 指向同一作者仓库中的 `lite.json` 所在目录。根目录用空字符串。省流版需按[教程](compression.md)检查，作者替换同名原图时也要更新。`featured` 标记轮播作品，数组中第一部被推荐的漫画就是首页首推。可用 `edition` 说明特殊的卷、话或番外结构。
 
+按[更新流程](updates.md)核对提醒偏好。在 `catalog/updates.json` 中只为明确选择接收的仓库登记 `issueOptIn`。最后一部作品下架时一并移除该仓库的订阅。
+
 ```sh
+npm run updates
 npm test
 npm run build
 ```

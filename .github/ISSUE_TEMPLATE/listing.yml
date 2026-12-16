@@ -14,6 +14,7 @@ body:
       options:
         - 新作品上架
         - 更新已有作品
+        - 更改整个作品仓库的更新提醒偏好
         - 下架作品或撤回封面授权
     validations:
       required: true
@@ -28,17 +29,19 @@ body:
     id: work
     attributes:
       label: 作品名、形式（漫画、小说或漫画预告）、署名和申请内容
-      description: 上架请提供一句无剧透简介、题材、创作方式、内容提醒和可选的翻译语言。预告请说明是否为广告、正片上映状态和已确认的地区及日期。更新或撤回请说明涉及的项目。
+      description: 上架请提供一句无剧透简介、题材、创作方式、内容提醒和可选的翻译语言。预告请说明是否为广告、正片上映状态和已确认的地区及日期。更新或撤回请说明涉及的项目。只改提醒偏好时，注明仓库名和申请即可。
     validations:
       required: true
   - type: dropdown
     id: cover
     attributes:
       label: 是否允许星页邮局在其公开仓库和网站存放封面压缩副本，用于书城卡片和推荐展示？
+      description: 仅改提醒偏好时选「维持原授权」，不影响封面。
       options:
         - 只链接作者仓库中的封面
         - 允许压缩并保存封面展示副本
         - 撤回授权或不适用
+        - 维持原授权（仅更改提醒偏好）
     validations:
       required: true
   - type: input
@@ -46,6 +49,17 @@ body:
     attributes:
       label: 可选的省流版
       description: 已发布时可提供同一仓库中 lite.json 的公开链接。请先检查省流图片和译图。
+  - type: dropdown
+    id: updates
+    attributes:
+      label: 是否愿意在这个公开仓库接收星页邮局的维护 Issue？
+      description: 选择适用于同一仓库中的全部作品。默认只查公开更新清单。接收 Issue 需启用仓库的 Issues，无需授予代码写入权。随时可改，不影响上架。
+      options:
+        - 保持原有设置，新仓库仅查公开更新清单
+        - 同意在作品仓库接收需要适配或核对的 Issue
+        - 停止接收 Issue，仅查公开更新清单
+    validations:
+      required: false
   - type: checkboxes
     id: permission
     attributes:

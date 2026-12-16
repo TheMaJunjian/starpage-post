@@ -106,3 +106,7 @@ https://themajunjian.github.io/starpage-post/?repo=OWNER/REPO&ref=main&path=book
 在[创作指南](https://themajunjian.github.io/starpage-post/?view=guide#novel)粘贴真实仓库地址，生成读者链接并试读。以后追加章节时沿用已有 id。读者追到最新章后，再次打开会从新章开始。链接中 ch 和 p 分别是从 1 开始的章节与段落，id 优先于 ch，lang 可指定已有译文。插入或调整章节后，稳定的 id 可继续指向同一章。正文重排后段落位置可能变化。
 
 链接打开即读，无需先申请收录。希望在书城公开展示时，补齐署名、题材与一句简介，再按[上架说明](https://github.com/TheMaJunjian/starpage-post/blob/main/docs/catalog.md)提交。
+
+## 上架后的维护
+
+在[上架作品更新](https://themajunjian.github.io/starpage-post/?view=updates)选择公开仓库，复制提示词交给自己的 AI。样例包的 `tools/UPDATE_PROMPT.txt` 可直接使用。`tools/AGENTS.example.md` 是可选的约定示例，作者同意后才合并到创作仓库的项目指引中。工具和记录都放在纯发布目录之外。无需开启 Issues，详见[更新与提醒流程](https://github.com/TheMaJunjian/starpage-post/blob/main/docs/updates.md)。

@@ -7,8 +7,9 @@ import { novelFiles, parseNovel } from '../src/novel.ts'
 import { PUBLIC_URL } from '../src/sources.ts'
 import { trailerLabel } from '../src/trailer.ts'
 import { writeCatalog } from './catalog.mjs'
+import { writeUpdates } from './updates.mjs'
 
-writeCatalog()
+writeUpdates(writeCatalog())
 
 // The distributed CLI and the web reader use the very same parser. No npm install for authors.
 const built=await build({
@@ -43,7 +44,8 @@ writeFileSync('public/kit/compress-comic.mjs.sha256',createHash('sha256').update
 // Ship the same pictures the reader shows. The tools/ directory can be left out when publishing.
 const root='public/samples/wind/'
 const template=parseManifest(JSON.parse(readFileSync(root+'comic.json','utf8')))
-const tools=['AI_PROMPT.txt','LITE_PROMPT.txt','TRANSLATE_PROMPT.txt','comic.schema.json','check-comic.mjs','check-comic.mjs.sha256']
+const maintenance=['UPDATE_PROMPT.txt','AGENTS.example.md']
+const tools=[...maintenance,'AI_PROMPT.txt','LITE_PROMPT.txt','TRANSLATE_PROMPT.txt','comic.schema.json','check-comic.mjs','check-comic.mjs.sha256']
 writeFileSync('public/kit/manga-template.zip',zipSync({
   'comic.json':Buffer.from(serialize(template)),
   'README.md':readFileSync('docs/template.md'),
@@ -54,7 +56,7 @@ writeFileSync('public/kit/manga-template.zip',zipSync({
 // Authors upload only release/. It passes the same offline check as an independent public repository.
 const storyRoot='public/samples/wind-text/'
 const story=parseNovel(JSON.parse(readFileSync(storyRoot+'novel.json','utf8')))
-const novelKit=['NOVEL_PROMPT.txt','novel.schema.json','check-novel.mjs','check-novel.mjs.sha256']
+const novelKit=[...maintenance,'NOVEL_PROMPT.txt','novel.schema.json','check-novel.mjs','check-novel.mjs.sha256']
 writeFileSync('public/kit/novel-template.zip',zipSync({
   'README.md':readFileSync('docs/novel.md'),
   ...Object.fromEntries(['novel.json',story.cover,...novelFiles(story)].map(file=>['release/'+file,readFileSync(storyRoot+file)])),

@@ -65,3 +65,7 @@ novel.json 必须是 UTF-8、没有注释或重复键的 JSON。最小示例为 
 - 换成真实的仓库、分支和目录，正确 URL 编码参数。仓库根目录省略 path，使用默认分支可省略 ref。不要使用带凭据的地址。想直接分享一份 UTF-8 单文件，也可把该文件完整相对路径放入 path（最多 8 MiB）。正式上架请使用 novel.json。
 - 最后提供作者本地发布目录、变更清单、章节数、翻译覆盖、检查结果、未完成事项和真实读者链接。如未发布，明确说明并只给待发布链接样式。书城收录是独立的可选步骤，须经作者授权才申请。
   https://github.com/TheMaJunjian/starpage-post/blob/main/docs/catalog.md
+
+上架后的维护（可选）
+- 已上架作品可从 https://themajunjian.github.io/starpage-post/?view=updates 选择公开仓库。下次维护或发布时，用 https://themajunjian.github.io/starpage-post/kit/UPDATE_PROMPT.txt 核对适用的更新，先向作者报告。无需启用 Issues，不默认订阅。
+- 仅经作者同意，将 https://themajunjian.github.io/starpage-post/kit/AGENTS.example.md 的维护约定合并到创作仓库适用的 AGENTS.md，保留原有指引和核对历史，按作品和通知编号记录结果。维护资料留在创作工作区，不放入纯发布包。收到 Issue 不代表获准改稿、发帖或推送。

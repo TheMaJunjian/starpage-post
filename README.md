@@ -22,6 +22,12 @@
 
 [![风的来信 · 星页邮局原创示例，点击试读](public/samples/wind/banner.webp)](https://themajunjian.github.io/starpage-post/?sample=wind)
 
+## 让 AI 帮忙维护上架作品
+
+打开[上架作品更新](https://themajunjian.github.io/starpage-post/?view=updates)，选择自己的公开仓库，复制提示词给创作会话。想让下次对话接着做，可以勾选「允许 AI 记在本地创作仓库里」。AI 会收到[维护提示词](public/kit/UPDATE_PROMPT.txt)和[约定示例](public/kit/AGENTS.example.md)，按作品和更新编号记录核对结果。纯发布包无需添加文件。
+
+关闭 Issues 也能上架。愿意接收提醒的作者可在[上架表单](https://github.com/TheMaJunjian/starpage-post/issues/new?template=listing.yml)登记。每次构建都会按书目匹配公告，只为选择接收且需要适配或核对的仓库准备 Issue 草稿。详见[更新与提醒流程](docs/updates.md)和[公开更新清单](https://themajunjian.github.io/starpage-post/updates.json)。
+
 ## 我想读小说或发布网文
 
 [小说书城](https://themajunjian.github.io/starpage-post/?format=novel) · [读《风的来信》小说版](https://themajunjian.github.io/starpage-post/?sample=wind-text) · [Read in English](https://themajunjian.github.io/starpage-post/?sample=wind-text&lang=en) · [直接从 GitHub 读《借星人》](https://themajunjian.github.io/starpage-post/?repo=TheMaJunjian/starpage-post&ref=main&path=public/samples/stars&format=novel)

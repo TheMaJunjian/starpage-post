@@ -8,10 +8,10 @@ import { inspectComic, locationOf, requiredLanguages, type Coverage, type Report
 import {
   checkTarget, commandFor, folderTarget, repairRequest, repositoryTarget, roots, sourceFor, type Target,
 } from './checkInputs.ts'
-import { example, loadLocal, parseRepo, PROJECT_URL, readerLink } from './sources.ts'
+import { example, loadLocal, parseRepo, PROJECT_URL, readerLink, sourcePage } from './sources.ts'
 import type { Work } from './novel.ts'
 import { message, serialize } from './model.ts'
-import { download, novels, samples, trailerDemo } from './library.ts'
+import { download, listedByKey, novels, samples, trailerDemo } from './library.ts'
 import { languageName } from './editions.ts'
 import { CopyButton, GitHub, Spinner } from './ui.tsx'
 import './check.css'
@@ -112,10 +112,14 @@ function ReportView({report,scopeNote,preview,previewing,url}:{
 
 type Props = {guide:()=>void; open:(book:Work)=>void}
 export default function CheckPage({guide,open}:Props) {
-  const [mode,setMode]=useState<Scope>('local')
+  // Only prefill a known public listing. No network access until the creator starts the check.
+  const listed=listedByKey.get(new URLSearchParams(location.search).get('book')||'')?.source
+  const preset=listed?.kind==='github'?listed:undefined
+  const suggested=preset?sourcePage(preset):''
+  const [mode,setMode]=useState<Scope>(preset?'repository':'local')
   const [target,setTarget]=useState<Target>()
   const [dir,setDir]=useState('')
-  const [address,setAddress]=useState('')
+  const [address,setAddress]=useState(suggested)
   const [text,setText]=useState('')
   const [languages,setLanguages]=useState('')
   const [policy,setPolicy]=useState<Coverage>('any')
@@ -163,7 +167,7 @@ export default function CheckPage({guide,open}:Props) {
       let source=folder||target
       if (mode==='repository') {
         setBusy('正在读取仓库目录…')
-        source=await repositoryTarget(parseRepo(address),signal)
+        source=await repositoryTarget(preset && suggested===address?preset:parseRepo(address),signal)
       }
       if (!source || signal.aborted) return
       setTarget(source)

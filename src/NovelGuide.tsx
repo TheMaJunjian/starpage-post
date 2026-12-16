@@ -172,6 +172,7 @@ export default function NovelGuide({preview,check,children}:Props) {
       {children}
       <div className="guide-buttons">
         <a className="link" target="_blank" rel="noreferrer" href={PROJECT_URL+'/issues/new?template=listing.yml'}>申请上架书城<ArrowUpRight size={16}/></a>
+        <a className="link" href="?view=updates">上架作品更新<ArrowUpRight size={16}/></a>
         <a className="link" href="?format=novel">逛小说书城<ArrowUpRight size={16}/></a>
       </div>
     </div></article>

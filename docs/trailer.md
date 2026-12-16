@@ -122,3 +122,7 @@ node tools/check-comic.mjs release --release --require-trailer --strict --requir
 6. 在[制作页](https://themajunjian.github.io/starpage-post/?view=studio)粘贴仓库或子目录地址，生成并验证读者链接。根目录为 `https://themajunjian.github.io/starpage-post/?repo=OWNER/REPO`，子目录可追加 `&ref=main&path=release`。分享时省略 `ch`、`page`，让读者先看简介。链接可直接发给读者，作品不会自动登上其他人的书架。
 
 [完整制作提示词](https://themajunjian.github.io/starpage-post/kit/TRAILER_PROMPT.txt) · [样片绘图提示词](https://github.com/TheMaJunjian/starpage-post/blob/main/docs/trailer-art-prompts.json) · [机器可读规则](https://themajunjian.github.io/starpage-post/kit/comic.schema.json)
+
+## 上架后的维护
+
+在[上架作品更新](https://themajunjian.github.io/starpage-post/?view=updates)选择公开仓库，复制提示词交给自己的 AI。样例包的 `tools/UPDATE_PROMPT.txt` 可直接使用。`tools/AGENTS.example.md` 是可选的约定示例，作者同意后才合并到创作仓库的项目指引中。工具和记录都放在纯发布目录之外。无需开启 Issues，详见[更新与提醒流程](https://github.com/TheMaJunjian/starpage-post/blob/main/docs/updates.md)。

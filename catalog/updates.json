@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "updates": [
+    {
+      "id": "2026-12-reader-links",
+      "date": "2026-12-16",
+      "scope": "all",
+      "level": "check",
+      "title": "核对更名后的阅读链接",
+      "summary": "星页邮局的公开网址已改为 /starpage-post/。已登记的省流分支继续有效。",
+      "steps": [
+        "检查公开文档和分享入口。旧网址仍在使用时，先向作者列出需要替换的链接。",
+        "用书城登记的链接试读。提供省流版的作品再核对分支、索引和首尾页。",
+        "如果阅读正常且没有旧链接，记录核对结果即可。无需改稿、重压图片或迁移分支。"
+      ],
+      "guide": "catalog"
+    },
+    {
+      "id": "2026-12-film-release",
+      "date": "2026-12-16",
+      "scope": "preview",
+      "level": "optional",
+      "title": "预告可以标明上映状态",
+      "summary": "预告已有独立分区。真实影片可以补充上映状态、日期和地区，广告声明另行保留。",
+      "steps": [
+        "向作者确认正片是否已经上映，未确认时留空。虚构电影无需填写上映资料。",
+        "仅在作者同意后更新 trailer，并在重新检查后申请刷新书城资料。"
+      ],
+      "guide": "trailer"
+    },
+    {
+      "id": "2026-12-clear-covers",
+      "date": "2026-12-16",
+      "scope": "all",
+      "level": "info",
+      "title": "封面不再叠加角标",
+      "summary": "作品类型、收藏按钮和进度已移到书名区。封面完整显示，作者无需重新上传。",
+      "steps": [],
+      "guide": "catalog"
+    }
+  ],
+  "issueOptIn": [],
+  "issues": [
+    {
+      "id": "2026-12-reader-links",
+      "repo": "TheMaJunjian/astra-after-hours-comic",
+      "number": 1
+    }
+  ]
+}

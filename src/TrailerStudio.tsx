@@ -131,6 +131,7 @@ export default function TrailerStudio({add,read}:Props) {
         <h2><Link2 size={22}/>生成电影简介链接</h2>
         <p>只把核准的 <code>release/</code> 内容放进独立的 GitHub 公开仓库，保留私有创作库。粘贴存放 <code>comic.json</code> 的仓库或目录地址，试读后再分享。</p>
         <LinkBuilder read={read} trailer/>
+        <a className="link" href="?view=updates">上架作品更新<ArrowUpRight size={16}/></a>
       </div>
     </article>
   </main>

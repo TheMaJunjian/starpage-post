@@ -2,6 +2,7 @@ node_modules/
 dist/
 /fog.html
 public/catalog.json
+public/updates.json
 .local/
 public/kit/manga-template.zip
 public/kit/novel-template.zip

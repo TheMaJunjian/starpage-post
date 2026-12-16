@@ -33,3 +33,7 @@ node tools/check-comic.mjs . --json --require-lang en,ja --require-images en
 把 ZIP 解压到新的空文件夹 `public-copy`，使用[发布目录检查](https://themajunjian.github.io/starpage-post/?view=check&release=1)复查。也可以在样例目录旁建立 `public-copy`，从本样例目录运行 `node tools/check-comic.mjs ../public-copy --release --json`。此模式会拒绝清单外的文件和多余字段，请勿直接拿含工具的样例目录作发布目录。
 
 更详细的示例见[格式说明](https://github.com/TheMaJunjian/starpage-post/blob/main/docs/format.md)。
+
+## 上架后的维护
+
+在[上架作品更新](https://themajunjian.github.io/starpage-post/?view=updates)选择公开仓库，复制提示词交给自己的 AI。样例包的 `tools/UPDATE_PROMPT.txt` 可直接使用。`tools/AGENTS.example.md` 是可选的约定示例，作者同意后才合并到创作仓库的项目指引中。工具和记录都放在纯发布目录之外。无需开启 Issues，详见[更新与提醒流程](https://github.com/TheMaJunjian/starpage-post/blob/main/docs/updates.md)。
