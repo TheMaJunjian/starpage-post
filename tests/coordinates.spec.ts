@@ -66,8 +66,25 @@ test('annotate a local finished page and wordless picture, preview and export da
   expect(page.url()).not.toContain('private')
 })
 
-test('phone tap corners work in reverse order, reorder and undo keep stable ids and never mix in the sample',async({browser,baseURL})=>{
-  const page=await browser.newPage({baseURL,viewport:{width:360,height:780},hasTouch:true,isMobile:true})
+test('keyboard crosshair announces the current position, completes a frame, and hides while previewing',async({page})=>{
+  await page.goto('./?view=coordinates')
+  const surface=button(page,'在图上标注位置')
+  await surface.press('Shift+ArrowLeft')
+  await surface.press('Shift+ArrowUp')
+  await expect(page.locator('.marker-sheet [role=status]')).toHaveText('横向 45%，纵向 45%')
+  await surface.press('Enter')
+  await surface.press('Shift+ArrowRight')
+  await surface.press('Shift+ArrowDown')
+  await surface.press('Space')
+  const pageData=JSON.parse(await page.locator('.marker-export textarea').inputValue())
+  expect(pageData.panels.at(-1).rect).toEqual([.45,.45,.05,.05])
+  await button(page,'试读效果').click()
+  await expect(surface).toHaveCount(0)
+  await expect(page.getByRole('img',{name:'试读当前标注'})).toBeVisible()
+})
+
+test('phone tap corners work in reverse order, reorder and undo keep stable ids and never mix in the sample',async({browser,baseURL,browserName})=>{
+  const page=await browser.newPage({baseURL,viewport:{width:360,height:780},hasTouch:true,isMobile:browserName!=='firefox'})
   try {
     await page.goto('./?view=coordinates')
     await page.getByLabel('选择本机漫画',{exact:true}).setInputFiles(file('dusk'))

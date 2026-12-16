@@ -79,6 +79,7 @@ const prepGuide=readFileSync('docs/art-prep.md','utf8')
   .replace('('+PUBLIC_URL+'kit/ART_PREP_PROMPT.txt)','(ART_PREP_PROMPT.txt)')
 const ferryRoot='public/samples/ferry/'
 const ferry=parseManifest(JSON.parse(readFileSync(ferryRoot+'comic.json','utf8')))
+// ZIP stores wall-clock time. Use the same value across local and CI time zones.
 writeFileSync('public/kit/dialogue-template.zip',zipSync({
   'README.md':Buffer.from(ferryGuide),
   'creation/art-prep.md':Buffer.from(prepGuide),
@@ -86,7 +87,7 @@ writeFileSync('public/kit/dialogue-template.zip',zipSync({
   'creation/ART_PREP_PROMPT.txt':readFileSync('public/kit/ART_PREP_PROMPT.txt'),
   ...Object.fromEntries(['comic.json',...imagePaths(ferry)].map(file=>['release/'+file,readFileSync(ferryRoot+file)])),
   ...Object.fromEntries(tools.map(file=>['tools/'+file,readFileSync('public/kit/'+file)])),
-},{level:6,mtime:new Date('2020-01-01T00:00:00Z')}))
+},{level:6,mtime:new Date(2020,0,1)}))
 
 // The trailer starter keeps the exact, independently checkable release apart from the authoring materials.
 const filmRoot='public/samples/fog/'

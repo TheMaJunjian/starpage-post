@@ -23,7 +23,7 @@ function between(a:Point,b:Point):Rect {
   return [Math.min(a[0],b[0]),Math.min(a[1],b[1]),round(Math.abs(a[0]-b[0])),round(Math.abs(a[1]-b[1]))]
 }
 const round=(n:number)=>Math.round(Math.max(0,Math.min(1,n))*1e6)/1e6
-const percent=(n:number)=>n*100+'%'
+const percent=(n:number)=>Math.round(n*1e8)/1e6+'%'
 const dot=([x,y]:Point)=>({left:percent(x),top:percent(y)})
 function fromPointer(e:PointerEvent<HTMLButtonElement>):Point {
   const box=e.currentTarget.getBoundingClientRect()
@@ -55,7 +55,7 @@ function Board({src,name,preview,panels,index,line,start,mark}:BoardProps) {
   const ratio=size?(size[0]/size[1])*(rect?rect[2]/rect[3]:1):1
   const pending=end&&(start||drag.current)
   const outline=pending&&end?between(pending,end):undefined
-  const frame=(r:Rect,i:number)=><span key={i} className={'marker-box'+(i===index||i===-1?' marked':'')}
+  const frame=(r:Rect,i:number)=><span key={i} aria-hidden="true" className={'marker-box'+(i===index||i===-1?' marked':'')}
     style={{left:percent(r[0]),top:percent(r[1]),width:percent(r[2]),height:percent(r[3])}}>
     {i>=0&&<b>{i+1}</b>}
   </span>
@@ -64,17 +64,19 @@ function Board({src,name,preview,panels,index,line,start,mark}:BoardProps) {
       <button onClick={()=>setWide(!wide)}>{wide?'适应画面':'铺满宽度'}</button></div>
     <div className="marker-matte">
       {error?<p role="alert">图片未能打开，请选择可正常显示的图片。</p>:
-      <button type="button" className="marker-sheet" aria-label={preview?'试读当前标注':'在图上标注位置'}
+      <div className="marker-sheet" style={{width:wide?'100%':'min(100%, '+ratio*56+'dvh)', aspectRatio:ratio,visibility:size?'visible':'hidden'}}>
+        <img alt={preview?'试读当前标注':''} src={src} draggable={false} style={rect?frameStyle(rect):undefined} onError={()=>setError(true)}
+          onLoad={e=>setSize([e.currentTarget.naturalWidth,e.currentTarget.naturalHeight])}/>
+        {!preview&&<button type="button" className="marker-surface" aria-label="在图上标注位置"
         aria-description="可用方向键移动十字，按回车或空格标注。按住 Shift 可加快移动。"
-        style={{width:wide?'100%':'min(100%, '+ratio*56+'dvh)', aspectRatio:ratio,visibility:size?'visible':'hidden'}}
         onPointerDown={e=>{
-          if (preview || !e.isPrimary || e.button!==0) return
+          if (!e.isPrimary || e.button!==0) return
           setCursor(undefined)
           drag.current=fromPointer(e)
           e.currentTarget.setPointerCapture(e.pointerId)
         }}
         onPointerMove={e=>{
-          if (!preview&&!line&&e.isPrimary&&(drag.current||start)) setEnd(fromPointer(e))
+          if (!line&&e.isPrimary&&(drag.current||start)) setEnd(fromPointer(e))
         }}
         onPointerUp={e=>{
           if (!e.isPrimary||!drag.current) return
@@ -88,17 +90,15 @@ function Board({src,name,preview,panels,index,line,start,mark}:BoardProps) {
         onPointerLeave={()=>{if(!drag.current)setEnd(undefined)}}
         onContextMenu={e=>e.preventDefault()}
         onKeyDown={e=>{
-          if (preview) return
           const pt:Point=cursor??[.5,.5]
           const by=e.shiftKey ? .05 : .005
           const dx=e.key==='ArrowLeft'?-by:e.key==='ArrowRight'?by:0
           const dy=e.key==='ArrowUp'?-by:e.key==='ArrowDown'?by:0
           if (dx||dy) {e.preventDefault();setCursor([round(pt[0]+dx),round(pt[1]+dy)])}
         }}
-        onClick={e=>{if(!preview&&e.detail===0)mark(cursor??[.5,.5])}}
-        onBlur={()=>setCursor(undefined)}>
-        <img alt="" src={src} draggable={false} style={rect?frameStyle(rect):undefined} onError={()=>setError(true)}
-          onLoad={e=>setSize([e.currentTarget.naturalWidth,e.currentTarget.naturalHeight])}/>
+        onClick={e=>{if(e.detail===0)mark(cursor??[.5,.5])}}
+        onBlur={()=>setCursor(undefined)}/>}
+        <span className="visually-hidden" role="status">{cursor&&!preview&&'横向 '+percent(cursor[0])+'，纵向 '+percent(cursor[1])}</span>
         {!preview&&panels.map((p,i)=>frame(p.rect,i))}
         {line?.text.trim()&&<Bubble line={line} text={line.text} shift={0}/>}
         {!preview&&<>
@@ -108,7 +108,7 @@ function Board({src,name,preview,panels,index,line,start,mark}:BoardProps) {
           {line?.tail&&<span className="marker-dot tail" style={dot(line.tail)}/>}
           {cursor&&<Crosshair size={25} className="marker-cursor" style={dot(cursor)}/>}
         </>}
-      </button>}
+      </div>}
     </div>
   </div>
 }
