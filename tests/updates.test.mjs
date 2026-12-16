@@ -11,6 +11,7 @@ import {forAssistant} from '../src/updates.ts'
 
 const read=f=>readFileSync(f,'utf8')
 const pilot='TheMaJunjian/astra-after-hours-comic'
+const firstListing=read('public/kit/LISTING_PROMPT.txt')
 const prompt=read('public/kit/UPDATE_PROMPT.txt')
 const memory=read('public/kit/AGENTS.example.md')
 const repo='Studio/Library'
@@ -39,6 +40,8 @@ test('published feed matches the catalog, keeps the pilot receipt and never reis
   const result=prepareUpdates()
   assert.deepEqual(result.feed,JSON.parse(read('public/updates.json')))
   assert.equal(result.feed.version,1)
+  assert.equal(result.feed.listing,PUBLIC_URL+'kit/LISTING_PROMPT.txt')
+  assert.equal(result.plan.find(p=>p.repo===pilot && p.id==='2026-12-first-listing').status,'feed')
   const external=new Set(buildCatalog().works.filter(w=>w.source.kind==='github' && w.source.repo!==PROJECT)
     .map(w=>w.source.repo.toLowerCase()))
   assert.deepEqual(result.feed.projects.map(p=>p.repo.toLowerCase()),[...external])
@@ -146,16 +149,46 @@ test('handoff includes scoped references, never injects unreviewed metadata or s
 test('each authoring kit supplies the same prompt and an inert example outside the release',()=>{
   for (const type of ['manga','novel','trailer']) {
     const data=unzipSync(readFileSync('public/kit/'+type+'-template.zip'),
-      {filter:f=>/AGENTS|UPDATE_PROMPT|README/.test(f.name)})
+      {filter:f=>/AGENTS|LISTING_PROMPT|UPDATE_PROMPT|README/.test(f.name)})
     assert.equal(Buffer.from(data['tools/AGENTS.example.md']).toString(),memory)
     assert.equal(Buffer.from(data['tools/UPDATE_PROMPT.txt']).toString(),prompt)
+    assert.equal(Buffer.from(data['tools/LISTING_PROMPT.txt']).toString(),firstListing)
     assert.ok(Object.keys(data).every(k=>k==='README.md' || k.startsWith('tools/')))
     assert.ok(!Object.keys(data).some(k=>k.endsWith('/AGENTS.md')))
     assert.match(Buffer.from(data['README.md']).toString(),/tools\/UPDATE_PROMPT.txt/)
+    assert.match(Buffer.from(data['README.md']).toString(),/tools\/LISTING_PROMPT.txt/)
   }
-  for (const f of ['llms.txt','kit/AI_PROMPT.txt','kit/NOVEL_PROMPT.txt','kit/TRAILER_PROMPT.txt']) {
+  for (const f of ['llms.txt','kit/AI_PROMPT.txt','kit/NOVEL_PROMPT.txt','kit/TRAILER_PROMPT.txt',
+    'kit/TRANSLATE_PROMPT.txt','kit/LITE_PROMPT.txt']) {
     const text=read('public/'+f)
     assert.ok(text.includes(PUBLIC_URL+'kit/UPDATE_PROMPT.txt'))
     assert.ok(text.includes(PUBLIC_URL+'kit/AGENTS.example.md'))
+    assert.ok(text.includes(PUBLIC_URL+'kit/LISTING_PROMPT.txt'))
+    assert.ok(text.includes(PUBLIC_URL+'updates.json'))
+    if (f!=='llms.txt') {
+      assert.match(text,/每次更新前主动重新获取/)
+      assert.match(text,/首次上架时，记住这部作品/)
+      assert.match(text,/即使还在等审核或没有公告/)
+      assert.match(text,/无需作者再复制提示词/)
+    }
   }
+})
+
+test('first listing records the work before approval, independent of the per-notice log',()=>{
+  assert.match(firstListing,/已申请待审核/)
+  assert.match(firstListing,/即使没有公告/)
+  assert.match(firstListing,/只问一次/)
+  assert.match(firstListing,/拒绝时跳过/)
+  assert.match(firstListing,/不要擅自创建新仓库、提交或推送维护文件/)
+  assert.match(firstListing,/未写入/)
+  assert.equal(memory.split('<!-- starpage-post:maintenance:v1 -->').length,2)
+  assert.equal(memory.split('<!-- /starpage-post:maintenance -->').length,2)
+  const [targets,checks]=memory.split('### 核对记录')
+  assert.match(targets,/每次更新下表中的作品前/)
+  assert.match(targets,/repo .*ref .*path .*format .*上架状态/)
+  assert.match(checks,/通知编号 .*核对日期/)
+  assert.ok(memory.includes(PUBLIC_URL+'updates.json') && memory.includes(PUBLIC_URL+'catalog.json'))
+  assert.ok(memory.includes('works[].updates') && memory.includes('下次更新重试'))
+  assert.match(memory,/无需作者再次提醒或复制提示词/)
+  assert.match(memory,/不在后台运行/)
 })

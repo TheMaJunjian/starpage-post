@@ -10,7 +10,6 @@ import { trailerPitch } from './trailer.ts'
 import { Footer, Header, Shelf, type View } from './Shelf.tsx'
 import { SupportPanel } from './SupportPanel.tsx'
 import { ImportDialog } from './ImportDialog.tsx'
-import { Guide } from './Guide.tsx'
 import { Reader } from './Reader.tsx'
 import { TrailerPage } from './TrailerPage.tsx'
 import { Cover, IconButton, Modal, Share, Spinner } from './ui.tsx'
@@ -21,6 +20,7 @@ type Dialog = {type: 'import'; state?: ImportState} | {type: 'info'; book: Work}
   {type: 'share'; url: string; novel?: boolean; pitch?: string} | {type: 'remove'; entry: Entry} | {type: 'unavailable'; entry: Entry; error: string}
 
 const NovelReader = lazy(()=>import('./NovelReader.tsx'))
+const Guide = lazy(()=>import('./Guide.tsx'))
 const CheckPage = lazy(()=>import('./CheckPage.tsx'))
 const UpdatePage = lazy(()=>import('./UpdatePage.tsx'))
 const TrailerStudio = lazy(()=>import('./TrailerStudio.tsx'))
@@ -290,7 +290,9 @@ export function App() {
           <TrailerStudio add={addLocal} read={open}/>
         </Suspense> : view === 'check' ? <Suspense fallback={<div className="shell" role="status"><Spinner/> 正在加载检查工具…</div>}>
         <CheckPage guide={()=>go('guide')} open={book=>enter(book)}/>
-      </Suspense> : view === 'guide' ? <Guide add={addLocal} read={open} preview={b=>enter(b)} check={()=>go('check')}/> :
+      </Suspense> : view === 'guide' ? <Suspense fallback={<div className="shell" role="status"><Spinner/> 正在打开创作指南…</div>}>
+        <Guide add={addLocal} read={open} preview={b=>enter(b)} check={()=>go('check')}/>
+      </Suspense> :
         <Shelf key={view+storeKey} data={data} cache={cache.current} view={view} layout={prefs.layout}
           storeFilters={storeFilters} setStoreFilters={setStoreFilters}
           quality={prefs.quality} setQuality={quality=>setPrefs({...prefs,quality})}

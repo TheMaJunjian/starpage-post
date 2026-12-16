@@ -1,8 +1,8 @@
-import { useRef, useState } from 'react'
-import { ArrowLeft, ArrowUpRight, BookOpen, BookMarked, ChevronDown, CircleCheck, ClipboardCheck,
-  Download, FileJson, Inbox, Mail, Sparkles } from 'lucide-react'
-import { CopyButton, GitHub } from './ui.tsx'
-import { downloadBlob } from './library.ts'
+import { useState } from 'react'
+import { ArrowLeft, ArrowUpRight, BookOpen, BookMarked, CircleCheck, ClipboardCheck,
+  FileJson, Inbox, Mail, Sparkles } from 'lucide-react'
+import { GitHub } from './ui.tsx'
+import { CopyText } from './CopyText.tsx'
 import { PROJECT_URL } from './sources.ts'
 import { appliesTo, forAssistant, updateLevels, updateScopes, type Update, type UpdateFeed, type UpdateProject } from './updates.ts'
 import './updates.css'
@@ -11,27 +11,6 @@ declare const __UPDATES__:UpdateFeed
 declare const __UPDATE_PROMPT__:string
 declare const __MEMORY_TEMPLATE__:string
 const feed=__UPDATES__
-
-function CopyText({text,label,download,file}:{text:string;label:string;download:string;file?:string}) {
-  const more=useRef<HTMLDetailsElement>(null)
-  const box=useRef<HTMLTextAreaElement>(null)
-  return <>
-    <CopyButton text={text} label={'复制'+label} className="ink-button" onFail={()=>{
-      if(more.current) more.current.open=true
-      box.current?.focus()
-      box.current?.select()
-    }}/>
-    <details ref={more}>
-      <summary>查看{label}<ChevronDown size={15}/></summary>
-      <textarea ref={box} aria-label={label} readOnly value={text} rows={9}/>
-      {file ? <a className="link" href={file} download><Download size={15}/>{download}</a> :
-        <button type="button" className="link" onClick={()=>
-          downloadBlob(new Blob([text],{type:'text/plain;charset=utf-8'}),'starpage-update.txt')}>
-          <Download size={15}/>{download}
-        </button>}
-    </details>
-  </>
-}
 
 function PromptPanel({project,updates}:{project?:UpdateProject;updates:Update[]}) {
   const [remember,setRemember]=useState(false)
@@ -117,7 +96,7 @@ export default function UpdatePage() {
         <PromptPanel key={project?.repo||''} project={project} updates={updates}/>
         <section>
           <h2><BookMarked size={19}/>让下次对话接着做</h2>
-          <p>上方勾选后，提示词会带上这份约定。也可单独复制，让 AI 在创作仓库的 <code>AGENTS.md</code> 记录编号和结论。请放在纯发布包之外。</p>
+          <p>已在首次上架时保存约定的作者，直接让 AI 更新作品即可。还没保存时，勾选上方选项，让 AI 把约定合并到创作仓库的 <code>AGENTS.md</code>。</p>
           <CopyText text={__MEMORY_TEMPLATE__} label="仓库约定" download="下载约定示例" file="./kit/AGENTS.example.md"/>
         </section>
         <section>

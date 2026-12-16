@@ -1,5 +1,7 @@
 请帮我把漫画整理成「星页邮局」可读取的作品，按我的要求补充翻译，检查后发布到我指定的 GitHub 公开作品仓库，并给我能直接打开的阅读链接。星页邮局（Starpage Post）是现成的静态阅读器 https://themajunjian.github.io/starpage-post/ ，作品仓库只需要成稿和一份清单，无需复制阅读器或另开 GitHub Pages。
 
+更新已有作品时，先读创作仓库适用的 AGENTS.md。每次更新前主动重新获取 https://themajunjian.github.io/starpage-post/updates.json （版本 1）。按公开 repo、ref、path、format 匹配本作，只核对 works[].updates 指向的公告及未完成项。没有新要求就继续，无法核验时如实说明。具体做法见 https://themajunjian.github.io/starpage-post/kit/UPDATE_PROMPT.txt ，不需要作者另行复制。
+
 一、先判断我的需求与权限
 
 - 如作品是电影的漫画预告，请同时阅读 https://themajunjian.github.io/starpage-post/kit/TRAILER_PROMPT.txt ，保留 trailer、署名、开场简介、题材与披露信息。真实影片的上映状态需作者确认，按需保留 releaseStatus、releaseRegion 和 releaseDate，与 ad 分开核实。检查时加入 --require-trailer。只公开获准的无剧透内容，分享简介页链接，省略 ch 和 page。
@@ -130,6 +132,7 @@ my-comic/
 
 - 读者链接无需上架即可使用。作者希望进入书城时，在公开清单写明 title、author、description、tags、cover、chapters。简介第一行用具体人物与处境吸引读者，避免剧透，推荐 40 字内。用 2 至 4 个题材标签。按 https://github.com/TheMaJunjian/starpage-post/blob/main/docs/catalog.md 准备上架申请，包含公开地址、署名、开场简介、创作方式、内容提醒、翻译语言和可选的省流版地址。单独确认能否在站点仓库保存封面压缩副本。未经授权不代为提交公开申请，不把私人材料放到书城。
 
-上架后的维护（可选）
-- 已上架作品可从 https://themajunjian.github.io/starpage-post/?view=updates 选择公开仓库。下次维护或发布时，用 https://themajunjian.github.io/starpage-post/kit/UPDATE_PROMPT.txt 核对适用的更新，先向作者报告。无需启用 Issues，不默认订阅。
-- 仅经作者同意，将 https://themajunjian.github.io/starpage-post/kit/AGENTS.example.md 的维护约定合并到创作仓库适用的 AGENTS.md，保留原有指引和核对历史，按作品和通知编号记录结果。维护资料留在创作工作区，不放入纯发布包。收到 Issue 不代表获准改稿、发帖或推送。
+首次上架时，记住这部作品
+- 若我要求申请书城收录，请在本次上架流程中主动安排后续维护。已有本地记录授权就直接执行，意愿不明时随上架确认一次，拒绝不影响收录。仅分享链接或准备本地副本时跳过。流程见 https://themajunjian.github.io/starpage-post/kit/LISTING_PROMPT.txt 。
+- 获准后，将 tools/AGENTS.example.md 或 https://themajunjian.github.io/starpage-post/kit/AGENTS.example.md 的维护段落合并到本地创作仓库适用的 AGENTS.md，缺少时可新建。保留原有规则、其他作品和历史记录，不重复添加。即使还在等审核或没有公告，也记录本作的公开 repo、ref、path、format 和真实上架状态。不要把申请当成已经上架。
+- 把每次更新前主动查最新清单的约定写入该文件。今后更新章节、画页、封面、翻译、省流版或再发布时先查本作新要求，核实后再更新记录，无需作者再复制提示词或开启 Issues。维护文件留在纯发布目录之外。向我展示实际差异，若未写入，说明原因并交付待合并的文本。这项授权不包括发帖、改稿、提交或推送。

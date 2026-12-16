@@ -74,7 +74,7 @@ export function prepareUpdates(catalog=buildCatalog(),settings=registry()) {
     if(project && project.works.some(w=>w.updates.includes(id)))
       project.issues.push({id,url:'https://github.com/'+project.repo+'/issues/'+number})
   }
-  const feed={version:1,prompt:PUBLIC_URL+'kit/UPDATE_PROMPT.txt',memory:PUBLIC_URL+'kit/AGENTS.example.md',
+  const feed={version:1,listing:PUBLIC_URL+'kit/LISTING_PROMPT.txt',prompt:PUBLIC_URL+'kit/UPDATE_PROMPT.txt',memory:PUBLIC_URL+'kit/AGENTS.example.md',
     updates,projects:[...projects.values()]}
   const plan=[]
   for(const project of feed.projects) for(const update of updates) {

@@ -133,7 +133,7 @@ export default function NovelGuide({preview,check,children}:Props) {
     </div>
     <article className="guide-step"><div className="step-num">01</div><div>
       <h2>交给创作会话整理</h2>
-      <p>已有定稿的作者可以直接复制提示词，交给熟悉作品的 AI。它会按章整理正文和译文，检查文件并生成阅读链接。</p>
+      <p>已有定稿的作者可以直接复制提示词，交给熟悉作品的 AI。它会按章整理正文和译文，检查文件并生成阅读链接。首次上架时，AI 会确认是否记住后续维护约定。</p>
       <section className="prompt-box story-prompt">
         <label className="field">交给 AI 的说明（可选）
           <input value={notes} maxLength={1200} placeholder="例如，整理前三章，保留英文译文，只准备本地发布包" onChange={e=>setNotes(e.target.value)}/>

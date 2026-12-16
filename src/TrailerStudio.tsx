@@ -56,7 +56,7 @@ export default function TrailerStudio({add,read}:Props) {
       <div className="step-num">01</div>
       <div>
         <h2>给 AI 一段可以公开的开场</h2>
-        <p>填写下方内容，复制提示词到能读图、画图的对话。也可以直接复制，让 AI 向你了解影片。这里不会上传资料或调用模型。</p>
+        <p>填写下方内容，复制提示词到能读图、画图的对话。也可以直接复制，让 AI 向你了解影片。这里不会上传资料或调用模型。首次上架时，AI 会确认是否记住后续维护约定。</p>
         <ol className="film-flow">
           <li><b>第 1 页</b>建立日常<span>夜船一直只停两站。</span></li>
           <li><b>第 2 页</b>打破规则<span>有人拿来一张旧船票。</span></li>

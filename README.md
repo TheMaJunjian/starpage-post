@@ -24,7 +24,9 @@
 
 ## 让 AI 帮忙维护上架作品
 
-打开[上架作品更新](https://themajunjian.github.io/starpage-post/?view=updates)，选择自己的公开仓库，复制提示词给创作会话。想让下次对话接着做，可以勾选「允许 AI 记在本地创作仓库里」。AI 会收到[维护提示词](public/kit/UPDATE_PROMPT.txt)和[约定示例](public/kit/AGENTS.example.md)，按作品和更新编号记录核对结果。纯发布包无需添加文件。
+**首次上架时就能记住。** 漫画、小说和预告的发布提示词已包含这一步。已有成稿可直接用[首次上架提示词](https://themajunjian.github.io/starpage-post/kit/LISTING_PROMPT.txt)，也可以在[创作指南](https://themajunjian.github.io/starpage-post/?view=guide#listing)填入作品公开地址，复制专用版。作者同意后，AI 会把这部作品的公开位置和维护约定合并到创作仓库的 `AGENTS.md`。即使还在等上架审核，也能先保存。
+
+之后在同一工作区，直接说「更新下一章」就行。读取该约定的 AI 会在每次更新前主动查本作的新要求，无需再次复制提示词。旧作品可在[上架作品更新](https://themajunjian.github.io/starpage-post/?view=updates)选择仓库，勾选本地记录，复制一次[维护提示词](public/kit/UPDATE_PROMPT.txt)补上[约定](public/kit/AGENTS.example.md)。维护记录留在创作仓库，纯发布包不添加文件。
 
 关闭 Issues 也能上架。愿意接收提醒的作者可在[上架表单](https://github.com/TheMaJunjian/starpage-post/issues/new?template=listing.yml)登记。每次构建都会按书目匹配公告，只为选择接收且需要适配或核对的仓库准备 Issue 草稿。详见[更新与提醒流程](docs/updates.md)和[公开更新清单](https://themajunjian.github.io/starpage-post/updates.json)。
 

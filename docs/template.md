@@ -34,6 +34,8 @@ node tools/check-comic.mjs . --json --require-lang en,ja --require-images en
 
 更详细的示例见[格式说明](https://github.com/TheMaJunjian/starpage-post/blob/main/docs/format.md)。
 
-## 上架后的维护
+## 首次上架与后续维护
 
-在[上架作品更新](https://themajunjian.github.io/starpage-post/?view=updates)选择公开仓库，复制提示词交给自己的 AI。样例包的 `tools/UPDATE_PROMPT.txt` 可直接使用。`tools/AGENTS.example.md` 是可选的约定示例，作者同意后才合并到创作仓库的项目指引中。工具和记录都放在纯发布目录之外。无需开启 Issues，详见[更新与提醒流程](https://github.com/TheMaJunjian/starpage-post/blob/main/docs/updates.md)。
+已有成稿时可用 `tools/LISTING_PROMPT.txt`。正在使用发布提示词时，直接告诉 AI 需要申请上架即可。首次申请时，AI 会确认能否把 `tools/AGENTS.example.md` 中的约定和本作的公开位置合并到本地创作仓库的项目指引。以后每次更新作品前，读取约定的 AI 会先核对邮局的新要求，无需再次复制提示词。
+
+已上架但尚未保存约定的作品，可用 `tools/UPDATE_PROMPT.txt` 或[上架作品更新](https://themajunjian.github.io/starpage-post/?view=updates)补充一次。工具和记录都放在纯发布目录之外。无需开启 Issues，详见[更新与提醒流程](https://github.com/TheMaJunjian/starpage-post/blob/main/docs/updates.md)。

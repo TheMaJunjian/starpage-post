@@ -14,7 +14,7 @@ export type UpdateProject = {
   issues:{id:string;url:string}[]
 }
 export type UpdateFeed = {
-  version:1; updates:Update[]; projects:UpdateProject[]; prompt:string; memory:string
+  version:1; updates:Update[]; projects:UpdateProject[]; listing:string; prompt:string; memory:string
 }
 
 export function appliesTo(update:Update,project:UpdateProject) {

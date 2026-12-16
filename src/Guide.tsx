@@ -6,7 +6,8 @@ import type { Work } from './novel.ts'
 import { example, novelExample, parseRepo, PROJECT_URL, readerLink } from './sources.ts'
 import { CopyButton } from './ui.tsx'
 import { downloadBlob } from './library.ts'
-import { message, type RepoSource } from './model.ts'
+import { message, sourceKey, type RepoSource } from './model.ts'
+import { FirstListing } from './FirstListing.tsx'
 
 const NovelGuide=lazy(()=>import('./NovelGuide.tsx'))
 
@@ -39,7 +40,7 @@ export function LinkBuilder({read, trailer=false, novel=false}: {novel?:boolean;
   let error = ''
   try { source = parseRepo(address); if (novel) source={...source,novel:true} } catch (e) { error = message(e) }
   const link = source && readerLink(source)
-  return <div className="guide-builder">
+  return <><div className="guide-builder">
     <label className="field">GitHub 公开仓库或作品目录链接
       <input value={address} placeholder="https://github.com/用户名/仓库名" spellCheck={false}
         onChange={e => { setAddress(e.target.value); setAttempt(false) }} onBlur={() => setAttempt(true)}/>
@@ -56,9 +57,12 @@ export function LinkBuilder({read, trailer=false, novel=false}: {novel?:boolean;
       用《{novel?'借星人':trailer?'雾里多了一站':'风的来信'}》试一试
     </button>}
   </div>
+  <FirstListing key={source?sourceKey(source):'generic'} source={source}
+    format={trailer?'preview':novel||source?.novel?'novel':'comic'}/>
+  </>
 }
 
-export function Guide({add, read, check, preview}: {preview:(work:Work)=>void; add: () => void; read: (s: RepoSource) => void; check:()=>void}) {
+export default function Guide({add, read, check, preview}: {preview:(work:Work)=>void; add: () => void; read: (s: RepoSource) => void; check:()=>void}) {
   const [novel,setNovel]=useState(()=>location.hash==='#novel')
   function switchFormat(next:boolean) {
     setNovel(next)
@@ -84,7 +88,11 @@ export function Guide({add, read, check, preview}: {preview:(work:Work)=>void; a
         supportBox.current.open=true
         supportBox.current.scrollIntoView({block:'start'})
       }
-      if (location.hash==='#catalog') document.getElementById('catalog')?.scrollIntoView({block:'start'})
+      if (location.hash==='#catalog'||location.hash==='#listing') {
+        const entry=document.getElementById(location.hash.slice(1))
+        const section=location.hash==='#listing'?entry?.closest('.guide-step'):entry
+        section?.scrollIntoView({block:'start'})
+      }
     }
     reveal()
     window.addEventListener('hashchange',reveal)
@@ -112,7 +120,7 @@ export function Guide({add, read, check, preview}: {preview:(work:Work)=>void; a
       <div>
         <span className="recommend"><Pen/>创作指南</span>
         <h1>把漫画分享给读者</h1>
-        <p>可以在私有仓库创作，只把选定的成稿放进独立的 GitHub 公开仓库。无需搭建网站。</p>
+        <p>可以在私有仓库创作，只把选定的成稿放进独立的 GitHub 公开仓库。已有成稿？<a className="link" href="#listing">直接准备首次上架</a></p>
         <div className="guide-buttons">
           <a href="./kit/manga-template.zip" className="primary" download><Download size={18}/>下载样例包</a>
           <button className="link" onClick={check}><ClipboardCheck size={17}/>发布前检查</button>
@@ -137,7 +145,7 @@ export function Guide({add, read, check, preview}: {preview:(work:Work)=>void; a
           </div>
           <div>
             <h3><Sparkles size={18}/>{translate ? '为已有作品补充翻译' : '让 AI 整理、翻译并检查作品'}</h3>
-            <p>{translate ? '让能读图的 AI 逐页整理对白和译文，也能接入你已有的译图。' : '一份提示词就包含目录格式、逐页翻译、发布检查和阅读链接。'}</p>
+            <p>{translate ? '让能读图的 AI 逐页整理对白和译文，也能接入你已有的译图。' : '包含逐页翻译、发布检查和阅读链接。首次上架时，AI 会确认是否记住后续维护约定。'}</p>
           </div>
           <CopyButton text={selected} label={translate ? '复制翻译提示词' : '复制 AI 提示词'} className="ink-button" onFail={() => {
             if (expanded.current) expanded.current.open = true
