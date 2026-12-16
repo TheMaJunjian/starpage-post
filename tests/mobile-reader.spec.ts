@@ -49,7 +49,7 @@ test('mobile navigation fits short landscape and narrow portrait screens without
     await page.setViewportSize({width,height})
     await expect(frame).toBeInViewport({ratio:.98})
     expect((await frame.boundingBox())!.height).toBeGreaterThan(120)
-    expect(await page.locator('.reader-bar').evaluate(e=>e.offsetHeight)).toBeLessThanOrEqual(60)
+    expect(await page.locator('.reader-bar').evaluate(e=>e.getBoundingClientRect().height)).toBeLessThanOrEqual(60)
     const bounds=await modes(page).locator('button').evaluateAll(els=>els.map(b=>b.getBoundingClientRect().toJSON()))
     expect(bounds).toHaveLength(4)
     for(const [i,r] of bounds.entries()){
