@@ -198,6 +198,11 @@ export default function Guide({add, read, check, preview}: {preview:(work:Work)=
           {problem && <p>当前赞助地址未加入提示词。请先修正地址。</p>}
           <p>也可以直接在「阅读设置 → 导出发布包」填写。请在发布前核对收款人，并如实说明作品使用 AI 的情况。<a className="link" href={PROJECT_URL+'/blob/main/docs/support.md'} target="_blank" rel="noreferrer">收款与费用说明<ArrowUpRight size={14}/></a></p>
         </details>
+        <details className="guide-support">
+          <summary>允许读者制作漫画明信片（可选）<ChevronDown size={18}/></summary>
+          <p>读者可以选同页一至三格，分享带书名、作者和阅读二维码的图片。默认关闭。用「导出发布包」选择公开署名并分别填写原图和译图的授权页码，或请 AI 只为指定图片添加 <code>"postcard": true</code>。</p>
+          <p><a className="link" href="?sample=wind&ch=1&page=1">试读后点「分享漫画」<ArrowUpRight size={14}/></a>　<a className="link" href={PROJECT_URL+'/blob/main/docs/format.md#漫画明信片'} target="_blank" rel="noreferrer">授权示例<ArrowUpRight size={14}/></a></p>
+        </details>
         <details className="manual">
           <summary>手动编写清单和目录<ChevronDown size={18}/></summary>
           <p>每部漫画一个目录。封面可以省略，默认使用第一页。图片路径相对于清单，文件名大小写需一致。</p>

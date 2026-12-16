@@ -1,6 +1,6 @@
 import {
   type Comic, type Page, MAX_CHAPTERS, MAX_MANIFEST, MAX_PAGES,
-  isObject, languageCode, message, parseManifest, parsePage,
+  allowsPostcard, isObject, languageCode, message, parseManifest, parsePage,
 } from './model.ts'
 import { filmStatus, TrailerError, trailerLabel } from './trailer.ts'
 import { providers, readSupport } from './support.ts'
@@ -25,6 +25,7 @@ export type Report = {
     checkedFiles: number; duplicates: number; errors: number; warnings: number
   }
   languages: Stats[]; issues: Finding[]; omitted: number
+  postcards?: {original:number;translations:number}
   supportProviders?: string[]
   trailer?: string
   requireTrailer?: boolean
@@ -141,8 +142,8 @@ function extraFields(data:unknown) {
   for (const ch of data.chapters) {
     if (unexpected(ch,['title','pages'])) return true
     for (const page of ch.pages) {
-      if (unexpected(page,['src','text','alt','translations'])) return true
-      if (isObject(page?.translations) && Object.values(page.translations).some(t=>unexpected(t,['text','src','alt']))) return true
+      if (unexpected(page,['src','text','alt','translations','postcard'])) return true
+      if (isObject(page?.translations) && Object.values(page.translations).some(t=>unexpected(t,['text','src','alt','postcard']))) return true
     }
   }
   return false
@@ -240,6 +241,22 @@ export function inspectComic(input: Input): {report: Report; comic?: Comic} {
   }
   const all: {chapter:number; page:number; item:Page}[] = []
   const rawChapters=(data as {chapters:{pages:unknown[]}[]}).chapters
+  function postcard(raw:unknown,place:Place,asset?:{src?:string;postcard?:boolean}) {
+    if (!isObject(raw) || !('postcard' in raw)) return
+    const problem=!asset?'只能在单页原图或译图对象中设置 postcard。':
+      typeof raw.postcard!=='boolean'?'postcard 只能填布尔值 true 或 false，默认关闭。':
+      !asset.src?'文字译文不能单独开放摘图，请在有 src 的图片上设置。':
+      raw.postcard && book.trailer?'漫画预告只分享电影简介，请移除摘图设置。':
+      raw.postcard && !book.author?'明信片需要公开署名，请补充 author 或移除摘图设置。':''
+    if (problem) bad({code:'invalid_postcard',message:problem},place)
+    else if (allowsPostcard(book,asset)) {
+      const counts=report.postcards??={original:0,translations:0}
+      if (place.language) counts.translations++
+      else counts.original++
+    }
+  }
+  postcard(data,{field:'postcard'})
+  rawChapters.forEach((ch,i)=>postcard(ch,{chapter:i+1,field:'chapters['+i+'].postcard'}))
   for (const [i,ch] of book.chapters.entries()) for (const [j,item] of ch.pages.entries()) {
     const here = {chapter:i+1,page:j+1}
     const field = 'chapters['+i+'].pages['+j+']'
@@ -254,6 +271,11 @@ export function inspectComic(input: Input): {report: Report; comic?: Comic} {
     } else seen.set(item.src,here)
     image(item.src,{...here,field:field+(typeof original==='string' ? '' : '.src')})
     if (isObject(original)) {
+      postcard(original,{...here,field:field+'.postcard'},item)
+      if (isObject(original.translations)) for (const [key,translation] of Object.entries(original.translations)) {
+        const language=languageCode(key)
+        postcard(translation,{...here,language,field:field+'.translations.'+key+'.postcard'},item.translations?.[language])
+      }
       for (const key of ['translation','translationsByLanguage','translated','langs','languages','译文','translatons','transaltions']) {
         if (key in original) warn('unknown_translation_field','阅读器不会读取这个字段，请把翻译放在 translations 中。',{...here,field:field+'.'+key})
       }

@@ -6,6 +6,7 @@ export type TranslationSelection = { text?: boolean; images?: boolean }
 export type OutputFormat = 'webp'|'dual'|'original'|'png'
 export type ReleaseOptions = {
   ranges?: readonly string[]
+  postcards?: Record<number,Record<string,string>>
   cover?: boolean
   chapterTitles?: boolean
   intro?: boolean
@@ -66,10 +67,28 @@ export function prepareVolume(book: Book, selected: boolean[], title: string, au
     if (!selected[index]) continue
     const number=chapters.length+1
     const positions=pageIndices(options.ranges?.[index]||'',ch.pages.length)
+    const allowed=new Map<string,Set<number>>()
+    for (const [code,range] of Object.entries(options.postcards?.[index]??{})) {
+      if (!range.trim()) continue // A blank opt-in never grants the whole chapter.
+      if (comic.trailer || !author.trim()) throw new Error('漫画明信片只适用于有公开署名的普通漫画。')
+      const original=code==='original'
+      const label='第 '+(index+1)+' 话'+(original?'原图':code+' 译图')+'的明信片页码'
+      const selectedPages=new Set(positions)
+      try {
+        const requested=pageIndices(range,ch.pages.length)
+        for (const n of requested) {
+          if (!selectedPages.has(n) || (!original && (!options.languages?.[code]?.images || !ch.pages[n].translations?.[code]?.src))) {
+            throw new Error('第 '+(n+1)+' 页没有选中发布这张图片。')
+          }
+        }
+        allowed.set(code,new Set(requested))
+      } catch (e) { throw new Error(label+'有误。'+(e instanceof Error?e.message:'')) }
+    }
     const pages=positions.map((pos,j):Page=>{
       const p=ch.pages[pos]
       const stem = `ch${String(number).padStart(2,'0')}/${String(j+1).padStart(3,'0')}`
       const page:Page={src:add(p.src,stem)}
+      if (allowed.get('original')?.has(pos)) page.postcard=true
       if (options.transcripts && p.text) page.text=p.text
       if (options.descriptions && p.alt) page.alt=p.alt
       for (const [code,variant] of Object.entries(p.translations||{})) {
@@ -79,6 +98,7 @@ export function prepareVolume(book: Book, selected: boolean[], title: string, au
         if (choice.text && variant.text) t.text=variant.text
         if (choice.images && variant.src) {
           t.src=add(variant.src,'translations/'+code+'/'+stem)
+          if (allowed.get(code)?.has(pos)) t.postcard=true
           if (options.descriptions && variant.alt) t.alt=variant.alt
         }
         if (t.text || t.src) (page.translations??={})[code]=t

@@ -24,10 +24,10 @@
 .patron-summary { padding: 12px 14px; margin: 12px 0; border-radius: 11px; background: var(--soft); }
 .patron-summary strong { display: flex; gap: 6px; align-items: center; font-size: 14px; }
 .modal .patron-summary p { font-size: 12px; margin-top: 6px; }
-.publish-support { margin-top: 15px; padding: 12px 0 0; border-top: 1px solid var(--line); }
-.publish-support summary { cursor: pointer; font-size: 14px; font-weight: 600; }
-.publish-support summary span { color: var(--muted); display: inline-block; font-size: 12px; margin-left: 6px; font-weight: 450; }
-.publish-support[open] summary { margin-bottom: 12px; }
+:is(.publish-support,.release-cards) { margin-top: 15px; padding: 12px 0 0; border-top: 1px solid var(--line); }
+:is(.publish-support,.release-cards) summary { cursor: pointer; font-size: 14px; font-weight: 600; }
+:is(.publish-support,.release-cards) summary span { color: var(--muted); display: inline-block; font-size: 12px; margin-left: 6px; font-weight: 450; }
+:is(.publish-support,.release-cards)[open] summary { margin-bottom: 12px; }
 .patron-fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px 12px; }
 .patron-fields button, .patron-fields p { grid-column: 1/-1; }
 .patron-fields .link { justify-self: start; font-size: 13px; }

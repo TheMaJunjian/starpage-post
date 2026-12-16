@@ -1,10 +1,10 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type TouchEvent } from 'react'
+import { lazy, memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type TouchEvent } from 'react'
 import {
   Archive, ArrowLeft, ArrowRight, BookOpen, Bookmark, Check, ChevronDown, ChevronLeft, ChevronRight,
   Columns2, Download, ExternalLink, GalleryVertical, ImageOff, Languages, List, Maximize, Minimize, Minus,
   Plus, RefreshCw, Settings2, Share2, X,
 } from 'lucide-react'
-import { adjacent, clamp, describe, serialize, type Book, type Edition, type Position } from './model.ts'
+import { adjacent, allowsPostcard, clamp, describe, serialize, type Book, type Edition, type Position } from './model.ts'
 import { availableLanguages, displayPage } from './editions.ts'
 import { useQuality } from './useQuality.ts'
 import { byteLabel, type LiteImages } from './lite.ts'
@@ -16,6 +16,9 @@ import { PublishDialog } from './PublishDialog.tsx'
 import { SupportPanel } from './SupportPanel.tsx'
 import { FilmDestination } from './TrailerPage.tsx'
 import { trailerLabel, trailerPitch } from './trailer.ts'
+import type { CardProps } from './PostcardDialog.tsx'
+
+const PostcardDialog=lazy(()=>import('./PostcardDialog.tsx'))
 
 type ReaderProps = {
   book: Book
@@ -29,7 +32,7 @@ type ReaderProps = {
   saved: boolean
   favorite: () => void
 }
-type Panel = 'chapters' | 'settings' | 'share' | 'finish' | 'publish' | 'languages'
+type Panel = 'chapters' | 'settings' | 'share' | 'finish' | 'publish' | 'languages' | Omit<CardProps,'close'|'back'>
 
 // Anchor the line the reader is looking at to its position within a page.
 // Browsers differ in how they adjust scrollTop when a long strip reflows.
@@ -53,7 +56,10 @@ const Sheet = memo(function Sheet({book, chapter, page, strip, edition, broken, 
   const [visible, setVisible] = useState(!strip)
   const [ratio, setRatio] = useState('2 / 3')
   const frame = useRef<HTMLDivElement>(null)
-  const item = displayPage(book.comic.chapters[chapter].pages[page], edition, broken)
+  const originalPage=book.comic.chapters[chapter].pages[page]
+  const item = displayPage(originalPage, edition, broken)
+  const [displayOnly,setDisplayOnly]=useState(false)
+  const cors=!displayOnly && book.source.kind==='github' && allowsPostcard(book.comic,item.translated?item.translation:originalPage)
   useEffect(() => {
     if (!strip || typeof IntersectionObserver === 'undefined') { setVisible(true); return }
     const observer = new IntersectionObserver(([entry]) => {
@@ -71,7 +77,7 @@ const Sheet = memo(function Sheet({book, chapter, page, strip, edition, broken, 
   }, [state, visible, retry])
   const reload = () => { setSlow(false); setState('loading'); setRetry(n => n+1) }
   return <div ref={frame} className={'sheet ' + state} data-page={page} style={strip ? {aspectRatio: ratio} : {}}>
-    {src && state !== 'error' && <img key={retry} src={url} alt={item.alt || `第 ${page + 1} 页`}
+    {src && state !== 'error' && <img key={String(cors)+retry} crossOrigin={cors?'anonymous':undefined} src={url} alt={item.alt || `第 ${page + 1} 页`}
       lang={item.translated ? edition.language : book.comic.language}
       draggable={false} decoding="async" referrerPolicy="no-referrer" fetchPriority={strip ? 'auto' : 'high'}
       onLoad={e => {
@@ -89,7 +95,12 @@ const Sheet = memo(function Sheet({book, chapter, page, strip, edition, broken, 
           }
         }
         setState('ok')
-      }} onError={() => item.translated ? failedArt(item.src) : setState('error')}/>}
+      }} onError={() => {
+        // A host may permit reading without permitting canvas export.
+        if (cors) setDisplayOnly(true)
+        else if (item.translated) failedArt(item.src)
+        else setState('error')
+      }}/>}
     {visible && state === 'loading' && <div className="sheet-loading" role="status" aria-label="加载漫画页">
       <Spinner/>{slow && <>
         <span>图片仍在加载，可以继续等待或重试。</span>
@@ -151,6 +162,15 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
   const intro=trailer && direct ? introductionLink(book.source,location.href) : undefined
   const back=trailer?'返回电影简介':backToStore?'返回书城':'返回书架'
   const close = () => setPanel(undefined)
+  const hasCard=direct && allowsPostcard(book.comic,current.translated?current.translation:page) && (!lite || !!asset)
+  function createCard() {
+    if (!hasCard) return
+    const image=viewport.current?.querySelector<HTMLImageElement>('.sheet.ok[data-page="'+p+'"] img')??null
+    setPanel({image,lite,credit:{
+      title:book.comic.title,author:book.comic.author,chapter:c+1,page:p+1,
+      url:readerLink(book.source,pos,location.href,edition,!!asset),
+    }})
+  }
   function changeEdition(next: Edition) {
     cancelAnimationFrame(scrollFrame.current)
     readingScroll.current = -1
@@ -475,7 +495,10 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
     {panel === 'publish' && <PublishDialog book={book} close={close}/>}
     {panel === 'languages' && <TranslationChoices languages={languages} original={book.comic.language}
       edition={edition} change={changeEdition} close={close}/>}
-    {panel === 'share' && <Share close={close} pitch={trailerPitch(book.comic)}
+    {typeof panel==='object' && <Suspense fallback={<Modal title="漫画明信片" close={close}><Spinner/></Modal>}>
+      <PostcardDialog {...panel} close={close} back={()=>setPanel('share')}/>
+    </Suspense>}
+    {panel === 'share' && <Share close={close} pitch={trailerPitch(book.comic)} postcard={hasCard?createCard:undefined}
       url={intro ?? readerLink(book.source,pos,location.href,edition,!!asset)}
       first={intro ?? readerLink(book.source,{chapter:0,page:0},location.href,edition,!!asset)}/>}
     {panel === 'finish' && <Modal title={trailer?'漫画预告结束':'已读至最后一页'} close={close} variant="reader-panel">

@@ -8,6 +8,7 @@
     "chapters"
   ],
   "properties": {
+    "postcard": false,
     "version": {
       "type": "integer",
       "const": 1
@@ -81,6 +82,7 @@
           "pages"
         ],
         "properties": {
+          "postcard": false,
           "title": {
             "type": "string",
             "maxLength": 120
@@ -110,6 +112,11 @@
                     "text": {
                       "type": "string",
                       "maxLength": 8000
+                    },
+                    "postcard": {
+                      "type": "boolean",
+                      "default": false,
+                      "description": "仅在作者明确同意读者将这一页原图制成带署名的漫画明信片并分享时填写 true。译图单独授权。"
                     },
                     "translations": {
                       "type": "object",
@@ -167,6 +174,7 @@
               ]
             }
           ],
+          "dependentRequired": { "postcard": ["src"] },
           "properties": {
             "text": {
               "type": "string",
@@ -176,6 +184,11 @@
             },
             "src": {
               "$ref": "#/$defs/file"
+            },
+            "postcard": {
+              "type": "boolean",
+              "default": false,
+              "description": "仅授权这一张译图制作和分享署名明信片，须同时提供译图 src。"
             },
             "alt": {
               "type": "string",

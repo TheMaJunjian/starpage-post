@@ -5,7 +5,7 @@ import { chapterLabel, downloadBlob } from './library.ts'
 import { byteLabel } from './lite.ts'
 import { PROJECT_URL } from './sources.ts'
 import { createPackages, pageIndices, prepareVolume, type OutputFormat, type ReleaseOptions, type TranslationSelection, type Volume } from './publish.ts'
-import { availableLanguages } from './editions.ts'
+import { availableLanguages, languageName } from './editions.ts'
 import { IconButton, Modal, Spinner } from './ui.tsx'
 import { SupportFields, SupportSummary } from './SupportPanel.tsx'
 import { supportFromFields, type SupportLinks } from './support.ts'
@@ -27,6 +27,11 @@ function Review({volume}: {volume:Volume}) {
   },[current,images])
   const languages = useMemo(()=>availableLanguages(comic),[comic])
   const pageCount = comic.chapters.reduce((n,ch)=>n+ch.pages.length,0)
+  const cards=comic.chapters.flatMap((chapter,i)=>chapter.pages.flatMap((page,j)=>{
+    const names=Object.entries(page.translations??{}).filter(([,art])=>art.postcard).map(([name])=>name+' 译图')
+    if (page.postcard) names.unshift('原图')
+    return names.length?['第 '+(i+1)+' 话第 '+(j+1)+' 页（'+names.join('、')+'）']:[]
+  }))
   const size = byteLabel(bytes)
   const show = (n:number) => { setIndex(n); setFailed(false) }
   return <div className="release-review">
@@ -34,6 +39,7 @@ function Review({volume}: {volume:Volume}) {
     {comic.trailer && <p>漫画预告 · {trailerLabel(comic.trailer)}</p>}
     <p>{comic.chapters.length} 话 · {pageCount} 页 · {list.length} 张图片 · 1 份清单</p>
     <p>{languages.map(l=>[l.name,l.textCount ? l.textCount+' 页译文':'',l.imageCount ? l.imageCount+' 页译图':''].filter(Boolean).join(' ')).join('，') || '未包含译文或译图'}</p>
+    {!!cards.length && <p>允许制作漫画明信片的页码按发布包重新编号。{cards.join('，')}。</p>}
     {comic.support && <SupportSummary links={comic.support}/>}
     <div className="release-preview">
       <IconButton label="上一张图片" disabled={index===0} onClick={()=>show(index-1)}><ChevronLeft/></IconButton>
@@ -105,8 +111,24 @@ export function PublishDialog({book, close}: {book: Book; close: () => void}) {
   const busy = !!progress
 
   function translate(code:string, key:keyof TranslationSelection, value:boolean) {
-    setOptions({...options,languages:{...options.languages,[code]:{...options.languages?.[code],[key]:value}}})
+    const postcards=key==='images' && !value && options.postcards?
+      Object.fromEntries(Object.entries(options.postcards).map(([i,fields])=>[i,{...fields,[code]:''}])):options.postcards
+    setOptions({...options,postcards,languages:{...options.languages,[code]:{...options.languages?.[code],[key]:value}}})
   }
+  function selectChapters(next:boolean[]) {
+    setSelected(next)
+    const postcards=Object.fromEntries(Object.entries(options.postcards??{}).filter(([i])=>next[Number(i)]))
+    setOptions({...options,postcards})
+  }
+  function cardField(i:number,code:string,name:string) {
+    const chapter=options.postcards?.[i]
+    const label='第 '+(i+1)+' 话 '+name
+    return <label key={code} className="release-range"><span>{label}</span>
+      <input aria-label={label+'明信片页码'} maxLength={4096} value={chapter?.[code]??''} placeholder="留空不开启"
+        onChange={e=>setOptions({...options,postcards:{...options.postcards,[i]:{...chapter,[code]:e.target.value}}})}/>
+    </label>
+  }
+  const sharing=Object.values(options.postcards??{}).some(fields=>Object.values(fields).some(value=>value.trim()))
   function review() {
     setError('')
     if (support.problem) {setError(support.problem.message);return}
@@ -181,7 +203,7 @@ export function PublishDialog({book, close}: {book: Book; close: () => void}) {
           确认公开以上预告资料与声明</label>
       </section>}
       <div className="publish-select"><strong>选择章节和页码 · {selection.pages} 页</strong>
-        <button className="link" onClick={()=>setSelected(selected.map(()=>!all))}>{all ? '清空选择' : '全选'}</button>
+        <button className="link" onClick={()=>selectChapters(selected.map(()=>!all))}>{all ? '清空选择' : '全选'}</button>
       </div>
       <div className="publish-list">
         {comic.chapters.map((ch, i) => <div key={i}>
@@ -219,6 +241,16 @@ export function PublishDialog({book, close}: {book: Book; close: () => void}) {
         </label>)}
       </div>
       <p className="hint">{options.cover ? '若原封面来自未选的页面或译图，仍使用所选第一页。' : '默认用所选第一页作封面，章节和图片重新编号。'}</p>
+      {!comic.trailer && selection.pages>0 && <details className="release-cards">
+        <summary>漫画明信片（可选）<span>{sharing?'已指定页码':'默认关闭'}</span></summary>
+        <p className="hint">填写导出前每话的页码，如 1-3,5，表示允许读者截取这些图片，制作并分享带署名和阅读二维码的明信片。请只填写已授权且选中发布的图片。译图需单独填写。</p>
+        {comic.chapters.map((ch,i)=>selected[i] && <div key={i}>
+          {cardField(i,'original','原图')}
+          {Object.keys(options.languages??{}).filter(code=>options.languages?.[code]?.images && ch.pages.some(p=>p.translations?.[code]?.src))
+            .map(code=>cardField(i,code,languageName(code)+'译图'))}
+        </div>)}
+        {sharing && !author.trim() && <p className="hint">开启明信片需要填写公开署名。</p>}
+      </details>}
       <details className="publish-support" open={support.problem || support.links ? true : undefined}>
         <summary>支持作者（可选）<span>{support.problem?'请检查地址':support.links?'已填写':'爱发电 / Ko-fi'}</span></summary>
         <SupportFields fields={profiles} change={setProfiles} original={comic.support}/>

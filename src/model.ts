@@ -7,9 +7,9 @@ export const MAX_CHAPTERS = 2000
 export const MAX_MANIFEST = 4 * 1024 * 1024
 export type Mode = 'paged' | 'scroll'
 export type Direction = 'ltr' | 'rtl'
-export type Translation = { text?: string; src?: string; alt?: string }
+export type Translation = { postcard?: boolean; text?: string; src?: string; alt?: string }
 export type Edition = { language: string; images: boolean }
-export type Page = { src: string; alt?: string; text?: string; translations?: Record<string, Translation> }
+export type Page = { src: string; postcard?: boolean; alt?: string; text?: string; translations?: Record<string, Translation> }
 export type Chapter = { title: string; pages: Page[] }
 export type Comic = {
   title: string
@@ -126,7 +126,8 @@ function translationMap(value: unknown, field: string) {
     const src = part.src === undefined ? undefined : picture(part.src, where + ' 译图')
     const alt = label(part.alt, where + ' 译图说明', 1000)
     if (!text && !src) throw new Error(where + ' 需要译文 text 或译图 src。')
-    result[lang] = { ...(text && {text}), ...(src && {src}), ...(alt && {alt}) }
+    result[lang] = { ...(text && {text}), ...(src && {src}), ...(alt && {alt}),
+        ...(src && typeof part.postcard==='boolean' && {postcard:part.postcard}) }
   }
   return Object.keys(result).length ? result : undefined
 }
@@ -145,7 +146,8 @@ export function parsePage(p: unknown, field: string): Page {
   const text = label(p.text, field + ' 原文', 8000)
   const alt = label(p.alt, field + ' 图片说明 alt', 1000)
   const translations = translationMap(p.translations, field)
-  return { src: picture(p.src, field), ...(alt && {alt}), ...(text && {text}), ...(translations && {translations}) }
+  return { src: picture(p.src, field), ...(alt && {alt}), ...(text && {text}), ...(translations && {translations}),
+    ...(typeof p.postcard==='boolean' && {postcard:p.postcard}) }
 }
 export function parseManifest(data: unknown): Comic {
   if (!isObject(data)) throw new Error('comic.json 最外层应是一个 JSON 对象。')
@@ -196,10 +198,15 @@ export function parseManifest(data: unknown): Comic {
     chapters,
   }
 }
+// The original and each translated picture have independent sharing permissions.
+export function allowsPostcard(comic:Comic, picture?:Translation) {
+  return !comic.trailer && !!comic.author.trim() && !!picture?.src && picture.postcard===true
+}
+
 export function serialize(comic: Comic) {
   return JSON.stringify({
     version: 1, ...comic,
-    chapters: comic.chapters.map(ch => ({ ...ch, pages: ch.pages.map(p => p.alt || p.text || p.translations ? p : p.src) })),
+    chapters: comic.chapters.map(ch => ({ ...ch, pages: ch.pages.map(p => p.alt || p.text || p.translations || p.postcard!==undefined ? p : p.src) })),
   }, null, 2) + '\n'
 }
 

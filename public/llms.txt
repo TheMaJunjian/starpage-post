@@ -33,6 +33,8 @@ Run publication checks only when the material is final and the author asks to pu
 - [发布漫画 / Publish a comic](https://themajunjian.github.io/starpage-post/kit/AI_PROMPT.txt) — organize pages, translations, validation, and publication.
 - [电影漫画预告 / Publish a completed film teaser](https://themajunjian.github.io/starpage-post/kit/TRAILER_PROMPT.txt) — package an existing comic teaser with the publisher’s verified film metadata. Retain its actual page count and order.
 - [逐页翻译 / Translate](https://themajunjian.github.io/starpage-post/kit/TRANSLATE_PROMPT.txt) — page text and optional typeset images.
+- [漫画明信片 / Comic postcards](https://github.com/TheMaJunjian/starpage-post/blob/main/docs/format.md#漫画明信片) — disabled by default. Only with explicit author permission for a specific image, set "postcard": true beside its src and provide the approved public author credit. Each translated image needs separate permission. No inheritance from public visibility, listing, templates, originals, or previous artwork. Applies only to ordinary comics. Verify postcards.original and postcards.translations in the check report. No re-compression or listing update is needed for this field alone.
+- Novel typography, background pictures and optional margin animation are reader preferences stored on the device. Keep them out of novel.json and author repositories.
 - [Format v1](https://themajunjian.github.io/starpage-post/kit/comic.schema.json) — UTF-8 comic.json with relative image paths. Array order is reading order.
 - [Standalone Node.js checker](https://themajunjian.github.io/starpage-post/kit/check-comic.mjs) · [SHA-256](https://themajunjian.github.io/starpage-post/kit/check-comic.mjs.sha256).
 

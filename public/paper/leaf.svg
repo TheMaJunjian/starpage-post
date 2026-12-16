@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 900" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="wash" x2="0" y2="1">
+      <stop stop-color="#d2e5ca"/><stop offset=".52" stop-color="#f6f9ed"/><stop offset="1" stop-color="#dfeacf"/>
+    </linearGradient>
+    <path id="leaf" d="M0 0Q24-24 92-28C60-22 43 0 0 0" fill="#467a57"/>
+    <g id="sprig">
+      <path d="M0 0Q52-26 112-4" fill="none" stroke="#406844" stroke-width="2"/>
+      <use href="#leaf" transform="translate(21 -7) rotate(-23) scale(.76)"/>
+      <use href="#leaf" transform="translate(41 -11) rotate(43) scale(.93)"/>
+      <use href="#leaf" transform="translate(65 -11) rotate(-9) scale(.8)"/>
+      <use href="#leaf" transform="translate(76 -10) rotate(28)"/>
+      <use href="#leaf" transform="translate(84 -8) rotate(57) scale(.8)"/>
+      <use href="#leaf" transform="translate(100 -5) rotate(12) scale(.85)"/>
+    </g>
+    <g id="bamboo">
+      <path d="M0 950 44-58" fill="none" stroke="#719165" stroke-width="14"/>
+      <path d="M-2 760h21m-14-184h22M12 403h22M19 251h22M24 106h24" stroke="#fcfff4" stroke-width="4"/>
+      <use href="#sprig" transform="translate(19 571) rotate(-36)"/>
+      <use href="#sprig" transform="translate(24 399) rotate(-12) scale(.8)"/>
+      <use href="#sprig" transform="translate(32 247) rotate(-51)"/>
+      <use href="#sprig" transform="translate(8 756) rotate(-76) scale(.72)"/>
+    </g>
+  </defs>
+  <rect width="1400" height="900" fill="url(#wash)"/>
+  <g opacity=".12">
+    <use href="#bamboo" transform="translate(165 1060) rotate(173) scale(1.32)"/>
+    <use href="#bamboo" transform="translate(1260 -100) rotate(10) scale(1.1)"/>
+    <use href="#sprig" transform="translate(123 50) rotate(20)"/>
+  </g>
+  <g opacity=".24">
+    <use href="#bamboo" transform="translate(38 0) rotate(4)"/>
+    <use href="#bamboo" transform="translate(1380 0) scale(-1 1)"/>
+    <use href="#sprig" transform="translate(1405 150) rotate(168) scale(1.1)"/>
+    <use href="#sprig" transform="translate(-14 750) rotate(12)"/>
+    <use href="#sprig" transform="translate(1392 820) rotate(200)"/>
+  </g>
+</svg>

@@ -16,18 +16,21 @@
       "pages": [
         {
           "src": "ch01/001.webp",
+          "postcard": true,
           "alt": "海岛邮差小满骑车穿过港口。黑猫扑向一架带红蓝边的纸飞机。",
           "text": "小满在海岛上送信。\n咦？",
           "translations": {
             "en": {
               "text": "Xiaoman delivers mail on an island.\nHuh?",
-              "src": "translations/en/ch01/001.webp"
+              "src": "translations/en/ch01/001.webp",
+              "postcard": true
             },
             "ja": "小満は島で手紙を配っている。\nあれ？"
           }
         },
         {
           "src": "ch01/002.webp",
+          "postcard": true,
           "alt": "信封上是自己熟悉的字迹。十年后的她，托她今晚点亮灯塔。",
           "text": "致十年前的我\n是我的字！\n今晚，请点亮灯塔。",
           "translations": {

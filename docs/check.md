@@ -77,6 +77,8 @@ node tools/check-comic.mjs . --infer
 | `--infer` | 根据现有图片推断目录，只输出一份清单草案。单独使用，结果需核对，不能直接覆盖已有清单 |
 | `--help` | 显示用法 |
 
+启用漫画明信片时，网页和命令行会提示开放范围。JSON 报告的 `postcards.original` 统计原图页数，`postcards.translations` 统计译图张数。没有生效的图片时省略 `postcards`。检查器只核对清单，实际授权和是否剧透仍由作者确认。
+
 退出码 `0` 表示通过，`1` 表示清单、图片或覆盖要求有问题，`2` 表示参数错误或无法读取作品。默认的提醒不会阻断发布。读取 `--json` 报告时，先检查 `ok`，再看 `summary`、`languages` 和 `issues`。若调用本身失败，请读取 `error`。`chapter` 与 `page` 从 **1** 开始，`field` 内的 JSON 数组下标从 **0** 开始。
 
 下面是一个译图缺失时的 `issues` 条目。
@@ -103,6 +105,7 @@ node tools/check-comic.mjs . --infer
 | `missing_image` / `empty_image` / `unreadable_image` | 核对文件名、导出结果和本机权限 |
 | `invalid_image` / `lfs_pointer` / `decode_failure` | 重新导出可直接打开的图片，或转换为浏览器支持的格式 |
 | `duplicate_page` / `same_art` | 核对重复页、译图和原图是否引用了相同文件 |
+| `invalid_postcard` | 检查 [明信片授权](format.md#漫画明信片)。仅在有公开署名的普通漫画的单页原图或译图对象内使用布尔值，不能给整本、整话或纯文字译文授权 |
 | `extra_files` / `extra_fields` | 另建发布副本，仅包含获准公开的清单字段和引用图片 |
 | `invalid_support` | 请作者核对 `support.afdian` 和 `support.kofi`，只填受支持的公开主页。不要自动替换收款人。地址不合规时，阅读器隐藏整组入口，检查器报告错误 |
 | `translation_gap` / `missing_text` / `missing_art` | 按语言和 `positions` 核对缺页。`missing` 给出缺页总数，每项最多列前 100 个位置 |

@@ -25,6 +25,8 @@
   width: 100%; min-width: 0; border-radius: 8px; border: 1px solid var(--edge); padding: 7px 10px;
   background: var(--card); font-size: 13px; color: var(--ink);
 }
+.release-cards .release-range { margin:9px 0 0; grid-template-columns:minmax(0,1fr) minmax(110px,1fr); }
+.release-cards .release-range span { overflow-wrap:anywhere; }
 .release-range p { color: var(--accent); font-size: 12px; grid-column: 1/-1; }
 .release-extras { display: flex; align-items: center; flex-wrap: wrap; gap: 0 18px; }
 .release-languages { display: grid; grid-template-columns: minmax(0,1fr) auto auto; gap: 0 18px; align-items: center; font-size: 14px; }

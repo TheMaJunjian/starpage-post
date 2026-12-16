@@ -40,6 +40,8 @@
 
 在「打开仓库」粘贴公开仓库、子目录、`novel.json` 或单个 TXT、Markdown 的 GitHub 文件链接。选择本地文件或目录可私下试读。小说支持按章加载、目录、字体与字号、夜读、译文、按段分享、收藏和自动续读。漫画版与小说版各自记录位置。
 
+在[《借星人》](https://themajunjian.github.io/starpage-post/?sample=stars)的「阅读设置」试试字距、段距、页边距和六种纸张。可以选一张本机图片，调整亮度、不透明度和模糊程度。图片仅保存在当前浏览器中，可随时停用或删除。页边流星默认关闭，遵循系统的减少动态效果设置。[阅读偏好与本机存储](docs/novel.md#纸张与背景)
+
 单个 UTF-8 文件可以直接阅读。正式连载只需一个清单和每章一个文本文件，按数组排列章节。最小的 `novel.json` 如下。
 
 ```json
@@ -86,6 +88,12 @@
 点「翻译」选择语言。翻页或滚动时，对照栏会跟随当前页。作者提供了译图时，可以在「原图」与「译图」之间切换。缺少译图时仍会显示原图。分享链接会保留当前语言和图片选择。
 
 译文和译图来自作品仓库。阅读器不会把画面发给翻译服务。创作者可以把[翻译提示词](public/kit/TRANSLATE_PROMPT.txt)交给能读图的 AI，核对译文后再发布。[逐页翻译格式](docs/format.md#逐页翻译)支持单独提供文字、图片或同时提供两者。
+
+## 漫画明信片
+
+打开[《风的来信》第一话](https://themajunjian.github.io/starpage-post/?sample=wind&ch=1&page=1)，点「分享漫画 → 制作漫画明信片」。拖动四角选一格，点「再加一格」可把同页最多三格按顺序排好。保存的 PNG 包含书名、署名和回到这页的二维码。省流阅读时直接使用省流图。
+
+作者可在本地导出发布包时指定页码，或在 `comic.json` 中给已同意摘图分享的图片单独设置 `"postcard": true`。原图和译图分别授权。默认关闭，已有作品仍可分享链接。详见[格式与授权示例](docs/format.md#漫画明信片)。
 
 ## 我想分享自己的漫画
 
@@ -199,4 +207,4 @@ node scripts/check-comic.mjs /path/to/my-comic --infer
 
 五部漫画和一部虚构电影的[漫画预告](docs/trailer-art-prompts.json)为此阅读器创作，由 OpenAI 内置图片生成工具辅助绘制。[记录的画面提示词](docs/art-prompts.json)包含各页脚本与参考图路径。标题字体为 Ma Shan Zheng 的精简字集，采用 [SIL Open Font License 1.1](public/fonts/OFL.txt)。界面图标使用 [Lucide](https://lucide.dev/)。
 
-网页优先使用浏览器的 WebP 编码器。在不支持 WebP 导出的浏览器上，按需加载本站提供的 [@jsquash/webp](public/licenses/jsquash-webp.txt)、[libwebp](public/licenses/libwebp.txt) 和 [wasm-feature-detect](public/licenses/wasm-feature-detect.txt)。作者的图片只在本机编码。
+网页优先使用浏览器的 WebP 编码器。在不支持 WebP 导出的浏览器上，按需加载本站提供的 [@jsquash/webp](public/licenses/jsquash-webp.txt)、[libwebp](public/licenses/libwebp.txt) 和 [wasm-feature-detect](public/licenses/wasm-feature-detect.txt)。作者的图片只在本机编码。明信片二维码由浏览器按需加载的 [uqr](public/licenses/uqr.txt) 在本机生成。

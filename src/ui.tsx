@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode, type ButtonHTMLAttributes } from 'react'
-import { BookOpen, Check, Copy, LoaderCircle, X } from 'lucide-react'
+import { BookOpen, Check, Copy, ImagePlus, LoaderCircle, X } from 'lucide-react'
 
 export function GitHub({size = 20}: {size?: number}) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -78,7 +78,7 @@ export function CopyButton({text, label = '复制链接', className = 'primary',
     <span aria-live="polite">{copied ? '已复制' : error ? '请手动复制' : label}</span>
   </button>
 }
-export function Share({url, first, close, pitch, novel}: {novel?:boolean; url: string; first: string; close: () => void; pitch?:string}) {
+export function Share({url, first, close, pitch, novel, postcard}: {novel?:boolean; postcard?:()=>void; url: string; first: string; close: () => void; pitch?:string}) {
   const [start, setStart] = useState(false)
   const input = useRef<HTMLInputElement>(null)
   const text = useRef<HTMLTextAreaElement>(null)
@@ -93,6 +93,9 @@ export function Share({url, first, close, pitch, novel}: {novel?:boolean; url: s
       <input ref={input} type="text" readOnly value={value} onFocus={e => e.target.select()} />
     </label>
     <p className="hint">{pitch?'对方会先看到电影简介。链接不包含你的阅读进度。':'收到链接的人可以直接打开阅读，无需登录。'}</p>
+    {postcard && !start && <button className="postcard-entry secondary" onClick={postcard}>
+      <ImagePlus size={18}/>制作漫画明信片
+    </button>}
     {pitch && <label className="field film-invitation">推荐语和链接
       <textarea ref={text} readOnly value={invitation} onFocus={e=>e.currentTarget.select()}/>
     </label>}

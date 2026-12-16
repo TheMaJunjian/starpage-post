@@ -1,28 +1,17 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { ArrowLeft, ArrowUp, BookOpen, Bookmark, Check, ChevronLeft, ChevronRight, ExternalLink, Languages, List, Minus, Plus, Search, Share2, SlidersHorizontal } from 'lucide-react'
-import { isObject, message, type Progress } from './model.ts'
+import { ArrowLeft, ArrowUp, BookOpen, Bookmark, Check, ChevronLeft, ChevronRight, ExternalLink, Languages, List, Search, Share2, SlidersHorizontal } from 'lucide-react'
+import { message, type Progress } from './model.ts'
 import { blocksOf, novelLanguages, type Block, type NovelBook, type Place } from './novel.ts'
 import { novelLink, sourcePage } from './sources.ts'
 import { languageName } from './editions.ts'
 import { readSaved, writeSaved } from './library.ts'
 import { SupportPanel } from './SupportPanel.tsx'
 import { IconButton, Modal, Share, Spinner } from './ui.tsx'
+import { appearance, type Prefs } from './novelAppearance.ts'
+import { useLocalPaper } from './localPaper.ts'
+import { Meteors, PaperPhoto, Settings, useReducedMotion } from './NovelSettings.tsx'
 import './novel.css'
 
-const papers={star:'星纸',white:'月白',night:'夜读'}
-const fonts={serif:'宋体',sans:'黑体'}
-const spacing=[1.65,1.95,2.3]
-type Prefs={size:number; spacing:number; font:keyof typeof fonts; paper:keyof typeof papers; wide:boolean}
-function preferences(dark:boolean):Prefs {
-  const data=readSaved('novel')
-  const v=isObject(data)?data:{}
-  return {
-    size:typeof v.size==='number'?Math.min(32,Math.max(14,v.size)):19,
-    spacing:typeof v.spacing==='number' && spacing.includes(v.spacing) ? v.spacing:spacing[1],
-    font:v.font==='sans'?'sans':'serif',wide:v.wide===true,
-    paper:v.paper==='white'||v.paper==='night'||v.paper==='star'?v.paper:dark?'night':'star',
-  }
-}
 type Panel='toc'|'settings'|'share'|'languages'
 type Props={
   book:NovelBook
@@ -33,31 +22,6 @@ type Props={
   record:(book:NovelBook,progress:Progress)=>void
   leave:()=>void
 }
-function Settings({prefs,change}:{prefs:Prefs;change:(patch:Partial<Prefs>)=>void}) {
-  return <div className="novel-settings">
-    <div><strong>字号</strong>
-      <div className="font-control">
-        <IconButton label="减小字号" disabled={prefs.size<=14} onClick={()=>change({size:prefs.size-1})}><Minus/></IconButton>
-        <output>{prefs.size} px</output>
-        <IconButton label="增大字号" disabled={prefs.size>=32} onClick={()=>change({size:prefs.size+1})}><Plus/></IconButton>
-      </div>
-    </div>
-    <div><strong>字体</strong><div className="segments">{(Object.keys(fonts) as (keyof typeof fonts)[]).map(font=>
-      <button key={font} style={{fontFamily:font==='serif'?'var(--story-serif)':'var(--sans)'}} aria-pressed={prefs.font===font}
-        className={prefs.font===font?'active':''} onClick={()=>change({font})}>{fonts[font]}</button>)}</div></div>
-    <div><strong>行距</strong><div className="segments">{spacing.map((s,i)=>
-      <button key={s} aria-pressed={prefs.spacing===s} className={s===prefs.spacing?'active':''}
-        onClick={()=>change({spacing:s})}>{['紧凑','标准','宽松'][i]}</button>)}</div></div>
-    <div className="story-width"><strong>行宽</strong><div className="segments">{[false,true].map(wide=>
-      <button key={String(wide)} className={wide===prefs.wide?'active':''} aria-pressed={wide===prefs.wide}
-        onClick={()=>change({wide})}>{wide?'宽版':'标准'}</button>)}</div></div>
-    <div><strong>纸张</strong><div className="story-swatches">{(Object.keys(papers) as (keyof typeof papers)[]).map(paper=>
-      <button key={paper} data-swatch={paper} aria-pressed={prefs.paper===paper}
-        onClick={()=>change({paper})}>{papers[paper]}</button>)}</div></div>
-    <p className="hint">轻点正文收起或显示工具栏。键盘 ← → 切章，C 打开目录，Esc 返回。</p>
-  </div>
-}
-
 function Contents({book,chapter,select}:{book:NovelBook;chapter:number;select:(index:number)=>void}) {
   const [query,setQuery]=useState('')
   const {novel}=book
@@ -118,9 +82,20 @@ function restore(scroll:HTMLElement,paragraphs:HTMLCollection,place:Place) {
 
 export default function NovelReader({book,initial,dark,leave,saved,favorite,record}:Props) {
   const {novel,source}=book
-  const [prefs,setPrefs]=useState(()=>preferences(dark))
+  const [prefs,setPrefs]=useState(()=>appearance(dark,readSaved('novel')))
+  const [unsaved,setUnsaved]=useState(false)
+  const latest=useRef(prefs)
+  const reduce=useReducedMotion()
+  function change(patch:Partial<Prefs>) {
+    const next={...latest.current,...patch}
+    latest.current=next
+    setPrefs(next)
+    setUnsaved(!writeSaved('novel',next))
+  }
   const [target,setTarget]=useState(initial)
   const [panel,setPanel]=useState<Panel>()
+  const photo=useLocalPaper(prefs.photo || panel==='settings',active=>change({photo:active}))
+  const custom=prefs.photo && photo.url
   const [hidden,setHidden]=useState(false)
   const [content,setContent]=useState<Content>()
   const [error,setError]=useState('')
@@ -216,7 +191,7 @@ export default function NovelReader({book,initial,dark,leave,saved,favorite,reco
       save()
       flush.current=()=>{}
     }
-  },[book,loaded,chapter,part.id,title,last,target,language,prefs,record])
+  },[book,loaded,chapter,part.id,title,last,target,language,prefs.font,prefs.margin,prefs.paragraph,prefs.size,prefs.spacing,prefs.tracking,prefs.wide,record])
   useEffect(()=>{
     function key(event:KeyboardEvent) {
       if (panel || event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented || event.repeat) return
@@ -239,9 +214,12 @@ export default function NovelReader({book,initial,dark,leave,saved,favorite,reco
   }
   const first={...target,chapter:0,paragraph:0,offset:0}
   const readingStyle={'--story-size':prefs.size+'px','--story-leading':prefs.spacing,
-    '--story-width':prefs.wide?'890px':'720px','--story-font':prefs.font==='serif'?'var(--story-serif)':'var(--sans)'} as CSSProperties
+    '--story-tracking':prefs.tracking+'px','--story-gap':prefs.paragraph/100,
+    '--story-adjust':prefs.margin-1,'--story-width':(prefs.wide?890:720)+'px','--story-font':prefs.font==='serif'?'var(--story-serif)':'var(--sans)'} as CSSProperties
   const back=history.state?.fromStore?'返回书城':history.state?.fromShelf?'返回':'返回书架'
-  return <main className={'novel-reader paper-'+prefs.paper+(hidden?' immersive':'')} style={readingStyle}>
+  return <main className={'novel-reader paper-'+prefs.paper+(hidden?' immersive':'')+(custom?' custom-paper':'')} style={readingStyle}>
+    {custom && <PaperPhoto prefs={prefs} url={custom}/>}
+    {prefs.meteors && !reduce && !panel && <Meteors/>}
     <header className="story-header" inert={hidden}>
       <IconButton label={back} onClick={leave}><ArrowLeft/></IconButton>
       <button className="story-title" aria-label="打开章节目录" onClick={()=>setPanel('toc')}>
@@ -303,7 +281,7 @@ export default function NovelReader({book,initial,dark,leave,saved,favorite,reco
       <Contents book={book} chapter={chapter} select={go}/>
     </Modal>}
     {panel==='settings' && <Modal title="阅读设置" variant="novel-options" close={close}>
-      <Settings prefs={prefs} change={patch=>{const next={...prefs,...patch}; setPrefs(next);writeSaved('novel',next)}}/>
+      <Settings prefs={prefs} dark={dark} reduce={reduce} photo={photo} change={change} unsaved={unsaved}/>
     </Modal>}
     {panel==='languages' && <Modal title="切换译文" close={close}>
       <div className="chapter-list">{['',...languages].map(code=>

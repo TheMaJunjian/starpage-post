@@ -10,7 +10,15 @@
 - [《风的来信》小说版](https://themajunjian.github.io/starpage-post/?sample=wind-text) 采用 TXT。选择工具栏上的译文按钮可以切换到 [English](https://themajunjian.github.io/starpage-post/?sample=wind-text&lang=en)，目录还可跳转到[漫画版](https://themajunjian.github.io/starpage-post/?sample=wind)。
 - [从公开仓库读取同一部作品](https://themajunjian.github.io/starpage-post/?repo=TheMaJunjian/starpage-post&ref=main&path=public/samples/wind-text&format=novel)。查看[原始清单](https://github.com/TheMaJunjian/starpage-post/blob/main/public/samples/wind-text/novel.json)。
 
-阅读时，轻点正文收起或显示工具栏。可调字号、字体、行距、纸色和桌面行宽。键盘左右键切章，C 打开目录，Esc 返回。分享时可选「当前位置」或「从头阅读」。公开作品的书架、收藏、阅读位置与设置保存在当前浏览器。清空浏览器站点数据会丢失这些记录。
+阅读时，轻点正文收起或显示工具栏。在「阅读设置」中可调字号、字体、行距、字距、段距、页边距和桌面行宽。重新排版时尽量保留当前段落。键盘左右键切章，C 打开目录，Esc 返回。分享时可选「当前位置」或「从头阅读」。公开作品的书架、收藏、阅读位置与设置保存在当前浏览器。清空浏览器站点数据会丢失这些记录。
+
+### 纸张与背景
+
+保留默认的星纸或夜读，也可选择月白、竹影、海岛或旧纸。页边流星默认关闭，只在小说正文两侧显示。系统开启减少动态效果时暂停。阅读器不会把动画覆盖在漫画上。
+
+「选择本机背景图」接受 20 MB、5000 万像素以内的 JPG、PNG 或 WebP。浏览器把它转为一张最长边不超过 2048 像素的静态图，保存到本机的 IndexedDB。可调亮度、不透明度和模糊程度，正文区域会淡化。图片不会上传、写入作品清单或附在分享链接里。浏览器禁用存储或空间不足时可能仅本次可见。
+
+「停用图片」会暂时隐藏图片，「恢复默认」也会重置排版、纸张和流星。要清除这台设备上的图片，请点「移除本机图片」。这些偏好在同一浏览器中的小说之间共用，同一浏览器配置的其他使用者也可能看到。作者无需改动作品仓库。
 
 ## 只有一个文件
 

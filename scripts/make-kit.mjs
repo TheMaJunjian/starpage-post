@@ -44,6 +44,11 @@ writeFileSync('public/kit/compress-comic.mjs.sha256',createHash('sha256').update
 // Ship the same pictures the reader shows. The tools/ directory can be left out when publishing.
 const root='public/samples/wind/'
 const template=parseManifest(JSON.parse(readFileSync(root+'comic.json','utf8')))
+// Example permissions belong to the demo only, never to artwork published from this template.
+for (const chapter of template.chapters) for (const page of chapter.pages) {
+  delete page.postcard
+  for (const art of Object.values(page.translations??{})) delete art.postcard
+}
 const maintenance=['LISTING_PROMPT.txt','UPDATE_PROMPT.txt','AGENTS.example.md']
 const tools=[...maintenance,'AI_PROMPT.txt','LITE_PROMPT.txt','TRANSLATE_PROMPT.txt','comic.schema.json','check-comic.mjs','check-comic.mjs.sha256']
 writeFileSync('public/kit/manga-template.zip',zipSync({

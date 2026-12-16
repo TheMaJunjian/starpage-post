@@ -11,6 +11,7 @@
 .modal-inside > header .icon-btn { color: var(--muted); margin-right: -7px; }
 .modal h2 { font-size: 21px; font-weight: 720; letter-spacing: -.04em; }
 .modal p { color: var(--muted); font-size: 14px; line-height: 1.75; overflow-wrap: anywhere; }
+.postcard-entry { margin-top:18px; width:100%; }
 .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 25px; }
 .pending p { display: flex; align-items: center; gap: 12px; }
 .segments {
