@@ -4,6 +4,7 @@ import {
 } from './model.ts'
 import { filmStatus, TrailerError, trailerLabel } from './trailer.ts'
 import { guidedAssets } from './guided.ts'
+import { readFeedback, type Contact } from './feedbackChannel.ts'
 import { providers, readSupport } from './support.ts'
 
 export type Scope = 'local' | 'repository' | 'manifest'
@@ -29,6 +30,7 @@ export type Report = {
   sceneText?: {pages:number; regions:number; languages:{code:string; translated:number; missing:number}[]}
   guided?: {panels:number; dialoguePages:number; lines:number; frames:number; layers:number}
   postcards?: {original:number;translations:number}
+  feedbackChannel?: Contact
   supportProviders?: string[]
   trailer?: string
   requireTrailer?: boolean
@@ -141,7 +143,7 @@ function explainInvalid(data: unknown, reason: unknown, add: Add) {
 function extraFields(data:unknown) {
   const unexpected=(obj:unknown, fields:string[])=>isObject(obj) && Object.keys(obj).some(key=>!fields.includes(key))
   if (!isObject(data) || !Array.isArray(data.chapters)) return true
-  if (unexpected(data,['version','title','author','description','language','tags','cover','direction','mode','chapters','support','trailer','lite'])) return true
+  if (unexpected(data,['version','title','author','description','language','tags','cover','direction','mode','chapters','support','trailer','lite','feedback'])) return true
   for (const ch of data.chapters) {
     if (unexpected(ch,['title','pages'])) return true
     for (const page of ch.pages) {
@@ -189,6 +191,11 @@ export function beginCheck(input:Input,novel=false) {
   const repeated=repeatedKey(raw)
   if (repeated) return bad({code:'duplicate_key',message:`第 ${repeated} 行有重复的 JSON 字段。请合并同一个对象中重复的字段或语言，以免内容丢失。`})
   if (isObject(data)) {
+    if (!novel) {
+      const {problem,channel}=readFeedback(data.feedback)
+      if (problem) bad({code:'invalid_feedback',message:problem},{field:'feedback'})
+      else if (channel!==undefined) report.feedbackChannel=channel===false?'off':'email' in channel?'email':'form'
+    }
     const {problem,links}=readSupport(data.support)
     if (problem) bad({code:'invalid_support',message:problem.message},{field:problem.field})
     if (links) report.supportProviders=providers.filter(p=>links[p.key]).map(p=>p.name)

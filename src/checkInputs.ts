@@ -122,6 +122,7 @@ export function repairRequest(report: Report) {
     '请按同样的语言和严格程度重新检查，给出修复文件列表与剩余问题。未获发布授权时只修改本地副本。',
     ...(report.requireTrailer || report.trailer || report.issues.some(i=>i.code==='invalid_trailer') ? ['请参考 https://themajunjian.github.io/starpage-post/kit/TRAILER_PROMPT.txt 修复漫画预告。保留广告和 AI 声明，向作者核对授权，勿把完整剧情或谜底写入任何公开文件。']:[]),
     ...(report.issues.some(i=>i.code==='invalid_support') ? ['请向作者核对赞助主页。不要猜测、替换收款人或把订单、收款码和密钥放进清单。']:[]),
+    ...(report.issues.some(issue=>issue.code==='invalid_feedback') ? ['请向作者核对读者反馈渠道。未经同意不得填写公开邮箱或表单，也不要移除原配置改为公开 Issue。']:[]),
     ...(!report.novel && (report.postcards || report.issues.some(issue=>issue.code==='invalid_postcard')) ?
       ['漫画明信片默认关闭。逐图核对作者已确认的授权，原图与译图分开。不得擅自开启 postcard 或复制其他图片的许可。']:[]),
     ...(!report.novel && (report.sceneText || report.required.some(r=>r.kind==='scene') || report.issues.some(i=>i.message.includes('sceneText'))) ?

@@ -2,7 +2,7 @@ import { lazy, memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo,
 import {
   Archive, ArrowLeft, ArrowRight, BookOpen, Bookmark, Check, ChevronDown, ChevronLeft, ChevronRight,
   Columns2, Download, ExternalLink, GalleryVertical, ImageOff, Languages, List, Maximize, Minimize, Minus,
-  MessageCircle, MessagesSquare, PanelsTopLeft, PanelTopOpen, Plus, RefreshCw, Scan, Settings2, Share2, Square,
+  MessageCircle, MessageSquarePlus, MessagesSquare, PanelsTopLeft, PanelTopOpen, Plus, RefreshCw, Scan, Settings2, Share2, Square,
 } from 'lucide-react'
 import { artEntry, focusOf, guidedEdge, guidedTurn, linkedSteps, sceneRegions, setArtPace, spotlightEntry, switchFocus, type Focus } from './guided.ts'
 import { SceneButton, SceneDialog, SceneZones, type SceneSelection, type ShowScene } from './SceneText.tsx'
@@ -28,6 +28,7 @@ const readingModes = [
   {id:'linked', label:'逐句跟读', description:'读完当前格的对白，再进入下一格', icon:MessagesSquare},
 ] as const
 
+const FeedbackDialog=lazy(()=>import('./FeedbackDialog.tsx'))
 const PostcardDialog=lazy(()=>import('./PostcardDialog.tsx'))
 
 type ReaderProps = {
@@ -43,7 +44,7 @@ type ReaderProps = {
   favorite?: () => void
   proof?: boolean | 'inspect'
 }
-type Panel = 'chapters' | 'settings' | 'share' | 'finish' | 'publish' | 'languages' | {scene:SceneSelection} | Omit<CardProps,'close'|'back'>
+type Panel = 'feedback' | 'chapters' | 'settings' | 'share' | 'finish' | 'publish' | 'languages' | {scene:SceneSelection} | Omit<CardProps,'close'|'back'>
 
 // Anchor the line the reader is looking at to its position within a page.
 // Browsers differ in how they adjust scrollTop when a long strip reflows.
@@ -193,6 +194,9 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
   const intro=trailer && direct ? introductionLink(book.source,location.href) : undefined
   const back=proof?'返回标注':trailer?'返回电影简介':backToStore?'返回书城':'返回书架'
   const close = () => setPanel(undefined)
+  const feedback=<button className="link reader-feedback" onClick={()=>setPanel('feedback')}>
+    <MessageSquarePlus size={16}/>{book.comic.feedback===false?'阅读器报错':'反馈问题'}
+  </button>
   const hasCard=!guided && direct && allowsPostcard(book.comic,current.translated?current.translation:page) && (!lite || !!asset)
   function createCard() {
     if (!hasCard) return
@@ -520,7 +524,7 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
     </footer>
     </>}
 
-    {panel === 'chapters' && <Modal title="章节目录" close={close} variant="reader-panel chapter-dialog">
+    {panel === 'chapters' && <Modal title="章节目录" action={feedback} close={close} variant="reader-panel chapter-dialog">
       <p>{book.comic.title} · {lengthLabel(entry)} · {entry.pages} 页</p>
       {teaching && <a className="link companion" href="?view=guide#dialogue"><BookOpen size={16}/>了解这部样例的做法</a>}
       {book.key==='sample/wind' && <a className="link companion" href="?sample=wind-text"><BookOpen size={16}/>读《风的来信》小说版</a>}
@@ -533,7 +537,7 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
       </div>
       <SupportPanel book={book}/>
     </Modal>}
-    {panel === 'settings' && <Modal title="阅读设置" close={close} variant="reader-panel">
+    {panel === 'settings' && <Modal title="阅读设置" action={feedback} close={close} variant="reader-panel">
       <div className="settings">
         {quality.supported && <>
           <div><span>图片质量</span><div className="segments">
@@ -613,6 +617,9 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
       </div>
       {book.inferred && <p className="hint">已按文件名自动分话。可将导出的 comic.json 放回作品目录，调整阅读顺序。</p>}
     </Modal>}
+    {panel === 'feedback' && <Suspense fallback={<Modal title="读者反馈" close={close}><Spinner/></Modal>}>
+      <FeedbackDialog book={book} pos={pos} edition={edition} lite={!!asset} proof={!!proof} close={close}/>
+    </Suspense>}
     {panel === 'publish' && <PublishDialog book={book} close={close}/>}
     {panel === 'languages' && <TranslationChoices languages={languages} original={book.comic.language}
       edition={edition} change={changeEdition} close={close}/>}
@@ -630,6 +637,7 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
         <FilmDestination trailer={trailer}/>
         {direct && <button className="link film-send" onClick={()=>setPanel('share')}><Share2 size={16}/>分享漫画预告</button>}
       </> : <p>《{book.comic.title}》{lengthLabel(entry)}，共 {entry.pages} 页。</p>}
+      {feedback}
       <SupportPanel book={book}/>
       {teaching && <a className="link companion" href="?view=guide#dialogue"><BookOpen size={16}/>查看旁读指南和教学包</a>}
       <div className="modal-actions">

@@ -8,6 +8,8 @@
 优先读 https://themajunjian.github.io/starpage-post/ai.txt 和 https://themajunjian.github.io/starpage-post/ai.json 。从 tools["release-review"] 取得地址和 SHA-256，与可信来源核对后运行。离线包用 tools/release-review.mjs 和 tools/ai.json。Node.js 20+，无须安装依赖。把下面示意的 release、previous.json、next.json、changed 和阅读地址换成实际值。使用参数数组传递路径和链接，避免拼接命令。工具向标准输出写 JSON。0 表示所选检查通过，1 表示未通过，2 表示参数或文件错误。始终读报告，不把进程成功等同于已发布。
 
 二、本地版本和增量目录
+若涉及漫画或预告，核实顶层 feedback 的接收方式是否符合本次授权。保留已有的 feedback 设置，勿将邮箱或表单擅自改为公开 Issue。检查器只核对格式，必要时预览反馈去向，不要向作者、表单或仓库发送测试消息。
+
 对完整的独立发布目录检查。目录里只放作者允许公开的清单和引用文件。先按相应创作者提示词检查语言、画面、授权和实际内容。不要把创作库、含 .git 的仓库根目录或含 tools/ 的样例包整体当成发布目录。普通漫画样例先按清单另取需要的文件。小说自动识别 novel.json，漫画预告加 --require-trailer。
 
 node tools/release-review.mjs release --strict

@@ -9,6 +9,28 @@
   ],
   "properties": {
     "postcard": false,
+    "feedback": {
+      "description": "省略时可向作品仓库发起公开 Issue 草稿，false 关闭作品反馈。邮箱或表单地址须经作者同意公开。",
+      "oneOf": [
+        { "const": false },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["email"],
+          "properties": {
+            "email": { "type": "string", "maxLength": 254, "pattern": "^[A-Za-z0-9_+.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,63}$" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["form"],
+          "properties": {
+            "form": { "type": "string", "maxLength": 512, "pattern": "^https://[^/?#@\\\\:\\s]+(?:/[^?#\\\\\\s]*)?$" }
+          }
+        }
+      ]
+    },
     "version": {
       "type": "integer",
       "const": 1

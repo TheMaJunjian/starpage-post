@@ -9,6 +9,12 @@
 .modal-inside { padding: 25px 28px 28px; }
 .modal-inside > header { display: flex; align-items: center; justify-content: space-between; margin: 0 0 20px; }
 .modal-inside > header .icon-btn { color: var(--muted); margin-right: -7px; }
+.reader-feedback { min-height:42px; margin-top:10px; }
+.modal-inside > header .reader-feedback { margin:0 10px 0 auto; min-height:38px; }
+@media(max-width:345px) {
+  .modal-inside > header .reader-feedback { margin-right:3px; font-size:13px; }
+  .modal-inside > header .reader-feedback svg { display:none; }
+}
 .modal h2 { font-size: 21px; font-weight: 720; letter-spacing: -.04em; }
 .modal p { color: var(--muted); font-size: 14px; line-height: 1.75; overflow-wrap: anywhere; }
 .postcard-entry { margin-top:18px; width:100%; }

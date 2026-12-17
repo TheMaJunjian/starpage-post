@@ -1,0 +1,88 @@
+import { focusOf, switchFocus } from './guided.ts'
+import type { Book, Edition, Page, Position } from './model.ts'
+import { PROJECT, PUBLIC_URL, readerLink, repoSource } from './sources.ts'
+
+export const topics = ['画面问题','文字错漏','翻译问题','剧情疑问','其他建议','阅读器故障'] as const
+export type Topic = typeof topics[number]
+export type Destination =
+  | { kind:'github'; repo:string }
+  | { kind:'email'; email:string }
+  | { kind:'form'; form:string }
+  | { kind:'copy' }
+
+export function destination(book:Book,topic:Topic,proof=false):Destination|undefined {
+  const {source,comic}=book
+  const reader=topic==='阅读器故障'
+  if (!reader && comic.feedback===false) return
+  if (proof || source.kind==='local') return {kind:'copy'}
+  if (reader || source.kind==='sample') return {kind:'github',repo:PROJECT}
+  if (comic.feedback) return 'form' in comic.feedback ? {kind:'form',form:comic.feedback.form} : {kind:'email',email:comic.feedback.email}
+  return {kind:'github',repo:repoSource(source.repo).repo}
+}
+
+// An ordinary full page can remember a previous panel for mode switching.
+// Only report the panel the reader is actually looking at.
+export function visiblePanel(page:Page,pos:Position) {
+  if (focusOf(page,pos)==='page') return ''
+  return switchFocus(page,pos,'page').cue??''
+}
+export function reportPosition(page:Page,pos:Position,panel:string):Position {
+  if (focusOf(page,pos)!=='page' && panel===visiblePanel(page,pos)) return pos
+  const {chapter,page:index}=pos
+  return panel && page.panels?.some(p=>p.id===panel)
+    ? {chapter,page:index,focus:'spotlight',cue:panel} : {chapter,page:index,focus:'page'}
+}
+
+// Keep untrusted copy out of GitHub Markdown, mentions and email headers.
+const clean=(s:string)=>s.replace(/\r\n?/g,'\n').replace(/[\u0000-\u0008\u000b-\u001f\u007f\u202a-\u202e\u2066-\u2069]|\p{Surrogate}/gu,'').trim()
+const inline=(s:string)=>clean(s).replace(/\s+/g,' ')
+const literal=(s:string)=>s.split('\n').map(l=>'    '+l).join('\n')
+const modes={page:'整页',panels:'逐格',spotlight:'整页聚焦',linked:'逐句跟读',dialogue:'旁读'}
+
+export type FeedbackInput = {
+  book:Book; pos:Position; edition:Edition; lite:boolean; proof?:boolean
+  topic:Topic; detail:string; message:string
+}
+export function feedbackDraft({book,pos,edition,lite,proof,topic,detail,message}:FeedbackInput) {
+  const {source,comic}=book
+  const chapter=comic.chapters[pos.chapter]
+  const page=chapter.pages[pos.page]
+  const focus=focusOf(page,pos)
+  const anchor=switchFocus(page,pos,'page')
+  const panel=page.panels?.findIndex(p=>p.id===anchor.cue)??-1
+  const line=page.dialogue?.lines.findIndex(l=>l.id===anchor.line)??-1
+  const anonymous=book.inferred && (proof||source.kind==='local')
+  const title=anonymous?'本地漫画':inline(comic.title)
+  const chapterTitle=anonymous?'':inline(chapter.title)
+  const prefix=chapterTitle.match(/^(?:第\s*[\d一二三四五六七八九十百千零两〇.]{1,12}\s*[话回卷章集]|番外(?:\s*[\d一二三四五六七八九十]{1,5})?|序章|ch(?:apter)?[\s._-]*\d{1,8})/i)?.[0]
+  const part=prefix??'第 '+(pos.chapter+1)+' 话'
+  const subtitle=chapterTitle.slice(prefix?.length??0).trim().replace(/^[：:·\s-]+/,'')
+  const where=part+' · 第 '+(pos.page+1)+' 页'+(panel>=0?' · 第 '+(panel+1)+' 格':'')
+  const short=Array.from(title.replaceAll('@','＠')).slice(0,55)
+  const subject='【'+topic+'】《'+short.join('')+(Array.from(title).length>55?'…':'')+'》'+where
+  const language=edition.language?edition.language+'（'+(edition.images?'优先译图':'文字翻译')+'）':'原版'
+  const info=[
+    '作品　《'+title+'》',
+    '位置　'+where+(subtitle?' · '+subtitle:''),
+    panel>=0&&'画格　'+anchor.cue,
+    line>=0&&'关联对白　第 '+(line+1)+' 句 · '+anchor.line,
+    inline(detail)&&'补充位置　'+inline(detail),
+    '阅读　'+modes[focus]+' · '+language+' · '+(lite?'省流版':'原画质'),
+  ].filter(Boolean).join('\n')
+  const url=proof||source.kind==='local'?'':readerLink(source,pos,PUBLIC_URL,edition,lite)
+  const text=clean(message)
+  const body=[topic,literal(text),literal(info),url].filter(Boolean).join('\n\n')
+  const copy=[subject,text,info,url].filter(Boolean).join('\n\n')
+  return {subject,body,copy,where,url}
+}
+
+export function draftLink(to:Destination,draft:ReturnType<typeof feedbackDraft>) {
+  if (to.kind==='copy') return
+  if (to.kind==='form') return {href:to.form,paste:true}
+  const github=to.kind==='github'
+  const title=github?'https://github.com/'+to.repo+'/issues/new?title=':'mailto:'+to.email+'?subject='
+  const base=title+encodeURIComponent(draft.subject)
+  const href=base+'&body='+encodeURIComponent(github?draft.body:draft.copy.replaceAll('\n','\r\n'))
+  // Keep the complete text available for manual paste when a URL would be too long.
+  return href.length>(github?7000:1900)?{href:base,paste:true}:{href,paste:false}
+}

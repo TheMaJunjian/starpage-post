@@ -3,6 +3,7 @@ import {
   ArrowLeft, ArrowUpRight, BookOpen, Check, ChevronDown, CircleAlert, CircleCheck, ClipboardCheck, CodeXml,
   Download, FileJson, FolderOpen, Languages, RotateCcw, ShieldCheck, Sparkles, Terminal, TriangleAlert,
 } from 'lucide-react'
+import { contactOptions } from './feedbackChannel.ts'
 import { inspectNovel, looksLikeNovel } from './novelChecks.ts'
 import { inspectComic, locationOf, requiredLanguages, type Coverage, type Report, type Scope } from './checks.ts'
 import {
@@ -70,6 +71,7 @@ function ReportView({report,scopeNote,preview,previewing,url}:{
         {report.sceneText && <p>画内文字 · {report.sceneText.pages} 页，共 {report.sceneText.regions} 处。请点原图核对位置、原文和译文。</p>}
         {report.guided && <p>分格与旁读 · {report.guided.panels} 格，{report.guided.dialoguePages} 页旁读，{report.guided.lines} 句，{report.guided.frames} 次换画，{report.guided.layers} 个图层。请核对公开范围和实际位置。</p>}
         {report.postcards && <p>漫画明信片 · 原图 {report.postcards.original} 页 · 译图 {report.postcards.translations} 张。请逐张确认作者同意读者摘图分享。</p>}
+        {report.feedbackChannel && <p>读者反馈 · {contactOptions[report.feedbackChannel]}。请核对接收方式与公开授权，无需发送测试消息。</p>}
         {report.supportProviders && <p>支持作者 · {report.supportProviders.join('、')}。仅检查地址格式，发布前请打开主页核对收款人。</p>}
     </div>}
     {report.sceneText && report.sceneText.languages.length>0 && <div className="coverage">

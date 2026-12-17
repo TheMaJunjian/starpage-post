@@ -8,6 +8,7 @@ import { createPackages, pageIndices, prepareVolume, type OutputFormat, type Rel
 import { availableLanguages, languageName } from './editions.ts'
 import { IconButton, Modal, Spinner } from './ui.tsx'
 import { SupportFields, SupportSummary } from './SupportPanel.tsx'
+import { contactOptions, readFeedback, type Contact } from './feedbackChannel.ts'
 import { supportFromFields, type SupportLinks } from './support.ts'
 import { trailerLabel } from './trailer.ts'
 import './publish.css'
@@ -47,6 +48,8 @@ function Review({volume}: {volume:Volume}) {
     {panels>0&&<p>包含 {panels} 个画格的位置与阅读顺序。</p>}
     {guided.length>0&&<p>包含 {guided.length} 页旁读、{guided.reduce((n,p)=>n+(p.dialogue?.lines.length||0),0)} 句原文和 {guided.reduce((n,p)=>n+(p.dialogue?.layers?.length||0),0)} 个图层。请确认所有独立素材都允许公开下载。</p>}
     {!!cards.length && <p>允许制作漫画明信片的页码按发布包重新编号。{cards.join('，')}。</p>}
+    <p>作品反馈 · {comic.feedback===false?'已关闭':!comic.feedback?'作品仓库的公开 Issue 草稿':
+      '将公开 '+('email' in comic.feedback?comic.feedback.email:comic.feedback.form)}</p>
     {comic.support && <SupportSummary links={comic.support}/>}
     <div className="release-preview">
       <IconButton label="上一张图片" disabled={index===0} onClick={()=>show(index-1)}><ChevronLeft/></IconButton>
@@ -88,6 +91,9 @@ export function PublishDialog({book, close}: {book: Book; close: () => void}) {
   const [author, setAuthor] = useState('')
   const [profiles,setProfiles] = useState<SupportLinks>({})
   const support=supportFromFields(profiles)
+  const [contact,setContact]=useState<Contact>(comic.feedback===undefined?'issues':'off')
+  const [address,setAddress]=useState('')
+  const feedback=readFeedback(contact==='issues'?undefined:contact==='off'?false:{[contact]:address.trim()})
   const [options,setOptions] = useState<ReleaseOptions>({format:'webp'})
   const [volume,setVolume] = useState<Volume>()
   const [error, setError] = useState('')
@@ -142,7 +148,10 @@ export function PublishDialog({book, close}: {book: Book; close: () => void}) {
   function review() {
     setError('')
     if (support.problem) {setError(support.problem.message);return}
-    try { setVolume(prepareVolume(book, selected, title, author, {...options,ranges,support:support.links})) }
+    if (feedback.problem) {setError(feedback.problem);return}
+    try { setVolume(prepareVolume(book, selected, title, author, {
+      ...options,ranges,support:support.links,feedback:feedback.channel??'issues',
+    })) }
     catch (e) { setError(message(e)) }
   }
   async function exportZip(bundle:Volume) {
@@ -285,6 +294,31 @@ export function PublishDialog({book, close}: {book: Book; close: () => void}) {
         </div>)}
         {sharing && !author.trim() && <p className="hint">开启明信片需要填写公开署名。</p>}
       </details>}
+      <details className="publish-feedback" open={feedback.problem?true:undefined}>
+        <summary>读者反馈（可选）<span>{contactOptions[contact]}</span></summary>
+        <div className="contact-fields">
+          <label className="field">接收作品反馈
+            <select value={contact} onChange={e=>{setContact(e.target.value as Contact);setAddress('')}}>
+              {Object.entries(contactOptions).map(([key,label])=><option key={key} value={key}>{label}</option>)}
+            </select>
+          </label>
+          {comic.feedback&&<button className="link" onClick={()=>{
+            const original=comic.feedback
+            if (!original) return
+            const email='email' in original
+            setContact(email?'email':'form')
+            setAddress(email?original.email:original.form)
+          }}>填入原清单的联系方式</button>}
+          {(contact==='email'||contact==='form')&&<label className="field">{contact==='email'?'公开邮箱地址':'公开表单地址'}
+            <input value={address} maxLength={contact==='form'?512:254} dir="ltr" autoComplete="off" spellCheck={false}
+              placeholder={contact==='email'?'reader@example.com':'https://example.com/feedback'} onChange={e=>setAddress(e.target.value)}/>
+          </label>}
+          {feedback.problem&&<p className="form-error" role="alert">{feedback.problem}</p>}
+          <p>{contact==='issues'?'读者确认后可在作品仓库公开提问。未开 Issues 时可复制转交。':
+            contact==='off'?'仅保留阅读器故障反馈。原清单里的联系方式不会自动公开。':
+            '地址会写入公开清单。仅使用作者已同意公开的联系方式，不要填写私人地址或密钥。'}</p>
+        </div>
+      </details>
       <details className="publish-support" open={support.problem || support.links ? true : undefined}>
         <summary>支持作者（可选）<span>{support.problem?'请检查地址':support.links?'已填写':'爱发电 / Ko-fi'}</span></summary>
         <SupportFields fields={profiles} change={setProfiles} original={comic.support}/>
@@ -299,7 +333,7 @@ export function PublishDialog({book, close}: {book: Book; close: () => void}) {
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="modal-actions">
         <button className="secondary" onClick={close}>取消</button>
-        <button className="primary" disabled={!selection.pages || !title.trim() || !!selection.errors.length || !!support.problem ||
+        <button className="primary" disabled={!selection.pages || !title.trim() || !!selection.errors.length || !!support.problem || !!feedback.problem ||
           (!!comic.trailer && (!options.trailer || !author.trim()))} onClick={review}>
           核对发布内容<ArrowRight size={17}/>
         </button>

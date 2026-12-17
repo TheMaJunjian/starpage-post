@@ -9,8 +9,8 @@ export function GitHub({size = 20}: {size?: number}) {
 export function IconButton({ label, children, className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { label: string }) {
   return <button type="button" aria-label={label} title={label} className={'icon-btn ' + className} {...props}>{children}</button>
 }
-export function Modal({title, children, close, variant = ''}: {
-  title: string; children: ReactNode; close: () => void; variant?: string
+export function Modal({title, children, close, action, variant = ''}: {
+  title: string; children: ReactNode; close: () => void; action?:ReactNode; variant?: string
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   const id = useId()
@@ -23,7 +23,7 @@ export function Modal({title, children, close, variant = ''}: {
     onCancel={e => { e.preventDefault(); close() }}
     onClick={e => { if (e.target === ref.current) close() }}>
     <div className="modal-inside">
-      <header><h2 id={id}>{title}</h2><IconButton label="关闭" onClick={close}><X/></IconButton></header>
+      <header><h2 id={id}>{title}</h2>{action}<IconButton label="关闭" onClick={close}><X/></IconButton></header>
       {children}
     </div>
   </dialog>

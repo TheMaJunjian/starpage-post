@@ -62,6 +62,7 @@ manifestSha256 是原清单 UTF-8 文本移除开头的 BOM、统一换行为 LF
 第二条只读预览 changes 和 review。changes 里用 panelIds 和 lineIds 标出涉及的画格和台词。可以让作者选择使用 https://themajunjian.github.io/starpage-post/?view=coordinates 打开原目录、导入标注来试读。默认由你完成能做的检查。estimates 是按四种模式各读一遍的不同图片数和字节数，不含额外封面、译图和预加载，不能当作制作工时。notes 提示人工核对画格关联顺序、裁切后超出画格的气泡与尾巴、普通页文字、长句气泡、尾巴指向和移动边缘，工具不能判断人物身份或授权。只有作者允许另存工作副本时才运行第三条。它只在作品目录外新建完整清单 review.json，拒绝覆盖，原图与原清单不动。全清单可能包含非公开字段，不能直接当成公开授权。工作文件、标注和报告留在本地。
 
 六、进入发布阶段
+保留已有的 feedback 设置，勿将邮箱或表单擅自改为公开 Issue。读者反馈可复用已有的 panels 和 dialogue 定位，沿用稳定编号，不为接收意见而新增画格。只需核对时可预览，勿提交测试反馈。
 只有本次内容已定稿，且作者明确要求发布、申请上架或更新公开版本时，才主动核对邮局要求。创作、改稿、定稿、学习、试译和本地试读时，不查公告或 Issue，不提醒上架，不改维护记录。仅完成作品或说「更新一下」也不触发检查。若同时委托创作和发布，先完成创作，再进入发布。
 
 按授权读 tools/AI_PROMPT.txt，预告另读 TRAILER_PROMPT.txt，翻译和压缩按需读 TRANSLATE_PROMPT.txt 与 LITE_PROMPT.txt。只复制确认公开的图片与清单到独立目录，逐张核对嵌入信息。已有译文和省流版需保留并核验。对实际公开目录运行 check-comic.mjs 加 --release --strict --json，按实际要求选择语言和 --require-trailer。标注检查不能代替发布检查。若需增量对比或公开验收，按 tools/RELEASE_PROMPT.txt 或 https://themajunjian.github.io/starpage-post/kit/RELEASE_PROMPT.txt 的范围执行。试读整页和气泡，核对前进、后退、译文、原图及省流版。

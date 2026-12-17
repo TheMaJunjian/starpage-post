@@ -1,5 +1,6 @@
 import { basename, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { contactOptions } from '../src/feedbackChannel.ts'
 import { serialize } from '../src/model.ts'
 import { locationOf, requiredLanguages } from '../src/checks.ts'
 import { inspectDirectory } from './inspect-directory.mjs'
@@ -71,6 +72,7 @@ export function run(args) {
       if (report.novel) console.log((report.ok?'✓ 通过':'✗ 未通过')+'  '+(s.title||'novel.json')+' · '+s.chapters+' 章 · '+s.checkedFiles+' 个文件')
       else console.log(`${report.ok?'✓ 通过':'✗ 未通过'}  ${s.title||'comic.json'} · ${s.chapters} 话 · ${s.pages} 页 · ${s.checkedFiles} 个文件`)
       if (report.trailer) console.log('  漫画预告 · '+report.trailer+' · 需人工复核授权、外链、画面和译文是否剧透。')
+      if (report.feedbackChannel) console.log('  读者反馈 · '+contactOptions[report.feedbackChannel]+' · 核对接收方式与公开授权，无需发送测试消息。')
       if (report.supportProviders) console.log('  支持作者 · '+report.supportProviders.join('、')+' · 只检查地址格式，请自行核对收款人。')
       if (report.sceneText) {
         const {pages,regions,languages}=report.sceneText

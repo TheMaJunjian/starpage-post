@@ -63,6 +63,10 @@
 
 GitHub 允许在开放 Issues 且可参与的仓库[创建 Issue](https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/creating-an-issue)。无需给邮局代码写入权限。发帖工具仍需具备相应的[创建 Issue 权限](https://docs.github.com/en/rest/issues/issues#create-an-issue)。网站不接收令牌，也不会替你启动或指派 AI。
 
+### 读者意见和维护提醒分开处理
+
+[读者反馈](format.md#读者反馈)由读者主动操作。提供反馈渠道、读者提交 Issue 和接收邮局公告是不同的决定，互不授权。读者反馈不记入维护回执，不会启动作者的 AI。作者若单独委托整理读者意见，只在指定范围核对，未经授权不回复、不改稿、不发布。
+
 ## 给作者 AI 的清单格式
 
 读取 [updates.json](https://themajunjian.github.io/starpage-post/updates.json) 版本 1。先查公开的 [catalog.json](https://themajunjian.github.io/starpage-post/catalog.json)，确认作品身份。不要上传私有工作区。

@@ -1,5 +1,6 @@
 import { guidedAssets, remapDialogue } from './guided.ts'
 import { imagePaths, MAX_MANIFEST, parseManifest, serialize, type Book, type Comic, type Page, type Translation } from './model.ts'
+import { readFeedback, type FeedbackChannel } from './feedbackChannel.ts'
 import { readSupport, type SupportLinks } from './support.ts'
 import { assetName, digest, identity, liteProfile, parseLite, webProfile } from './lite.ts'
 
@@ -20,6 +21,7 @@ export type ReleaseOptions = {
   descriptions?: boolean
   languages?: Record<string,TranslationSelection>
   format?: OutputFormat
+  feedback?: FeedbackChannel | 'issues'
   support?: SupportLinks
 }
 export type Volume = { data:string; images:Map<string,File>; comic:Comic; format:OutputFormat; bytes:number }
@@ -52,6 +54,10 @@ export function prepareVolume(book: Book, selected: boolean[], title: string, au
   const format=options.format??'original'
   if (!localFile || book.source.kind !== 'local') throw new Error('仅能导出已选择的本地文件。')
   if (comic.trailer && !options.trailer) throw new Error('请先核对并确认公开漫画预告资料，保留 AI 与广告声明。')
+  // Don't publish a private contact or reopen a closed channel by re-exporting.
+  const choice=options.feedback ?? (comic.feedback===undefined?'issues':false)
+  const feedback=readFeedback(choice==='issues'?undefined:choice)
+  if (feedback.problem) throw new Error(feedback.problem)
   const support=readSupport(options.support)
   if (support.problem) throw new Error(support.problem.message)
   const images = new Map<string, File>()
@@ -134,6 +140,7 @@ export function prepareVolume(book: Book, selected: boolean[], title: string, au
   const cover = options.cover ? (fromPages ? names.get(comic.cover) : add(comic.cover,'cover')) : undefined
   const output=parseManifest({
     title,author,chapters,cover,language:comic.language,mode:comic.mode,direction:comic.direction,support:support.links,
+    feedback:feedback.channel,
     ...(format==='dual' && {lite:true}),
     ...(options.trailer && comic.trailer ? {
       description:comic.description,tags:comic.tags,trailer:comic.trailer,

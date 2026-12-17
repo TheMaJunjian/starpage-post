@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { ArrowUpRight, BookOpen, Clapperboard, Crosshair, ChevronDown, ClipboardCheck, Download, FolderOpen, Globe2, Heart, Link2, LockKeyhole, Sparkles } from 'lucide-react'
+import { ArrowUpRight, BookOpen, Clapperboard, Crosshair, ChevronDown, ClipboardCheck, Download, FolderOpen, Globe2, Heart, Link2, LockKeyhole, MessageSquarePlus, Sparkles } from 'lucide-react'
 import { SupportFields } from './SupportPanel.tsx'
 import { supportFromFields, type SupportLinks } from './support.ts'
 import type { Work } from './novel.ts'
@@ -89,6 +89,10 @@ export default function Guide({add, read, check, preview}: {preview:(work:Work)=
   useEffect(()=>{
     const reveal=()=>{
       setNovel(location.hash==='#novel')
+      if (location.hash==='#feedback') {
+        const feedback=document.querySelector<HTMLDetailsElement>('details#feedback')
+        if (feedback) {feedback.open=true;feedback.scrollIntoView({block:'start'})}
+      }
       if (location.hash==='#support' && supportBox.current) {
         supportBox.current.open=true
         supportBox.current.scrollIntoView({block:'start'})
@@ -134,6 +138,7 @@ export default function Guide({add, read, check, preview}: {preview:(work:Work)=
           <a className="link" href="#dialogue"><BookOpen size={17}/>逐格与旁读</a>
           <a className="link" href="?view=updates"><Sparkles size={17}/>上架作品更新</a>
           <a className="link" href="?view=studio"><Clapperboard size={17}/>发布漫画预告</a>
+          <a className="link" href="#feedback" onClick={()=>{document.getElementById('feedback')?.setAttribute('open','')}}><MessageSquarePlus size={17}/>接收反馈</a>
           <a className="link" href="#support" onClick={()=>{if(supportBox.current) supportBox.current.open=true}}><Heart size={17}/>接收打赏</a>
         </div>
       </div>
@@ -234,6 +239,12 @@ export default function Guide({add, read, check, preview}: {preview:(work:Work)=
             </div>
           </details>
         </section>
+        <details className="guide-support" id="feedback">
+          <summary>接收漫画和预告的读者反馈<ChevronDown size={18}/></summary>
+          <p>读者从「设置」或「目录」点「反馈问题」，草稿会带当前页、阅读链接和已有的画格或对白编号。默认可复制，或在作品仓库确认提交公开 Issue。仓库无需开放 Issues 也能上架。</p>
+          <p>想改用公开邮箱、表单或关闭作品反馈，可在「导出发布包 → 读者反馈」选择，或请你的 AI 配置清单顶层的 <code>feedback</code>。作者同意后再公开地址。阅读器故障会转给星页邮局。</p>
+          <p><a className="link" href="?sample=ferry&ch=1&page=1&focus=spotlight&cue=hesitate">在第 2 格试到预览<ArrowUpRight size={14}/></a>　<a className="link" href={PROJECT_URL+'/blob/main/docs/format.md#读者反馈'} target="_blank" rel="noreferrer">设置与隐私<ArrowUpRight size={14}/></a></p>
+        </details>
         <details className="guide-support" id="support" ref={supportBox}>
           <summary><Heart size={17}/>让读者支持作者（可选）<ChevronDown size={16}/></summary>
           <p>先在爱发电或 Ko-fi 建立并确认自己的赞助主页。读者可在作品详情、章节目录和读完后点「支持作者」，自行前往该平台。星页邮局不经手资金、不抽成，费用与结算以相应平台为准。</p>

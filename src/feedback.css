@@ -1,0 +1,37 @@
+.feedback-dialog .modal-inside > header { margin-bottom:12px; }
+.feedback-fields { display:grid; grid-template-columns:minmax(0,1fr); gap:14px; outline:0; }
+.feedback-locator { display:flex; align-items:flex-start; gap:8px; overflow-wrap:anywhere; }
+.feedback-locator svg { color:var(--accent); margin-top:3px; }
+.feedback-locator strong, .feedback-locator span { display:block; font-size:14px; line-height:1.6; }
+.feedback-locator span { font-size:13px; color:var(--muted); }
+.feedback-row, .feedback-actions { display:flex; align-items:end; gap:12px; }
+.feedback-row > *, .feedback-actions > * { flex:1 1 0; min-width:0; }
+.feedback-row > p { flex:2; align-self:center; }
+.feedback-fields :is(input,select,textarea) {
+  margin:0; color:var(--ink); font:400 16px/1.5 var(--sans); background:var(--card); border:1px solid var(--edge);
+  border-radius:10px; padding:9px 11px; width:100%; min-width:0; min-height:44px;
+}
+.feedback-fields textarea { resize:vertical; }
+.feedback-fields textarea[readonly] { background:var(--soft); font-size:14px; overflow-wrap:anywhere; }
+.feedback-fields :is(input,textarea)::placeholder { color:var(--muted); }
+.feedback-fields select:focus-visible { outline:3px solid var(--outline); outline-offset:2px; }
+.feedback-fields .feedback-hint, .feedback-notice p { font-size:13px; line-height:1.65; }
+.feedback-notice { background:var(--soft); border-radius:12px; padding:12px 14px; overflow-wrap:anywhere; }
+.feedback-notice strong { display:block; font-size:14px; margin-bottom:5px; }
+.feedback-actions :is(button,a), .feedback-fields > .primary { min-height:44px; padding:0 8px; gap:5px; }
+.feedback-fields .feedback-edit { min-height:40px; justify-self:center; margin-top:-5px; }
+@media(max-height:650px) {
+  .feedback-dialog .modal-inside { padding-block:12px; }
+  .feedback-dialog .modal-inside > header { margin-bottom:6px; }
+  .feedback-fields { gap:9px; }
+  .feedback-fields .field { gap:5px; }
+  .feedback-fields textarea { height:92px; }
+  .feedback-fields textarea[readonly] { height:110px; }
+  .feedback-notice { padding:8px 10px; }
+}
+@media(max-width:360px) {
+  .feedback-actions { display:grid; grid-template-columns:minmax(0,1fr); gap:8px; }
+  .feedback-row { gap:8px; }
+  .feedback-row select { padding-inline:6px; }
+  .feedback-row > label:first-child { flex-grow:1.3; }
+}

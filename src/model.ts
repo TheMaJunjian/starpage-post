@@ -1,4 +1,5 @@
 import { filmInfo, parseTrailer, type FilmInfo, type Trailer } from './trailer.ts'
+import { readFeedback, type FeedbackChannel } from './feedbackChannel.ts'
 import { readSupport, type SupportLinks } from './support.ts'
 
 import { IMG, isObject, label, languageCode, picture } from './manifest.ts'
@@ -17,6 +18,7 @@ export type Comic = {
   title: string
   lite?: boolean
   language?: string
+  feedback?: FeedbackChannel
   support?: SupportLinks
   trailer?: Trailer
   author: string
@@ -181,6 +183,7 @@ export function parseManifest(data: unknown, options?: { reading?: boolean }): C
   if (!Array.isArray(tags) || tags.length > 10) throw new Error('tags 最多填写 10 个标签。')
   // A bad optional support block disables every link. It must never block reading.
   const support=readSupport(data.support).links
+  const {channel:feedback}=readFeedback(data.feedback)
   const summary = {
     author: label(data.author, 'author', 100),
     description: label(data.description, 'description', 2000),
@@ -190,6 +193,7 @@ export function parseManifest(data: unknown, options?: { reading?: boolean }): C
     title,
     ...(data.lite!==undefined && {lite:data.lite}),
     ...(support && {support}),
+    ...(feedback!==undefined && {feedback}),
     ...(data.language !== undefined && { language: languageCode(data.language, 'language') }),
     ...summary,
     ...(data.trailer !== undefined && {trailer:parseTrailer(data.trailer,summary)}),

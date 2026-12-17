@@ -2,6 +2,32 @@
   "version": 1,
   "updates": [
     {
+      "id": "2026-12-reader-feedback",
+      "date": "2026-12-17",
+      "scope": "comic",
+      "level": "optional",
+      "title": "漫画读者可以按页或画格给作者提意见",
+      "summary": "不需要改稿或开放 Issues。默认可以复制反馈，仓库开放 Issues 时还可由读者确认发布。作者可另设公开邮箱或表单，也能关闭作品反馈。无需重做省流版。",
+      "steps": [
+        "接受默认方式无需操作。若要更换或关闭渠道，向作者核实后设置 comic.json 顶层的 feedback。",
+        "检查公开副本并预览反馈的去向，核对页码和链接，不要提交测试消息。"
+      ],
+      "guide": "format"
+    },
+    {
+      "id": "2026-12-preview-reader-feedback",
+      "date": "2026-12-17",
+      "scope": "preview",
+      "level": "optional",
+      "title": "漫画预告读者可以按页或画格给作者提意见",
+      "summary": "不需要改稿或开放 Issues。默认可以复制反馈，仓库开放 Issues 时还可由读者确认发布。作者可另设公开邮箱或表单，也能关闭作品反馈。无需重做省流版。",
+      "steps": [
+        "接受默认方式无需操作。若要更换或关闭渠道，向作者核实后设置 comic.json 顶层的 feedback。",
+        "检查公开副本并预览反馈的去向，核对页码和链接，不要提交测试消息。"
+      ],
+      "guide": "format"
+    },
+    {
       "id": "2026-12-art-pace",
       "date": "2026-12-17",
       "scope": "comic",

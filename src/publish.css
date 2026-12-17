@@ -36,6 +36,11 @@
 .release-languages .release-text { grid-column: 2; }
 .release-languages .release-images { grid-column: 3; }
 .publish-dialog .hint { margin-top: 4px; font-size: 12px; }
+.contact-fields { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; }
+.contact-fields .link { justify-self:start; min-height:35px; }
+.contact-fields select, .contact-fields .field input { font-size:16px; }
+.contact-fields p { font-size:13px; }
+.contact-fields select { width:100%; border:1px solid var(--edge); background:var(--card); color:var(--ink); font-family:inherit; padding:10px; border-radius:10px; }
 .release-format { margin:18px 0 0; padding:0; border:0; min-width:0; }
 .release-format legend { padding:0; font-weight:650; font-size:14px; margin-bottom:4px; }
 .release-format > div { display:grid; grid-template-columns:1fr 1fr; gap:5px; }

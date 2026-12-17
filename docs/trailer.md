@@ -108,6 +108,10 @@ README.md
 
 原文放在每一页的 `text`，图片说明用 `alt`。译文可写 `"translations": {"en": "This night ferry makes just two stops."}`。有排字译图时，用 `"translations": {"en": {"text": "This night ferry makes just two stops.", "src": "translations/en/01.webp"}}`，把译图也放进发布目录。原文语言填在顶层 `language`。所有图片相对于清单。作者打赏沿用可选的 [support 字段](https://github.com/TheMaJunjian/starpage-post/blob/main/docs/support.md)。
 
+## 接收预告反馈
+
+预告和普通漫画共用可选的 [`feedback` 设置](format.md#读者反馈)。读者可以按页提出画面或翻译问题。不要在公开 Issue 中透露谜底、未发布素材或内部审片信息。
+
 ## 检查和发布
 
 1. 核对可用的剧情、改编及宣传权限、画面、肖像、署名、AI 标识与广告披露。独立介绍应避免暗示官方合作。未确认的事实留空或先核实，保留必要的生成内容标识。
