@@ -10,7 +10,7 @@
   "properties": {
     "postcard": false,
     "feedback": {
-      "description": "省略时可向作品仓库发起公开 Issue 草稿，false 关闭作品反馈。邮箱或表单地址须经作者同意公开。",
+      "description": "省略时默认向作品仓库发起公开 Issue 草稿，单独获准的试点作品交给星页公开收件箱，false 关闭作品反馈。邮箱或表单地址须经作者同意公开。",
       "oneOf": [
         { "const": false },
         {

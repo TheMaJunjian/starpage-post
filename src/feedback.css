@@ -18,8 +18,11 @@
 .feedback-fields .feedback-hint, .feedback-notice p { font-size:13px; line-height:1.65; }
 .feedback-notice { background:var(--soft); border-radius:12px; padding:12px 14px; overflow-wrap:anywhere; }
 .feedback-notice strong { display:block; font-size:14px; margin-bottom:5px; }
+.feedback-notice strong svg { vertical-align:-3px; margin-right:6px; color:var(--accent); }
+.feedback-notice .feedback-warning { font-weight:650; color:var(--ink); margin-top:6px; }
 .feedback-actions :is(button,a), .feedback-fields > .primary { min-height:44px; padding:0 8px; gap:5px; }
 .feedback-fields .feedback-edit { min-height:40px; justify-self:center; margin-top:-5px; }
+.feedback-fields .feedback-edit:disabled { color:var(--muted); cursor:default; }
 @media(max-height:650px) {
   .feedback-dialog .modal-inside { padding-block:12px; }
   .feedback-dialog .modal-inside > header { margin-bottom:6px; }
@@ -34,4 +37,8 @@
   .feedback-row { gap:8px; }
   .feedback-row select { padding-inline:6px; }
   .feedback-row > label:first-child { flex-grow:1.3; }
+}
+@media(max-height:600px) {
+  .feedback-fields { gap:7px; }
+  .feedback-fields textarea:not([readonly]) { height:74px; }
 }

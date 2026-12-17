@@ -1,8 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { ArrowRight, ChevronLeft, ExternalLink, Mail, MapPin } from 'lucide-react'
+import { ArrowRight, ChevronLeft, ExternalLink, Mail, MapPin, MailCheck } from 'lucide-react'
 import { CopyButton, Modal } from './ui.tsx'
 import { destination, draftLink, feedbackDraft, reportPosition, topics, visiblePanel, type Destination, type Topic } from './feedback.ts'
 import type { Book, Edition, Position } from './model.ts'
+import { inspectLetter } from './letter.ts'
+import { DRAGON, INBOX_ID, mayExposeDetails } from './postman.ts'
+import { PROJECT } from './sources.ts'
 import './feedback.css'
 
 type Availability = 'checking'|'open'|'closed'|'unknown'
@@ -20,6 +23,10 @@ function useIssues(repo?:string) {
       if (!live) return
       if (!res.ok) return set(res.status===404?'closed':'unknown')
       const data=await res.json()
+      if (repo===PROJECT && (res.redirected || data.id!==INBOX_ID || data.full_name!==PROJECT)) {
+        if (live) set('closed')
+        return
+      }
       if (live) set(data.has_issues===false||data.archived||data.disabled||data.private?'closed':data.has_issues===true?'open':'unknown')
     }).catch(()=>{if (live) set('unknown')}).finally(()=>clearTimeout(timer))
     return ()=>{live=false;controller.abort();clearTimeout(timer)}
@@ -28,7 +35,23 @@ function useIssues(repo?:string) {
 }
 
 type Draft=ReturnType<typeof feedbackDraft>
-function Review({to,draft,edit}:{to:Destination;draft:Draft;edit:()=>void}) {
+function Rehearsal({book,draft,edit}:{book:Book;draft:Draft;edit:()=>void}) {
+  const checked=inspectLetter(book,draft.body)
+  return <>
+    <div className="feedback-notice" role="status">
+      <strong><MailCheck size={17}/>本机演练 · 未发送</strong>
+      {!checked?<p>未能核对这封信的位置或格式。请返回修改。</p>:checked.sensitive?
+        <p>来信可能包含联系方式、链接或敏感信息。请先删去这些内容。</p>:
+        <p>模拟收件成功，位置已核对。{checked.recipient===DRAGON?'正式来信须由星页逐条审核，通过后才会手动转交《白龙娘》。':'正式来信将由星页逐条审核，留在星页处理。'}</p>}
+    </div>
+    <label className="field">模拟来信
+      <textarea readOnly rows={7} value={draft.body} spellCheck={false}/>
+    </label>
+    <p className="feedback-hint">免登录收件尚未开放。这次只在本机检查，没有提交表单或创建 Issue。关闭后不保存草稿。</p>
+    <button className="secondary" onClick={edit}><ChevronLeft size={16}/>返回修改</button>
+  </>
+}
+function Review({to,draft,edit,warn}:{to:Destination;draft:Draft;edit:()=>void;warn:boolean}) {
   const status=useIssues(to.kind==='github'?to.repo:undefined)
   const link=to.kind==='github' && (status==='closed'||status==='checking') ? undefined : draftLink(to,draft)
   const preview=useRef<HTMLTextAreaElement>(null)
@@ -39,7 +62,10 @@ function Review({to,draft,edit}:{to:Destination;draft:Draft;edit:()=>void}) {
         <strong>{to.repo}</strong>
         {status==='checking'?<p>正在确认仓库能否接收 Issue…</p>:status==='closed'?
           <p>该仓库暂时无法接收 Issue。请复制反馈，通过已有的联系方式转交。</p>:
-          <p>{status==='unknown'?'暂时无法确认仓库是否开放 Issue。':''}GitHub Issue 公开可见。登录后点创建才发布，也可复制转交。</p>}
+          <p>{status==='unknown'?'暂时无法确认仓库是否开放 Issue。':''}
+            {draft.recipient?'草稿会进入网址。登录 GitHub 并创建后，来信和账号立即公开。'+(draft.recipient===DRAGON?'星页逐条审核，通过后手动转交《白龙娘》。':'星页逐条审核，留在本站仓库处理。'):
+              'GitHub Issue 公开可见。登录后点创建才发布，也可复制转交。'}</p>}
+        {warn&&<p className="feedback-warning">检测到可能的联系方式、链接或敏感信息。请在公开前返回检查。</p>}
       </>}
       {to.kind==='copy'&&<p>本地试读只提供复制，不附本地地址。请自行交给作者或维护者。</p>}
       {to.kind==='email'&&<><strong>{to.email}</strong><p>在你的邮件应用中核对并发送，收件人会看到你的发件地址。</p></>}
@@ -69,25 +95,27 @@ export default function FeedbackDialog({book,pos,edition,lite,proof,close}:Props
   const [panel,select]=useState(()=>visiblePanel(page,pos))
   const [detail,locate]=useState('')
   const [message,write]=useState('')
-  const [review,show]=useState(false)
+  const [step,show]=useState<'edit'|'review'|'demo'>('edit')
   const section=useRef<HTMLDivElement>(null)
   const to=destination(book,topic,proof)!
   const reader=topic==='阅读器故障'
-  const target=reader?'星页邮局':book.source.kind==='sample'?'星页邮局 · 样例作者':'作品作者'
   const draft=feedbackDraft({book,pos:reportPosition(page,pos,panel),edition,lite,proof,topic,detail,message})
+  const target=draft.recipient?'星页公开收件箱':reader?'星页邮局':book.source.kind==='sample'?'星页邮局 · 样例作者':'作品作者'
+  const title=step==='demo'?'免登录演练':step==='review'?'预览反馈':'读者反馈'
   useLayoutEffect(()=>{
     const dialog=section.current?.closest('dialog')
     if (dialog?.open) {
       dialog.scrollTop=0
       section.current?.focus({preventScroll:true})
     }
-  },[review])
-  return <Modal title={review?'预览反馈':'读者反馈'} close={close} variant="feedback-dialog">
-    <div className="feedback-fields" ref={section} tabIndex={-1} aria-label={review?'预览反馈':'编辑反馈'} role="group">
+  },[step])
+  return <Modal title={title} close={close} variant="feedback-dialog">
+    <div className="feedback-fields" ref={section} tabIndex={-1} aria-label={step==='edit'?'编辑反馈':title} role="group">
       <div className="feedback-locator">
-        <MapPin size={17}/><div><strong>{review?'交给'+target:'《'+comic.title+'》'}</strong><span>{draft.where}</span></div>
+        <MapPin size={17}/><div><strong>{step==='review'?'交给'+target:'《'+comic.title+'》'}</strong><span>{draft.where}</span></div>
       </div>
-      {review?<Review to={to} draft={draft} edit={()=>show(false)}/>:<>
+      {step==='demo'?<Rehearsal book={book} draft={draft} edit={()=>show('edit')}/>:
+      step==='review'?<Review to={to} draft={draft} edit={()=>show('edit')} warn={!!draft.recipient&&mayExposeDetails(message+'\n'+detail)}/>:<>
         <div className="feedback-row">
           {comic.feedback===false?<p>作者已关闭作品反馈。这里只受理阅读器故障。</p>:
             <label className="field">问题类型
@@ -103,14 +131,18 @@ export default function FeedbackDialog({book,pos,edition,lite,proof,close}:Props
           </label>}
         </div>
         <label className="field">补充位置（可选）
-          <input maxLength={60} placeholder="例如右下角第二个气泡" value={detail} onChange={e=>locate(e.target.value)} autoComplete="off"/>
+          <input maxLength={60} placeholder="例如右下角第二个气泡" value={detail} onChange={e=>locate(e.target.value)} autoComplete="off" spellCheck={false}/>
         </label>
         <label className="field">问题或建议
-          <textarea rows={4} value={message} onChange={e=>write(e.target.value)} maxLength={600} required
+          <textarea rows={4} value={message} onChange={e=>write(e.target.value)} maxLength={600} required autoComplete="off" spellCheck={false}
             placeholder={reader?'请描述遇到了什么问题，以及如何重现。':'哪里让你觉得不对？也可以写下疑问或修改建议。'}/>
         </label>
-        <p className="feedback-hint">给{target} · {to.kind==='github'?'公开 Issue':to.kind==='form'?'作者表单':to.kind==='email'?'作者邮箱':'仅复制'}。请勿填写隐私信息。预览不会发送内容。</p>
-        <button className="primary" disabled={!message.trim()} onClick={()=>show(true)}>预览反馈<ArrowRight size={16}/></button>
+        {draft.recipient?<p className="feedback-hint">星页公开收件箱 · 登录 GitHub 后提交。预览不发送，请勿填写隐私。</p>:
+          <p className="feedback-hint">给{target} · {to.kind==='github'?'公开 Issue':to.kind==='form'?'作者表单':to.kind==='email'?'作者邮箱':'仅复制'}。请勿填写隐私信息。预览不会发送内容。</p>}
+        <button className="primary" disabled={!message.trim()} onClick={()=>show('review')}>预览反馈<ArrowRight size={16}/></button>
+        {draft.recipient&&<button className="link feedback-edit" disabled={!message.trim()} onClick={()=>show('demo')}>
+          <Mail size={16}/>免登录演练（仅本机）
+        </button>}
       </>}
     </div>
   </Modal>

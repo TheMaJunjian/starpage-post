@@ -48,7 +48,7 @@ function Review({volume}: {volume:Volume}) {
     {panels>0&&<p>包含 {panels} 个画格的位置与阅读顺序。</p>}
     {guided.length>0&&<p>包含 {guided.length} 页旁读、{guided.reduce((n,p)=>n+(p.dialogue?.lines.length||0),0)} 句原文和 {guided.reduce((n,p)=>n+(p.dialogue?.layers?.length||0),0)} 个图层。请确认所有独立素材都允许公开下载。</p>}
     {!!cards.length && <p>允许制作漫画明信片的页码按发布包重新编号。{cards.join('，')}。</p>}
-    <p>作品反馈 · {comic.feedback===false?'已关闭':!comic.feedback?'作品仓库的公开 Issue 草稿':
+    <p>作品反馈 · {comic.feedback===false?'已关闭':!comic.feedback?'公开 Issue 草稿（默认作品仓库）':
       '将公开 '+('email' in comic.feedback?comic.feedback.email:comic.feedback.form)}</p>
     {comic.support && <SupportSummary links={comic.support}/>}
     <div className="release-preview">
@@ -314,7 +314,7 @@ export function PublishDialog({book, close}: {book: Book; close: () => void}) {
               placeholder={contact==='email'?'reader@example.com':'https://example.com/feedback'} onChange={e=>setAddress(e.target.value)}/>
           </label>}
           {feedback.problem&&<p className="form-error" role="alert">{feedback.problem}</p>}
-          <p>{contact==='issues'?'读者确认后可在作品仓库公开提问。未开 Issues 时可复制转交。':
+          <p>{contact==='issues'?'默认在作品仓库公开提问。单独获准的试点作品使用星页公开收件箱。未开 Issues 时可复制转交。':
             contact==='off'?'仅保留阅读器故障反馈。原清单里的联系方式不会自动公开。':
             '地址会写入公开清单。仅使用作者已同意公开的联系方式，不要填写私人地址或密钥。'}</p>
         </div>

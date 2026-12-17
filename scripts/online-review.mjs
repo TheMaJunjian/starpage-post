@@ -76,6 +76,7 @@ async function request(url,max,binary=false) {
   return {bytes,sha256:hash.digest('hex'),data:Buffer.concat(parts)}
 }
 const json=async url=>JSON.parse(utf8((await request(url,MAX_MANIFEST)).data))
+export { json as readPublicJSON }
 const reason=e=>e instanceof SyntaxError?'JSON 无法解析。':e.name==='TimeoutError'?'连接超时。':e.message
 const fromSite=(source,kind)=>file=>PUBLIC_URL+kind+'/'+source.id+'/'+encodePath(file)
 const publicFile=source=>source.kind==='sample'?fromSite(source,'samples'):file=>rawUrl(source,file)

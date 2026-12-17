@@ -1,5 +1,6 @@
 import { focusOf, switchFocus } from './guided.ts'
 import type { Book, Edition, Page, Position } from './model.ts'
+import { LETTER, letterRecipient } from './postman.ts'
 import { PROJECT, PUBLIC_URL, readerLink, repoSource } from './sources.ts'
 
 export const topics = ['画面问题','文字错漏','翻译问题','剧情疑问','其他建议','阅读器故障'] as const
@@ -15,8 +16,9 @@ export function destination(book:Book,topic:Topic,proof=false):Destination|undef
   const reader=topic==='阅读器故障'
   if (!reader && comic.feedback===false) return
   if (proof || source.kind==='local') return {kind:'copy'}
-  if (reader || source.kind==='sample') return {kind:'github',repo:PROJECT}
+  if (reader) return {kind:'github',repo:PROJECT}
   if (comic.feedback) return 'form' in comic.feedback ? {kind:'form',form:comic.feedback.form} : {kind:'email',email:comic.feedback.email}
+  if (source.kind==='sample' || letterRecipient(book,topic,proof)) return {kind:'github',repo:PROJECT}
   return {kind:'github',repo:repoSource(source.repo).repo}
 }
 
@@ -59,7 +61,8 @@ export function feedbackDraft({book,pos,edition,lite,proof,topic,detail,message}
   const subtitle=chapterTitle.slice(prefix?.length??0).trim().replace(/^[：:·\s-]+/,'')
   const where=part+' · 第 '+(pos.page+1)+' 页'+(panel>=0?' · 第 '+(panel+1)+' 格':'')
   const short=Array.from(title.replaceAll('@','＠')).slice(0,55)
-  const subject='【'+topic+'】《'+short.join('')+(Array.from(title).length>55?'…':'')+'》'+where
+  const recipient=letterRecipient(book,topic,proof)
+  const subject=(recipient?LETTER:'')+'【'+topic+'】《'+short.join('')+(Array.from(title).length>55?'…':'')+'》'+where
   const language=edition.language?edition.language+'（'+(edition.images?'优先译图':'文字翻译')+'）':'原版'
   const info=[
     '作品　《'+title+'》',
@@ -69,11 +72,14 @@ export function feedbackDraft({book,pos,edition,lite,proof,topic,detail,message}
     inline(detail)&&'补充位置　'+inline(detail),
     '阅读　'+modes[focus]+' · '+language+' · '+(lite?'省流版':'原画质'),
   ].filter(Boolean).join('\n')
-  const url=proof||source.kind==='local'?'':readerLink(source,pos,PUBLIC_URL,edition,lite)
+  const origin=recipient && source.kind==='github'?{...source,repo:recipient}:source
+  const url=proof||source.kind==='local'?'':readerLink(origin,pos,PUBLIC_URL,edition,lite)
   const text=clean(message)
-  const body=[topic,literal(text),literal(info),url].filter(Boolean).join('\n\n')
-  const copy=[subject,text,info,url].filter(Boolean).join('\n\n')
-  return {subject,body,copy,where,url}
+  // A copied letter must work equally well in a blank Issue and in a form.
+  // Keep reader text indented even if the Issue URL exceeds the length limit.
+  const body=[recipient?subject:topic,literal(text),literal(info),url].filter(Boolean).join('\n\n')
+  const copy=recipient?body:[subject,text,info,url].filter(Boolean).join('\n\n')
+  return {subject,body,copy,where,url,recipient}
 }
 
 export function draftLink(to:Destination,draft:ReturnType<typeof feedbackDraft>) {

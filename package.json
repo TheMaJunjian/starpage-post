@@ -14,6 +14,7 @@
     "test:e2e": "playwright test",
     "catalog:entry": "node scripts/catalog.mjs",
     "updates": "node scripts/updates.mjs",
+    "postman": "node scripts/postman.mjs",
     "compress": "node scripts/compress-comic.mjs",
     "check:novel": "node scripts/check-comic.mjs --novel",
     "check:comic": "node scripts/check-comic.mjs",

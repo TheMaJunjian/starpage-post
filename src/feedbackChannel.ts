@@ -1,9 +1,9 @@
 import { isObject } from './manifest.ts'
 
-// Absent = use the source repository. False = author feedback is closed.
+// Absent = public Issue, normally in the source repository. False = author feedback is closed.
 // A malformed override must never redirect reader messages to a different audience.
 export type FeedbackChannel = false | { email:string } | { form:string }
-export const contactOptions={issues:'作品仓库的 GitHub Issue',email:'公开邮箱',form:'外部表单',off:'关闭作品反馈'}
+export const contactOptions={issues:'公开 GitHub Issue',email:'公开邮箱',form:'外部表单',off:'关闭作品反馈'}
 export type Contact=keyof typeof contactOptions
 type Result = { channel?: FeedbackChannel; problem?:string }
 

@@ -107,6 +107,8 @@
 
 草稿会带当前话页和阅读链接。有画格或对白标注时，可以定位到格或句。没有标注也可补充位置。默认可复制，或前往作品仓库确认提交公开的 GitHub Issue。作者也能指定邮箱、表单或关闭作品反馈。见[接收方式与隐私](docs/format.md#读者反馈)。
 
+**[星页公开收件箱](https://github.com/TheMaJunjian/starpage-post/issues?q=is%3Aissue%20is%3Aopen%20in%3Atitle%20%22%E6%98%9F%E9%A1%B5%E6%9D%A5%E4%BF%A1%22)** 试点接收《明早的船》和《我与白龙娘的深夜对话》。读者登录 GitHub 提交后，账号和来信立即公开。维护者逐条审核，《明早的船》留在星页处理，《白龙娘》通过后手动转移原帖。免登录演练仅在本机运行，不会投递。见[星页邮差与分拣工具](docs/postman.md)。
+
 ## 点招牌、菜单和信件看翻译
 
 试试[点信封上的「致十年前的我」](https://themajunjian.github.io/starpage-post/?sample=wind&ch=1&page=2)切换英文、日文，或[点预告里的旧船票](https://themajunjian.github.io/starpage-post/?sample=fog&ch=1&page=3&lang=en&images=0)。有标注的页面可用「画内字」逐处浏览。原画保留不变。
@@ -200,7 +202,7 @@ https://themajunjian.github.io/starpage-post/?repo=OWNER/REPO&path=comics/book&r
 
 - 静态网页，无需注册、服务器或 GitHub 令牌。远程读取仅支持公开仓库，浏览器直接向 GitHub 请求清单、正文和图片。缺少清单时会请求文件树，可能受到 GitHub 的访问频率和网络限制。
 - 私有作品可以在本机下载或克隆后，选择「打开仓库 → 本地文件夹」。浏览器读取本地副本，不上传文件，不生成公开链接。刷新后需要重新选择。
-- 反馈草稿不保存。GitHub 渠道预览时会查询公开仓库的状态。点击前往 GitHub 后，草稿会进入 GitHub 网址和浏览记录，请勿填写敏感内容。
+- 阅读器不保存反馈草稿，公开提交的 Issue 由 GitHub 保存。GitHub 渠道预览时会查询公开仓库的状态。点击前往 GitHub 后，草稿会进入 GitHub 网址和浏览记录，请勿填写敏感内容。
 - 在线作品的书架、收藏、阅读进度和偏好存放在当前浏览器。清除站点数据会重置这些记录。不同设备不会自动同步。
 - 没有写入 `comic.json` 或 `novel.json` 的文件，在公开仓库中仍然可被访问。请勿把私密草稿、密钥或不宜公开的原稿放入公开仓库。
 
