@@ -15,6 +15,7 @@ body:
       options:
         - 新作品上架
         - 更新已有作品
+        - 更改本作的星页邮差提醒
         - 更改整个作品仓库的更新提醒偏好
         - 下架作品或撤回封面授权
     validations:
@@ -50,6 +51,27 @@ body:
     attributes:
       label: 可选的省流版
       description: 已发布时可提供同一仓库中 lite.json 的公开链接。请先检查省流图片和译图。
+  - type: dropdown
+    id: postman
+    attributes:
+      label: 星页邮差（仅本作，漫画与漫画预告可选）
+      description: |
+        读者在星页仓库提交后，账号和来信立即公开。星页逐条审核，通过后机器人在原帖 @ 已登记的作者。
+        选择开通即同意公开下方的个人用户名。无需开启作品仓库的 Issues。与维护提醒分开，随时可停用。
+        已指定邮箱、表单或关闭作品反馈时，优先尊重原设置。[收件说明](https://github.com/TheMaJunjian/starpage-post/blob/main/docs/postman.md)
+      options:
+        - 保留原设置，新作品不开通
+        - 开通或变更本作的公开收件和作者提醒
+        - 停用本作的星页邮差
+    validations:
+      required: false
+  - type: input
+    id: postman_login
+    attributes:
+      label: 接收来信提醒的 GitHub 个人用户名
+      description: 仅在选择开通或变更时填写。请用本人账号申请，不加 @，勿填邮箱、组织、团队或他人账号。维护者核实后才会生效。
+    validations:
+      required: false
   - type: dropdown
     id: updates
     attributes:

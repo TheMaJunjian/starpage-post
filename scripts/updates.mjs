@@ -28,7 +28,7 @@ function updateList(updates) {
     ids.add(id)
     check(typeof level==='string' && Object.hasOwn(updateLevels,level) &&
       typeof scope==='string' && Object.hasOwn(updateScopes,scope),'影响级别或适用范围无效')
-    check(['catalog','compression','format','dialogue','check','novel','trailer','updates'].includes(guide),'请引用正式发布文档')
+    check(['catalog','compression','format','dialogue','check','novel','trailer','updates','postman'].includes(guide),'请引用正式发布文档')
     check(Array.isArray(steps) && steps.length<=8 && (level==='info'?steps.length===0:steps.length>0),'请核对操作步骤')
     return {id,date:date(day),level,scope,title:line(title,80),summary:line(summary),
       steps:steps.map(s=>line(s)),guide:PROJECT_URL+'/blob/main/docs/'+guide+'.md'}

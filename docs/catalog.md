@@ -30,6 +30,12 @@
 4. [提交收录申请](https://github.com/TheMaJunjian/starpage-post/issues/new?template=listing.yml)。表单内容公开可见。请用能证明发布权限的账号提交，标明公开作品地址、署名、创作方式和内容提醒，选择封面授权范围。请勿提交私人信息、令牌、草稿或私有仓库。编辑确认来源、链接、内容和授权后再收录，首页推荐单独选择。
 5. 补充翻译、改变清单或封面时，可用同一表单申请更新。阅读器打开作品时从指定仓库读取最新清单，书城上的简介、篇幅和筛选信息则随网站重新发布更新。作者可申请下架或撤回展示副本，历史提交和第三方缓存可能仍保留以前的公开文件。
 
+## 让星页邮差提醒我（可选）
+
+漫画与漫画预告的作者可以按作品申请。首次上架时，选择「星页邮差」里的开通选项，确认愿意公开本人的 GitHub 用户名，在表单里填写用户名，不加 @。未选择时保留原设置，新作品默认不开通。一个仓库里可以为不同的作品登记不同作者，小说跳过此项。
+
+来信由读者在星页仓库提交，提交后立即公开。逐条审核通过后，机器人在原帖 @ 作者。无需开启作品仓库的 Issues。已指定的邮箱、表单或关闭设置优先。已有作品可用同一表单申请「更改本作的星页邮差提醒」或停用。[登记清单](https://themajunjian.github.io/starpage-post/postman.json) · [核验、审核与退出](postman.md)
+
 ## 以后怎样知道需要更新
 
 新内容定稿后，告诉读取了约定的 AI「发布这一话」即可。只委托创作或修改本地文件时，不查公告或 Issue。关闭 Issues 不影响收录。尚未保存的作品可在下次发布时到[上架作品更新](https://themajunjian.github.io/starpage-post/?view=updates)选择仓库，试读、检查，或复制专用提示词交给自己的 AI。勾选本地记录后交给 AI 一次，以后发布时无需再次复制。详见[更新与提醒流程](updates.md)。
@@ -64,6 +70,8 @@ npm run compress -- --cover ../public-copy public/covers/my-book.webp
 在 `catalog/works.json` 的 `works` 数组加入核对过的书目。允许缓存时设置 `"coverPreview": "covers/my-book.webp"`，工具会同时写出 `my-book-small.webp`。可选的 `"lite": {"ref":"starpage-lite","path":"path/to/book"}` 指向同一作者仓库中的 `lite.json` 所在目录。根目录用空字符串。省流版需按[教程](compression.md)检查，作者替换同名原图时也要更新。`featured` 标记轮播作品，数组中第一部被推荐的漫画就是首页首推。可用 `edition` 说明特殊的卷、话或番外结构。
 
 按[更新流程](updates.md)核对提醒偏好。在 `catalog/updates.json` 中只为明确选择接收的仓库登记 `issueOptIn`。最后一部作品下架时一并移除该仓库的订阅。
+
+[星页邮差登记](postman.md#维护者如何登记)按作品单独核实。先查本人意愿，再用 `npm run postman -- --prepare 公开作品地址 --login 个人用户名` 核对编号。只把已确认的记录加入 `catalog/postman.json`，本作停用或下架时一并移除。
 
 ```sh
 npm run updates

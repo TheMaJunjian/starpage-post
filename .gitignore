@@ -10,6 +10,7 @@ public/kit/mark-comic.mjs.sha256
 public/kit/release-review.mjs
 public/kit/release-review.mjs.sha256
 public/updates.json
+public/postman.json
 .local/
 public/kit/manga-template.zip
 public/kit/novel-template.zip

@@ -1,6 +1,6 @@
 import { focusOf, switchFocus } from './guided.ts'
 import type { Book, Edition, Page, Position } from './model.ts'
-import { LETTER, letterRecipient } from './postman.ts'
+import { LETTER, letterRecipient, registrations } from './postman.ts'
 import { PROJECT, PUBLIC_URL, readerLink, repoSource } from './sources.ts'
 
 export const topics = ['画面问题','文字错漏','翻译问题','剧情疑问','其他建议','阅读器故障'] as const
@@ -11,14 +11,14 @@ export type Destination =
   | { kind:'form'; form:string }
   | { kind:'copy' }
 
-export function destination(book:Book,topic:Topic,proof=false):Destination|undefined {
+export function destination(book:Book,topic:Topic,proof=false,routes=registrations):Destination|undefined {
   const {source,comic}=book
   const reader=topic==='阅读器故障'
   if (!reader && comic.feedback===false) return
   if (proof || source.kind==='local') return {kind:'copy'}
   if (reader) return {kind:'github',repo:PROJECT}
   if (comic.feedback) return 'form' in comic.feedback ? {kind:'form',form:comic.feedback.form} : {kind:'email',email:comic.feedback.email}
-  if (source.kind==='sample' || letterRecipient(book,topic,proof)) return {kind:'github',repo:PROJECT}
+  if (source.kind==='sample' || letterRecipient(book,topic,proof,routes)) return {kind:'github',repo:PROJECT}
   return {kind:'github',repo:repoSource(source.repo).repo}
 }
 
@@ -45,7 +45,7 @@ export type FeedbackInput = {
   book:Book; pos:Position; edition:Edition; lite:boolean; proof?:boolean
   topic:Topic; detail:string; message:string
 }
-export function feedbackDraft({book,pos,edition,lite,proof,topic,detail,message}:FeedbackInput) {
+export function feedbackDraft({book,pos,edition,lite,proof,topic,detail,message}:FeedbackInput,routes=registrations) {
   const {source,comic}=book
   const chapter=comic.chapters[pos.chapter]
   const page=chapter.pages[pos.page]
@@ -61,7 +61,7 @@ export function feedbackDraft({book,pos,edition,lite,proof,topic,detail,message}
   const subtitle=chapterTitle.slice(prefix?.length??0).trim().replace(/^[：:·\s-]+/,'')
   const where=part+' · 第 '+(pos.page+1)+' 页'+(panel>=0?' · 第 '+(panel+1)+' 格':'')
   const short=Array.from(title.replaceAll('@','＠')).slice(0,55)
-  const recipient=letterRecipient(book,topic,proof)
+  const recipient=letterRecipient(book,topic,proof,routes)
   const subject=(recipient?LETTER:'')+'【'+topic+'】《'+short.join('')+(Array.from(title).length>55?'…':'')+'》'+where
   const language=edition.language?edition.language+'（'+(edition.images?'优先译图':'文字翻译')+'）':'原版'
   const info=[

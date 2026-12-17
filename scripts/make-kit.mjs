@@ -11,8 +11,11 @@ import { original, applyChanges, changeSet, assess, fingerprint } from '../src/a
 import { trailerLabel } from '../src/trailer.ts'
 import { writeCatalog } from './catalog.mjs'
 import { writeUpdates } from './updates.mjs'
+import { publicPostman } from './postman.mjs'
 
-writeUpdates(writeCatalog())
+const catalog=writeCatalog()
+writeUpdates(catalog)
+writeFileSync('public/postman.json',JSON.stringify(publicPostman(catalog),null,2)+'\n')
 
 // The distributed CLI and the web reader use the very same parser. No npm install for authors.
 const checksum=data=>createHash('sha256').update(data).digest('hex')

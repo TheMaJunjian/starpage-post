@@ -107,7 +107,7 @@
 
 草稿会带当前话页和阅读链接。有画格或对白标注时，可以定位到格或句。没有标注也可补充位置。默认可复制，或前往作品仓库确认提交公开的 GitHub Issue。作者也能指定邮箱、表单或关闭作品反馈。见[接收方式与隐私](docs/format.md#读者反馈)。
 
-**[星页公开收件箱](https://github.com/TheMaJunjian/starpage-post/issues?q=is%3Aissue%20is%3Aopen%20in%3Atitle%20%22%E6%98%9F%E9%A1%B5%E6%9D%A5%E4%BF%A1%22)** 试点接收《明早的船》和《我与白龙娘的深夜对话》。读者登录 GitHub 提交后，账号和来信立即公开。维护者逐条审核，《明早的船》留在星页处理，《白龙娘》通过后手动转移原帖。免登录演练仅在本机运行，不会投递。见[星页邮差与分拣工具](docs/postman.md)。
+**[星页公开收件箱](https://github.com/TheMaJunjian/starpage-post/issues?q=is%3Aissue%20is%3Aopen%20in%3Atitle%20%22%E6%98%9F%E9%A1%B5%E6%9D%A5%E4%BF%A1%22)** 接收已开通星页邮差的漫画和预告来信。读者登录 GitHub 提交后，账号和来信立即公开。星页逐条审核，通过后机器人在原帖 @ 已登记作者。作者可在[首次上架](https://themajunjian.github.io/starpage-post/?view=guide#listing)时按作品选择，自己的仓库无需启用 Issues。免登录演练仅在本机运行。见[星页邮差与分拣工具](docs/postman.md)。
 
 ## 点招牌、菜单和信件看翻译
 

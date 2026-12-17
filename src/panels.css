@@ -200,6 +200,13 @@
 .listing-prompt details { border-top: 1px solid var(--line); }
 .listing-prompt summary { min-height: 30px; }
 .listing-prompt .link { margin-top: 10px; }
+.listing-mail { display:grid; gap:7px; margin-top:14px; padding-top:14px; border-top:1px solid var(--line); }
+.listing-mail label { display:grid; grid-template-columns:minmax(0,1fr); gap:6px; cursor:default; }
+.listing-mail :is(input,select) {
+  width:100%; min-width:0; height:44px; padding:0 10px; border:1px solid var(--edge);
+  border-radius:10px; font:400 16px/1.5 var(--sans); color:var(--ink); background:var(--card);
+}
+.listing-mail .form-error { margin:0; font-size:13px; }
 .guide-builder { margin-top: 18px; }
 .guide-builder .link { margin-top: 13px; }
 .guide-builder .field + .field { margin-top: 18px; }

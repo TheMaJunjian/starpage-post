@@ -1,0 +1,45 @@
+name: 星页邮差
+
+on:
+  issues:
+    types: [labeled]
+  push:
+    branches: [main]
+    paths: [.github/workflows/postman.yml]
+
+permissions: {}
+
+jobs:
+  postman:
+    if: >-
+      github.repository == 'TheMaJunjian/starpage-post' &&
+      github.repository_id == '1497298956' &&
+      github.actor_id == '140671690' &&
+      github.actor == 'TheMaJunjian' &&
+      github.triggering_actor == github.actor &&
+      github.run_attempt == '1' &&
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' ||
+        (github.event_name == 'issues' && github.event.action == 'labeled' &&
+         github.event.label.name == '审核通过' && github.event.issue.state == 'open' &&
+         startsWith(github.event.issue.title, '【星页来信】')))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    concurrency:
+      group: starpage-postman-${{ github.event.issue.number || 'setup' }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: 核对审核标签或发送单条作者提醒
+        run: node scripts/postman-notify.mjs
+        env:
+          POSTMAN_TOKEN: ${{ github.token }}

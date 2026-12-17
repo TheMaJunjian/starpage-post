@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "works": [
+    {
+      "source": { "kind": "sample", "id": "ferry" },
+      "format": "comic",
+      "repoId": 1497298956,
+      "login": "TheMaJunjian",
+      "userId": 140671690
+    },
+    {
+      "source": { "kind": "github", "repo": "TheMaJunjian/astra-after-hours-comic", "ref": "main", "path": "" },
+      "format": "comic",
+      "repoId": 1497803304,
+      "login": "TheMaJunjian",
+      "userId": 140671690
+    }
+  ]
+}

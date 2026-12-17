@@ -1,25 +1,25 @@
 import { resolveEdition } from './editions.ts'
 import { feedbackDraft, reportPosition, topics, visiblePanel } from './feedback.ts'
 import { positionFor, type Book, type Position } from './model.ts'
-import { LETTER, mayExposeDetails, pilotRepo } from './postman.ts'
+import { LETTER, mayExposeDetails, registrationFor, registrations } from './postman.ts'
 import { PUBLIC_URL, sourceFromQuery } from './sources.ts'
 
 // The sender controls the entire Issue or form. Never fetch a submitted URL.
 // The tail identifies a candidate book only, never an instruction to relay.
-export function letterSource(body:string) {
+export function letterSource(body:string,routes=registrations) {
   if (!body.startsWith(LETTER) || body.length>8192) return
   const url=body.trimEnd().split('\n').at(-1)!
   if (!url.startsWith(PUBLIC_URL+'?')) return
   try {
     const source=sourceFromQuery(new URL(url).searchParams)
-    if (source && pilotRepo(source)) return source
+    if (source && registrationFor(source,routes)) return source
   } catch { /* Unrecognised drafts require manual inspection. */ }
 }
 
 // Rebuild the entire letter from the approved source and its current manifest.
 // Matching format does not grant approval. Every result stops before delivery.
-export function inspectLetter(book:Book,body:string) {
-  if (!letterSource(body)) return
+export function inspectLetter(book:Book,body:string,routes=registrations) {
+  if (!letterSource(body,routes)) return
   const text=body.replaceAll('\r\n','\n').trimEnd()
   const parts=text.split('\n\n')
   const url=parts.pop()!
@@ -39,10 +39,10 @@ export function inspectLetter(book:Book,body:string) {
   const page=book.comic.chapters[location.chapter].pages[location.page]
   const pos=reportPosition(page,location,visiblePanel(page,location))
   const edition=resolveEdition(book.comic,{language:q.get('lang')??'',images:q.get('images')==='1'})
-  const draft=feedbackDraft({book,pos,edition,lite:q.get('quality')==='lite',topic,message,detail})
+  const draft=feedbackDraft({book,pos,edition,lite:q.get('quality')==='lite',topic,message,detail},routes)
   if (!draft.recipient || draft.body!==text) return
   return {
-    recipient:draft.recipient, subject:draft.subject, where:draft.where, url:draft.url,
+    recipient:draft.recipient, subject:draft.subject, where:draft.where, url:draft.url, topic,
     sensitive:mayExposeDetails(message+'\n'+detail),
   }
 }

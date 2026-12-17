@@ -6,7 +6,7 @@ import { inspectLetter, letterSource } from '../src/letter.ts'
 import { parseManifest, sourceKey } from '../src/model.ts'
 import { DRAGON, LETTER, inboxUrl, letterRecipient, mayExposeDetails } from '../src/postman.ts'
 import { PROJECT, PROJECT_URL, PUBLIC_URL, rawUrl, repoSource } from '../src/sources.ts'
-import { demo, readInbox, rehearseForms } from '../scripts/postman.mjs'
+import { demo, readInbox, rehearseForms, publicPostman } from '../scripts/postman.mjs'
 
 const sample=id=>({source:{kind:'sample',id},comic:parseManifest(JSON.parse(readFileSync('public/samples/'+id+'/comic.json')))})
 const ferry=sample('ferry')
@@ -115,8 +115,9 @@ const item=(repo,number,draft,options={})=>({
 })
 function mock({project=[],author=[],overrides={}}={}) {
   const calls=[]
+  const catalog={version:1,works:[{source:dragon.source,key:sourceKey(dragon.source),title:raw.title}]}
   const replies={
-    [PUBLIC_URL+'catalog.json']:{version:1,works:[{source:dragon.source,key:sourceKey(dragon.source)}]},
+    [PUBLIC_URL+'catalog.json']:catalog,[PUBLIC_URL+'postman.json']:publicPostman(catalog),
     [rawUrl(dragon.source,'comic.json')]:raw,
     ...Object.fromEntries(['ferry','ferry-pages'].map(id=>[PUBLIC_URL+'samples/'+id+'/comic.json',
       JSON.parse(readFileSync('public/samples/'+id+'/comic.json'))])),

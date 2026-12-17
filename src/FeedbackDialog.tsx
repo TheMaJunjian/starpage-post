@@ -4,7 +4,7 @@ import { CopyButton, Modal } from './ui.tsx'
 import { destination, draftLink, feedbackDraft, reportPosition, topics, visiblePanel, type Destination, type Topic } from './feedback.ts'
 import type { Book, Edition, Position } from './model.ts'
 import { inspectLetter } from './letter.ts'
-import { DRAGON, INBOX_ID, mayExposeDetails } from './postman.ts'
+import { INBOX_ID, mayExposeDetails } from './postman.ts'
 import { PROJECT } from './sources.ts'
 import './feedback.css'
 
@@ -42,7 +42,7 @@ function Rehearsal({book,draft,edit}:{book:Book;draft:Draft;edit:()=>void}) {
       <strong><MailCheck size={17}/>本机演练 · 未发送</strong>
       {!checked?<p>未能核对这封信的位置或格式。请返回修改。</p>:checked.sensitive?
         <p>来信可能包含联系方式、链接或敏感信息。请先删去这些内容。</p>:
-        <p>模拟收件成功，位置已核对。{checked.recipient===DRAGON?'正式来信须由星页逐条审核，通过后才会手动转交《白龙娘》。':'正式来信将由星页逐条审核，留在星页处理。'}</p>}
+        <p>模拟收件成功，位置已核对。正式来信逐条审核，通过后星页邮差会在原帖 @ 作者。演练不会通知任何人。</p>}
     </div>
     <label className="field">模拟来信
       <textarea readOnly rows={7} value={draft.body} spellCheck={false}/>
@@ -63,7 +63,7 @@ function Review({to,draft,edit,warn}:{to:Destination;draft:Draft;edit:()=>void;w
         {status==='checking'?<p>正在确认仓库能否接收 Issue…</p>:status==='closed'?
           <p>该仓库暂时无法接收 Issue。请复制反馈，通过已有的联系方式转交。</p>:
           <p>{status==='unknown'?'暂时无法确认仓库是否开放 Issue。':''}
-            {draft.recipient?'草稿会进入网址。登录 GitHub 并创建后，来信和账号立即公开。'+(draft.recipient===DRAGON?'星页逐条审核，通过后手动转交《白龙娘》。':'星页逐条审核，留在本站仓库处理。'):
+            {draft.recipient?'草稿会进入网址。登录 GitHub 并创建后，来信和账号立即公开。星页逐条审核，通过后自动在原帖 @ 作者。':
               'GitHub Issue 公开可见。登录后点创建才发布，也可复制转交。'}</p>}
         {warn&&<p className="feedback-warning">检测到可能的联系方式、链接或敏感信息。请在公开前返回检查。</p>}
       </>}

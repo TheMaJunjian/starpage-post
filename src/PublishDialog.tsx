@@ -314,7 +314,7 @@ export function PublishDialog({book, close}: {book: Book; close: () => void}) {
               placeholder={contact==='email'?'reader@example.com':'https://example.com/feedback'} onChange={e=>setAddress(e.target.value)}/>
           </label>}
           {feedback.problem&&<p className="form-error" role="alert">{feedback.problem}</p>}
-          <p>{contact==='issues'?'默认在作品仓库公开提问。单独获准的试点作品使用星页公开收件箱。未开 Issues 时可复制转交。':
+          <p>{contact==='issues'?'默认在作品仓库公开提问。已开通星页邮差的作品使用星页公开收件箱，审核通过后在原帖 @ 作者。':
             contact==='off'?'仅保留阅读器故障反馈。原清单里的联系方式不会自动公开。':
             '地址会写入公开清单。仅使用作者已同意公开的联系方式，不要填写私人地址或密钥。'}</p>
         </div>

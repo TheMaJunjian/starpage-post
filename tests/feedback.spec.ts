@@ -200,7 +200,7 @@ test('offline drafts have no public destination and only a selected author conta
   expect(json.feedback).toEqual({email:'editor@example.org'})
 })
 
-test('the Dragon pilot goes to the public inbox and explains visibility before transfer',async({page})=>{
+test('the Dragon pilot goes to the public inbox and explains visibility before a mention',async({page})=>{
   const requests=await github(page)
   const art={version:1,title:'我与白龙娘的深夜对话',chapters:[{title:'第 1 卷 书房',pages:['pier.webp']}]}
   await page.route('https://raw.githubusercontent.com/'+dragon+'/**',r=>r.request().url().endsWith('comic.json')?
@@ -211,7 +211,7 @@ test('the Dragon pilot goes to the public inbox and explains visibility before t
   await expect(page.getByText(/星页公开收件箱/)).toBeVisible()
   await field(page,'问题或建议').fill(message)
   await demo(page).tap()
-  await expect(page.getByRole('status')).toContainText('手动转交《白龙娘》')
+  await expect(page.getByRole('status')).toContainText('演练不会通知任何人')
   expect(requests).toHaveLength(0)
   await button(page,'返回修改').tap()
   await expect(field(page,'问题或建议')).toHaveValue(message)
@@ -223,6 +223,7 @@ test('the Dragon pilot goes to the public inbox and explains visibility before t
   expect(to.searchParams.get('body')).toContain('?repo='+dragon+'&ref=main&ch=1&page=1&focus=page')
   await expect(page.getByRole('status')).toContainText('来信和账号立即公开')
   await expect(page.getByRole('status')).toContainText('逐条审核')
+  await expect(page.getByRole('status')).toContainText('通过后自动在原帖 @ 作者')
   expect(requests).toEqual(['GET https://api.github.com/repos/TheMaJunjian/starpage-post'])
   await button(page,'返回修改').tap()
   await field(page,'问题类型').selectOption({label:'阅读器故障'})

@@ -244,7 +244,7 @@ export default function Guide({add, read, check, preview}: {preview:(work:Work)=
           <summary>接收漫画和预告的读者反馈<ChevronDown size={18}/></summary>
           <p>读者从「设置」或「目录」点「反馈问题」，草稿会带当前页、阅读链接和已有的画格或对白编号。默认可复制，或在作品仓库确认提交公开 Issue。仓库无需开放 Issues 也能上架。</p>
           <p>想改用公开邮箱、表单或关闭作品反馈，可在「导出发布包 → 读者反馈」选择，或请你的 AI 配置清单顶层的 <code>feedback</code>。作者同意后再公开地址。阅读器故障会转给星页邮局。</p>
-          <p>《明早的船》和《我与白龙娘的深夜对话》试用<a className="link" href={inboxUrl} target="_blank" rel="noreferrer">星页公开收件箱<ArrowUpRight size={14}/></a>。登录 GitHub 提交后，来信和账号立即公开。维护者逐条审核，《明早的船》留在本站处理，《白龙娘》通过后手动转交作品仓库。免登录演练只在本机检查，不会寄出。<a className="link" href={PROJECT_URL+'/blob/main/docs/postman.md'} target="_blank" rel="noreferrer">星页邮差说明<ArrowUpRight size={14}/></a></p>
+          <p>漫画和预告可在上架时单独申请<a className="link" href={inboxUrl} target="_blank" rel="noreferrer">星页公开收件箱<ArrowUpRight size={14}/></a>。读者登录 GitHub 提交后，来信和账号立即公开。维护者逐条审核，通过后星页邮差会在原帖 @ 作者。免登录演练只在本机检查，不会寄出。<a className="link" href={PROJECT_URL+'/blob/main/docs/postman.md'} target="_blank" rel="noreferrer">星页邮差说明<ArrowUpRight size={14}/></a></p>
           <p><a className="link" href="?sample=ferry&ch=1&page=1&focus=spotlight&cue=hesitate">在第 2 格试到预览<ArrowUpRight size={14}/></a>　<a className="link" href={PROJECT_URL+'/blob/main/docs/format.md#读者反馈'} target="_blank" rel="noreferrer">设置与隐私<ArrowUpRight size={14}/></a></p>
         </details>
         <details className="guide-support" id="support" ref={supportBox}>
