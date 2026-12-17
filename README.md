@@ -14,6 +14,8 @@
 
 漫画可以按原页发布，或用坐标标出画格。给已有台词关联画格后，读者可以[从第二句开始跟读](https://themajunjian.github.io/starpage-post/?sample=ferry&ch=1&page=1&focus=linked&cue=why)，切到逐格再回来仍是同一句。独立图层与视差按需启用，已有漫画无须修改。[开发计划](docs/roadmap.md)
 
+[试试整页聚焦](https://themajunjian.github.io/starpage-post/?sample=ferry&ch=1&page=1&focus=spotlight&cue=dusk)。在整页底部点「聚焦」，让周围的画格隐入雾中。点当前格继续读，也能点其他格跳转。
+
 《明早的船》第一话可以对照[一页多格](https://themajunjian.github.io/starpage-post/?sample=ferry&ch=1&page=1&focus=linked&pace=art)与[一格一页](https://themajunjian.github.io/starpage-post/?sample=ferry-pages&ch=1&page=1&focus=dialogue&pace=art)。在「设置 → 阅读节奏」选择「先看原画」，点画面逐句读，末句后再点一下收起气泡。
 
 [让 AI 比较版本与验收链接](docs/check.md) · [给 AI 的操作说明](https://themajunjian.github.io/starpage-post/kit/RELEASE_PROMPT.txt) · [下载独立工具](https://themajunjian.github.io/starpage-post/kit/release-review.mjs)

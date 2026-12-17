@@ -39,7 +39,7 @@ node tools/release-review.mjs --published "https://themajunjian.github.io/starpa
 node tools/release-review.mjs release --published "https://themajunjian.github.io/starpage-post/?sample=ferry" --all
 ```
 
-- 链接含指定位置时，另核对漫画话页、画格、台词和译文，或小说章、段落与所选语言，并检查对应素材。「先看原画」的链接会核对 `pace=art`、原句和 `phase` 是否对应开场或收尾，抽查该位置所用的画面。失效位置在 `published.target` 中报错。小说按稳定编号优先定位，章节顺序有变化时会列出原章序 `relocatedFrom`。
+- 链接含指定位置时，另核对漫画话页、画格、台词和译文，或小说章、段落与所选语言，并检查对应素材。「先看原画」的链接会核对 `pace=art`、原句和 `phase` 是否对应开场或收尾，抽查该位置所用的画面。「整页聚焦」链接用 `focus=spotlight` 与同页的画格编号 `cue`。工具核对编号和原图，遮罩边界需要实际试读。失效位置在 `published.target` 中报错。小说按稳定编号优先定位，章节顺序有变化时会列出原章序 `relocatedFrom`。
 - 默认抽查封面、首尾正文，重复引用只检查一次。结合上次快照会加查变化文件。变动超过 48 个素材或 64 MiB 时，未抽到的变动列入 `deferredChanges`，结果未通过。全量核验需显式加 `--all`，会下载所有引用文件。按需用 `--novel`、`--require-trailer` 区分作品。
 - 已提供省流版时加 `--lite`，核对索引、对应图片的大小与摘要。自定义分支再加 `--catalog` 或 `--listed`，使用收录的分支与目录。旧索引无原图摘要时会标明 `hasOriginalHashes: false`，无法仅凭大小判断原图是否替换。
 - `--catalog` 按仓库、分支、目录及形式对照书城。返回 `matched`、`changed`、`unlisted` 或 `unverified`。未收录可独立阅读，如教学样例《明早的船》。预期已上架时用 `--listed`，此时未收录也会报错。同一作品的其他分支单列为 `otherRefs`。

@@ -130,7 +130,7 @@
 .settings .reading-modes [aria-pressed="true"] { background:var(--card); color:var(--accent); font-weight:650; }
 .settings .segments { margin: 0; width: 230px; }
 .settings .segments button { min-height: 33px; font-size: 13px; }
-.settings .pace-options button { min-height:40px; padding-inline:4px; }
+.settings .veil-options button, .settings .pace-options button { min-height:40px; padding-inline:4px; }
 .settings .pace-hint { margin:-12px 0 0; font-size:13px; line-height:1.65; color:var(--muted); }
 .settings .zoom-controls { border: 1px solid var(--line); border-radius: 11px; gap: 5px; }
 .paper-options { display: flex; gap: 13px; }
@@ -210,6 +210,8 @@
   .reader-top:has(.reader-film) .icon-btn:not(.modal *), .reader-top:has(.reader-film) .scene-button { width:40px; min-width:40px; }
   .page-num { gap:3px; }
   .page-controls input[type="range"] { margin-right:2px; min-width:12px; }
+  .settings > div { gap:8px; }
+  .settings > div > span { white-space:nowrap; }
   .settings .reading-modes button { font-size:13px; padding-inline:2px; }
   .settings .reading-modes button:last-child { flex-basis:16px; }
 }

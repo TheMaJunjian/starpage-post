@@ -164,3 +164,62 @@
   .guided-bar nav .art-state { padding-inline:clamp(5px, 1.6vw, 16px); }
   .guided-bar .guided-pages { font-size:12px; }
 }
+
+/* Keep the image at the same size as the full-page reader. The overlay
+   lives inside the fitted image, so no part of the matte covers the controls. */
+.spotlight-stage { display:grid; min-width:0; }
+.spotlight-caption .caption-text bdi { color:var(--dim); font-size:.8em; }
+@media (max-width:920px) and (orientation:portrait) {
+  /* A fixed slot keeps panels stationary as the amount of text changes. */
+  .spotlight-caption { height:clamp(90px,19dvh,145px); }
+  .spotlight-caption .caption-body { padding-block:10px; }
+}
+.spotlight-stage .guided-view { touch-action:pan-y pinch-zoom; }
+.spotlight-mask, .spotlight-fog { position:absolute; display:block; inset:0; pointer-events:none; }
+.spotlight-fog { background:var(--bar); background:color-mix(in srgb,var(--bar) 92%,var(--tools)); }
+.spotlight-fog canvas {
+  width:100%; height:100%; display:block; opacity:.48;
+  filter:blur(clamp(7px,2.4cqw,18px)) saturate(.7);
+}
+.spotlight-window, .spotlight-target { position:absolute; display:block; }
+.spotlight-window {
+  outline:1.5px solid var(--focus-accent); outline-offset:0;
+  box-shadow:0 0 0 3px #10121766,0 2px 18px #12142030;
+}
+.spotlight-target { pointer-events:auto; cursor:pointer; box-shadow:inset 0 0 0 1px #ffffff29; }
+.solid .spotlight-target { background:var(--rule); box-shadow:inset 0 0 0 1px var(--over); }
+@media(hover:hover) {
+  .spotlight-target:hover { box-shadow:inset 0 0 0 2px var(--focus-accent); }
+}
+.spotlight-open, .spotlight-exit {
+  min-height:40px; min-width:44px; border-radius:10px; padding:0 10px; gap:5px;
+  color:var(--focus-selected); background:var(--focus-bg); font-size:14px; white-space:nowrap;
+}
+.spotlight-exit { justify-self:end; }
+.spotlight-bar nav .spotlight-count { min-width:0; padding:0; }
+@media (min-width:361px) {
+  .spotlight-bar nav { gap:clamp(9px,2.6vw,30px); }
+}
+@media (max-width:1000px) {
+  .spotlight-count > span { display:none; }
+  .reader-bar:has(.spotlight-open) { grid-template-columns:auto minmax(0,1fr) auto; gap:6px; }
+  .spotlight-open { padding-inline:6px; }
+}
+@media (max-width:640px) {
+  .spotlight-open,.spotlight-exit { min-height:44px; padding-inline:5px; font-size:13px; }
+  .spotlight-open { flex-direction:column; gap:1px; font-size:12px; }
+  .spotlight-exit svg { display:none; }
+  .reader-start:has(.spotlight-open) .scene-button span { display:none; }
+  .spotlight-bar nav .spotlight-count { font-size:13px; }
+}
+@media (max-width:450px) {
+  .reader-bar:has(.spotlight-open) .page-controls { justify-content:space-between; }
+  .reader-bar:has(.spotlight-open) .page-controls input[type="range"] { display:none; }
+  .spotlight-bar nav button svg { display:none; }
+}
+@media (max-width:365px) {
+  .reader-bar:has(.spotlight-open) { gap:1px; }
+  .reader-start:has(.spotlight-open):has(.scene-button) .toc { display:none; }
+  .spotlight-bar nav button { font-size:13px; }
+  .spotlight-bar nav .spotlight-count { font-size:12px; }
+}

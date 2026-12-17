@@ -32,6 +32,7 @@ export type Preferences = {
   mode?: 'paged' | 'scroll'
   fit?: 'page' | 'width'
   paper?: 'ink' | 'white' | 'sepia'
+  veil?: 'soft' | 'solid'
 }
 export type ShelfData = {
   entries: Entry[]
@@ -57,6 +58,7 @@ export function loadPreferences(): Preferences {
     layout: v.layout === 'list' ? 'list' : 'grid',
     mode: v.mode === 'paged' || v.mode === 'scroll' ? v.mode : undefined,
     fit: v.fit === 'width' ? 'width' : 'page',
+    veil: v.veil === 'solid' ? 'solid' : 'soft',
     paper: v.paper === 'sepia' || v.paper === 'white' ? v.paper : 'ink',
   }
 }

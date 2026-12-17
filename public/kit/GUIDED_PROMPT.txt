@@ -15,6 +15,8 @@
 
 《明早的船》第一话的 src 是三格带字原页，panels 是同一张图的三个框。旁读从 dialogue.cleanSrc 开始。第三句 changed 换画，第四句沿用，回到第二句恢复开场图。第五句 together 在整图模式再次换画，在分层模式出现 tickets，气泡随 pair 移动。第一话的 boat、why 对应 dusk，changed、when 对应 hesitate，together 对应 invite。试读 https://themajunjian.github.io/starpage-post/?sample=ferry&ch=1&page=1&focus=linked&cue=why 。有浏览器且受托试读时，从顶部点「逐格」应落在第一格。切到「整页」后直接点「逐句跟读」，应回到第二句。「旁读」也可从同一行进入。手机上收起工具栏后点画面中央恢复。只核对本页实际提供的方式。第二话用一张无字图读四句。切到英语按同一 id 定位。无需复制样例的署名、剧情、文件名或许可。
 
+受托核对整页画格时，可试读 https://themajunjian.github.io/starpage-post/?sample=ferry&ch=1&page=1&focus=spotlight&cue=dusk 。「整页」底部点「聚焦」，用同一组 panels 保留整页布局，点当前格依次看 dusk、hesitate、invite。点其他格可跳转，「设置 → 整页聚焦」可选柔雾或遮住。检查边缘是否切掉成稿中的人物或气泡、是否误露邻格，画内文字和已标注的逐句译文应对应当前格。布局不明时向作者确认。不要生成蒙版、复制图片、添加清单字段或依靠遮罩隐藏未公开内容。没有画格的作品仍可正常阅读。
+
 对照排版时，第一话有两个教学入口。
 - 一页多格 https://themajunjian.github.io/starpage-post/?sample=ferry&ch=1&page=1&focus=linked&pace=art ，使用 release/comic.json 第一话的三格和五句对白。
 - 一格一页 https://themajunjian.github.io/starpage-post/?sample=ferry-pages&ch=1&page=1&focus=dialogue&pace=art ，使用 practice/one-per-page/comic.json。在线清单 https://themajunjian.github.io/starpage-post/samples/ferry-pages/comic.json 。仅含同一话，三个 pages 各自用无字 src 和原句，不设 panels。

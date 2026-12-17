@@ -1,17 +1,19 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
 import {
   ArrowLeftRight, Bookmark, ChevronLeft, ChevronRight, Eye, EyeOff, ImageOff, Layers,
-  List, RotateCcw,
+  List, RotateCcw, X,
 } from 'lucide-react'
-import { artPoint, entire, focusOf, linkedSteps, sceneAt, stepsFor, type Focus, type Line, type PictureMode, type Point, type Rect } from './guided.ts'
+import { languageName } from './editions.ts'
+import { artPoint, entire, focusOf, linkedSteps, sceneAt, stepsFor, type ArtPanel, type Focus, type Line, type PictureMode, type Point, type Rect } from './guided.ts'
 import type { Book, Edition, Page, Position } from './model.ts'
 import type { LiteImages } from './lite.ts'
-import { SceneZones, type ShowScene } from './SceneText.tsx'
+import { scenePosition, SceneZones, type ShowScene } from './SceneText.tsx'
 import { IconButton, Spinner } from './ui.tsx'
 import './guided.css'
 
 type StageProps={
   book:Book; edition:Edition; pos:Position; lite:boolean; images?:LiteImages
+  solid?:boolean; rtl?:boolean
   prevPage:boolean; nextLabel:string; changeFocus:(focus:Focus)=>void
   seek:(cue?:string)=>void; turn:(direction:1|-1)=>void
   chapters:()=>void; original:()=>void; retry:()=>void; qualityError:string
@@ -77,12 +79,49 @@ export function Bubble({line,text,lang,shift}:{line:Line;text:string;lang?:strin
   </span>
 }
 
-function Art({src,layers,rect,url,problem,alt,pan,bubble,loading,background,regions}:{
+type Spotlight={panels:ArtPanel[];current:ArtPanel;solid:boolean}
+
+// All geometry is relative to the contained page, never to its letterboxing.
+// The cutout reveals the existing full-resolution image, with no resampling.
+function cutout([x,y,w,h]:Rect) {
+  const left=pct(x),top=pct(y),right=pct(x+w),bottom=pct(y+h)
+  return `polygon(evenodd, 0 0,100% 0,100% 100%,0 100%,0 0,${left} ${top},${right} ${top},${right} ${bottom},${left} ${bottom},${left} ${top})`
+}
+function SpotlightMask({panels,current,solid,image}:Spotlight&{image:RefObject<HTMLImageElement|null>}) {
+  const mist=useRef<HTMLCanvasElement>(null)
+  useLayoutEffect(()=>{
+    // Some engines accept backdrop-filter but only dim the image. Keep the
+    // film opaque and soften a tiny preview drawn from this very image.
+    // Never read pixels back or export it, including for cross-origin art.
+    const sheet=image.current, canvas=mist.current
+    if (!canvas||!sheet?.naturalWidth||!sheet.naturalHeight) return
+    const scale=Math.min(1,48/sheet.naturalWidth,96/sheet.naturalHeight)
+    canvas.width=Math.max(1,Math.round(sheet.naturalWidth*scale))
+    canvas.height=Math.max(1,Math.round(sheet.naturalHeight*scale))
+    canvas.getContext('2d')?.drawImage(sheet,0,0,canvas.width,canvas.height)
+  },[image,solid])
+  return <span className={'spotlight-mask'+(solid?' solid':'')} aria-hidden="true">
+    <span className="spotlight-fog" style={{clipPath:cutout(current.rect)}}>
+      {!solid&&<canvas ref={mist}/>}
+      {panels.map(panel=>panel!==current&&<span key={panel.id} data-panel={panel.id}
+        className="spotlight-target" style={scenePosition(panel.rect)}/>)}
+    </span>
+    <span className="spotlight-window" style={scenePosition(current.rect)}/>
+  </span>
+}
+
+function confinedTo([x,y,w,h]:Rect) {
+  return {clipPath:'inset('+[y,1-x-w,1-y-h,x].map(v=>pct(Math.max(0,v))).join(' ')+')'}
+}
+
+function Art({src,layers,rect,url,problem,alt,pan,bubble,loading,background,regions,spotlight}:{
+  spotlight?:Spotlight
   regions?:Page['sceneText']
   background:boolean
   src:string;layers:ReturnType<typeof sceneAt>['layers'];rect:Rect;url:(src:string)=>string|undefined
   problem:(src:string)=>void;alt:string;pan:number;bubble?:{line:Line;text:string;lang?:string};loading:boolean
 }) {
+  const image=useRef<HTMLImageElement>(null)
   const [ratio,setRatio]=useState(0)
   const [loaded,setLoaded]=useState<Set<string>>(()=>new Set())
   const fit=ratio*rect[2]/rect[3]
@@ -93,19 +132,20 @@ function Art({src,layers,rect,url,problem,alt,pan,bubble,loading,background,regi
   return <>
     {!ready&&<span className="guided-loading" role="status" aria-label="加载画面"><Spinner/></span>}
     <span className="guided-frame" style={{visibility:ready?'visible':'hidden',width:'min(100cqw, '+fit*100+'cqh)',aspectRatio:fit||1}}>
-      {url(src)&&<img className="guided-page" draggable={false} referrerPolicy="no-referrer" src={url(src)} alt={alt}
+      {url(src)&&<img className="guided-page" ref={image} draggable={false} referrerPolicy="no-referrer" src={url(src)} alt={alt}
         style={frameStyle(base)} onLoad={e=>setRatio(e.currentTarget.naturalWidth/e.currentTarget.naturalHeight)}
         onError={()=>problem(src)}/>}
       {layers.map(l=><img className="guided-layer" key={l.id} alt="" draggable={false} referrerPolicy="no-referrer"
         style={layerStyle(l.rect??entire,-(l.shift??0)*pan,rect)}
         src={url(l.src)} onLoad={()=>setLoaded(set=>new Set(set).add(l.src))} onError={()=>problem(l.src)}/>)}
-      {regions&&ready&&<SceneZones regions={regions} style={frameStyle(base)}/>}
+      {spotlight&&ready&&<SpotlightMask {...spotlight} image={image}/>}
+      {regions&&ready&&<SceneZones regions={regions} style={{...frameStyle(base),...(spotlight&&confinedTo(spotlight.current.rect))}}/>}
       {bubble&&<Bubble key={bubble.line.id} {...bubble} shift={shift}/>}
     </span>
   </>
 }
 
-function Artwork({book,page,pos,edition,images,lite,original,qualityError,retry,turn,step,mode,pan,hidden,advance,setPan,showScene,regions}:StageProps&{
+function Artwork({book,page,pos,edition,images,lite,original,qualityError,retry,turn,step,mode,pan,hidden,advance,setPan,showScene,regions,solid,seek,rtl}:StageProps&{
   setPan:(x:number)=>void
   page:Page;step:number;mode:PictureMode;pan:number;hidden:boolean;advance:string
 }) {
@@ -115,6 +155,7 @@ function Artwork({book,page,pos,edition,images,lite,original,qualityError,retry,
   const [failed,setFailed]=useState<Set<string>>(()=>new Set())
   const [attempt,setAttempt]=useState(0)
   const focus=focusOf(page,pos)
+  const spotlight=focus==='spotlight'&&page.panels?{panels:page.panels,current:page.panels[step-1],solid:!!solid}:undefined
   const linked=focus==='linked'?linkedSteps(page)?.[step-1]:undefined
   const dialogue=focus==='dialogue'||linked?.line?page.dialogue:undefined
   const line=linked?.line??dialogue?.lines[step-1]
@@ -141,19 +182,21 @@ function Artwork({book,page,pos,edition,images,lite,original,qualityError,retry,
   const error=qualityError|| (unavailable(scene.src)?'第 '+(pos.page+1)+' 页暂时无法显示。':'')
   const problem=(name:string)=>setFailed(s=>new Set(s).add(name))
   const canDrag=mode==='layers'&&!warning&&dialogue?.layers?.some(l=>l.shift)
-  // Avoid a synthetic click after a horizontal drag. Preserve native vertical and pinch gestures.
+  // Keep the browser from treating a panel swipe as a fling and consuming
+  // the next tap. Preserve vertical scrolling and multi-finger gestures.
+  const handlesSwipe=!!canDrag||!!spotlight
   useEffect(()=>{
     const node=view.current
-    if (!node || !canDrag) return
+    if (!node || !handlesSwipe) return
     function moving(e:TouchEvent) {
       const start=drag.current
-      if (!start || !e.cancelable || e.touches.length!==1) return
+      if (!start || !e.cancelable || e.touches.length!==1 || (window.visualViewport?.scale??1)>1.05) return
       const finger=e.touches[0]
       if (Math.abs(finger.clientX-start.x)>Math.max(5,Math.abs(finger.clientY-start.y))) e.preventDefault()
     }
     node.addEventListener('touchmove',moving,{passive:false})
     return ()=>node.removeEventListener('touchmove',moving)
-  },[canDrag,error])
+  },[handlesSwipe,error])
   const retryArt=()=>{if (qualityError) retry();setFailed(new Set());setAttempt(x=>x+1)}
   const panel=linked?page.panels?.find(p=>p.id===linked.panelId):undefined
   const crop=panel&&(scene.src===page.src||dialogue?.sheet)
@@ -162,33 +205,44 @@ function Artwork({book,page,pos,edition,images,lite,original,qualityError,retry,
   return <div className="guided-canvas">
     {error?<div className="sheet-error" role="alert"><ImageOff size={32}/><strong>{error}</strong>
       <button onClick={retryArt}>重试</button>{lite&&<button onClick={original}>切换到原图</button>}</div>:<>
-      <button ref={view} className={'guided-view'+(canDrag?' depth':'')} aria-label={'点画面'+advance+(bubble?'，'+bubble.text:'')} aria-description={page.alt}
+      <button ref={view} className={'guided-view'+(canDrag?' depth':'')}
+        aria-label={(spotlight?'点当前格':'点画面')+advance+(bubble?'，'+bubble.text:'')} aria-description={page.alt}
         onPointerDown={e=>{
           if (!e.isPrimary || e.button!==0) return
           moved.current=false
-          if (!canDrag) return
+          if (!handlesSwipe) return
           drag.current={id:e.pointerId,x:e.clientX,y:e.clientY,pan}
-          e.currentTarget.setPointerCapture(e.pointerId)
+          if (canDrag) e.currentTarget.setPointerCapture(e.pointerId)
         }}
         onPointerMove={e=>{
           const start=drag.current
-          if (!start||e.pointerId!==start.id) return
+          if (!canDrag||!start||e.pointerId!==start.id) return
           const dx=e.clientX-start.x
           if (!moved.current && Math.abs(dx)<Math.max(6,Math.abs(e.clientY-start.y))) return
           moved.current=true
           setPan(Math.max(-1,Math.min(1,start.pan-dx*3/e.currentTarget.clientWidth)))
         }}
-        onPointerUp={()=>{drag.current=undefined}}
+        onPointerUp={e=>{
+          const start=drag.current
+          drag.current=undefined
+          if (!spotlight||!start||start.id!==e.pointerId||(window.visualViewport?.scale??1)>1.05) return
+          const dx=e.clientX-start.x
+          if (Math.abs(dx)>Math.max(50,Math.abs(e.clientY-start.y)*1.6)) {
+            moved.current=true
+            turn((dx>0)===!!rtl?1:-1)
+          }
+        }}
         onLostPointerCapture={()=>{drag.current=undefined}}
         onPointerCancel={()=>{drag.current=undefined}}
         onClick={e=>{
           if (e.detail&&moved.current) return
-          const id=(e.target as HTMLElement).dataset.scene
+          const {scene:id,panel:chosen}=(e.target as HTMLElement).dataset
           if (id) showScene(pos.page,id,regions)
+          else if (spotlight&&chosen) seek(chosen)
           else turn(1)
         }}>
         <Art key={JSON.stringify([scene.src,scene.layers.map(l=>l.id),lite,attempt])} {...scene} rect={rect} url={url} problem={problem}
-          regions={scene.src===page.src&&!scene.layers.length&&!canDrag?regions:undefined}
+          spotlight={spotlight} regions={scene.src===page.src&&!scene.layers.length&&!canDrag?regions:undefined}
           background={!!(canDrag&&dialogue?.background)} alt={page.alt||'第 '+(pos.page+1)+' 页'} pan={pan} bubble={bubble} loading={lite&&!images}/>
       </button>
       {warning&&<div className="guided-warning" role="status">{warning}<button onClick={retryArt}>重试</button></div>}
@@ -217,7 +271,51 @@ function Pictures({page,mode,choose,pan,setPan}:{
   </div>
 }
 
+function SpotlightStage(props:StageProps) {
+  const {pos,book,turn,prevPage,nextLabel,changeFocus,chapters}=props
+  const page=book.comic.chapters[pos.chapter].pages[pos.page]
+  const panels=page.panels!
+  const step=Math.max(0,panels.findIndex(item=>item.id===pos.cue))+1
+  const back=step>1?'上一格':pos.page?'上一页':'上一话'
+  const advance=step<panels.length?'下一格':nextLabel
+  const language=props.edition.language
+  const translation=page.translations?.[language]
+  const lines=page.dialogue?.lines.filter(line=>line.panelId===panels[step-1].id&&translation?.lines?.[line.id])
+  const caption=language&&(!translation?.sceneText||translation.lines||translation.text||translation.src)
+  return <>
+    <div className={'stage spotlight-stage'+(caption?' has-caption':'')}>
+      <Artwork {...props} page={page} step={step} mode="story" pan={0} setPan={()=>{}} hidden advance={advance}/>
+      {caption&&<aside className="caption spotlight-caption" aria-label="本格译文">
+        <div className="caption-body" key={language+':'+step} tabIndex={0} aria-live="polite">
+          <div className="caption-label">{languageName(language)} · 第 {step} 格</div>
+          {lines?.length?<div className="caption-text">
+            {lines.map(line=><p key={line.id} lang={language} dir="auto">
+              {line.speaker&&<bdi lang={book.comic.language}>{line.speaker}　</bdi>}{translation!.lines![line.id]}
+            </p>)}
+          </div>:<p className="caption-hint">{!translation?'本页暂无翻译。':linkedSteps(page)&&translation.lines?'这一格没有对白。':'本格没有单独译文。退出聚焦可看整页翻译。'}</p>}
+        </div>
+      </aside>}
+      <span className="guided-status" aria-live="polite" aria-atomic="true">
+        整页聚焦，第 {pos.page+1} 页，第 {step} 格，共 {panels.length} 格。点当前格{advance}，点其他格可切换。
+      </span>
+    </div>
+    <footer className="reader-bar guided-bar spotlight-bar">
+      <button className="toc" aria-label="目录" onClick={chapters}><List size={20}/><span>目录</span></button>
+      <nav aria-label="整页聚焦进度">
+        <button disabled={step===1&&!prevPage} onClick={()=>turn(-1)}><ChevronLeft size={18}/>{back}</button>
+        <span className="spotlight-count"><span>第 {pos.page+1} 页 · </span>{step} / {panels.length} 格</span>
+        <button className="next-cue" onClick={()=>turn(1)}>{advance}<ChevronRight size={18}/></button>
+      </nav>
+      <button className="spotlight-exit" onClick={()=>changeFocus('page')}><X size={17}/>退出聚焦</button>
+    </footer>
+  </>
+}
+
 export function GuidedStage(props:StageProps) {
+  return props.pos.focus==='spotlight'?<SpotlightStage {...props}/>:<SequenceStage {...props}/>
+}
+
+function SequenceStage(props:StageProps) {
   const {pos,book,edition,turn,seek,chapters,changeFocus,prevPage,nextLabel}=props
   const page=book.comic.chapters[pos.chapter].pages[pos.page]
   const focus=focusOf(page,pos)

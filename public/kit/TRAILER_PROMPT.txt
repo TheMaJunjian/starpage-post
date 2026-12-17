@@ -95,7 +95,7 @@
 - 仅在我主动指定时，为顶层 support 填入我确认的爱发电或 Ko-fi 作者主页。不要替我选择收款人。
 - 译文格式可用 "translations": {"en": "translated line"}。同页有排字译图时用 "translations": {"en": {"text": "translated line", "src": "translations/en/pages/01.webp", "alt": "image description"}}。不要在目录里混入未发布的译文。
 
-仅当预告成稿本身含逐格或逐句素材时，按 https://github.com/TheMaJunjian/starpage-post/blob/main/docs/dialogue.md 核对 panels、dialogue、译文和图层范围。保持编号、台词和画面顺序。无字图、动作图、图层和未选中的分支都可能泄露内容，公开目录只能保留已获准公开且不剧透的引用。不要根据影片资料新增对白或制作图层。若受托试读已有旁读的预告，可在「阅读节奏」选择「先看原画」，确认首句前和末句后的画面均在授权范围内，且没有借气泡遮住谜底。停留由阅读器处理，不新增清单字段。
+仅当预告成稿本身含逐格或逐句素材时，按 https://github.com/TheMaJunjian/starpage-post/blob/main/docs/dialogue.md 核对 panels、dialogue、译文和图层范围。保持编号、台词和画面顺序。无字图、动作图、图层和未选中的分支都可能泄露内容，公开目录只能保留已获准公开且不剧透的引用。不要根据影片资料新增对白或制作图层。若受托试读已有旁读的预告，可在「阅读节奏」选择「先看原画」，确认首句前和末句后的画面均在授权范围内，且没有借气泡遮住谜底。停留由阅读器处理，不新增清单字段。「整页聚焦」不会删掉被挡住的画面。整张预告页都要符合作者确认的公开范围。
 
 四、检查和发布
 1. 发布包样例 https://themajunjian.github.io/starpage-post/kit/trailer-template.zip 。样例中 release/ 是演示作品，tools/ 是工具。把我自己的作品放在另建的空目录中。机器可读规则 https://themajunjian.github.io/starpage-post/kit/comic.schema.json 。

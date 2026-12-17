@@ -14,7 +14,7 @@ export type Layer = {
   id:string; src:string; rect?:Rect; shift?:number; from?:string; to?:string
 }
 export type Dialogue = { cleanSrc?:string; sheet?:boolean; lines:Line[]; background?:string; layers?:Layer[] }
-export type Focus = 'page'|'panels'|'dialogue'|'linked'
+export type Focus = 'page'|'panels'|'spotlight'|'dialogue'|'linked'
 export type PictureMode = 'story'|'still'|'layers'
 export const entire:Rect=[0,0,1,1]
 
@@ -206,7 +206,12 @@ export function linkedSteps(page:Page):LinkedStep[]|undefined {
   }
   if (n===lines.length) return steps
 }
+// A single panel id anchors both the enlarged crop and the full-sheet mask.
+export function panelFocus(focus:Focus) {
+  return focus==='panels'||focus==='spotlight'
+}
 export function focusOf(page:Page,pos:Partial<Position>) :Focus {
+  if (pos.focus==='spotlight') return page.panels?'spotlight':'page'
   if (pos.focus==='page') return 'page'
   if (pos.focus==='linked'&&linkedSteps(page)) return 'linked'
   if ((pos.focus==='panels'||pos.focus==='linked') && page.panels) return 'panels'
@@ -218,7 +223,7 @@ export function sceneRegions(page:Page,pos:Position) {
   const regions=page.sceneText
   if (!regions || !pos.cue) return regions
   const focus=focusOf(page,pos)
-  const id=focus==='panels'?pos.cue:focus==='linked'?linkedSteps(page)?.find(s=>s.id===pos.cue)?.panelId:undefined
+  const id=panelFocus(focus)?pos.cue:focus==='linked'?linkedSteps(page)?.find(s=>s.id===pos.cue)?.panelId:undefined
   const panel=id&&page.panels?.find(p=>p.id===id)
   if (!panel) return regions
   const [x,y,w,h]=panel.rect
@@ -228,7 +233,7 @@ export function sceneRegions(page:Page,pos:Position) {
   })
 }
 export function stepsFor(page:Page,focus:Focus) {
-  return focus==='linked'?linkedSteps(page):focus==='dialogue'?page.dialogue?.lines:focus==='panels'?page.panels:undefined
+  return focus==='linked'?linkedSteps(page):focus==='dialogue'?page.dialogue?.lines:panelFocus(focus)?page.panels:undefined
 }
 // Positions stay anchored to the author's real line id. Art pauses belong to
 // the reader only, so they never change dialogue numbering or translation keys.
@@ -263,8 +268,9 @@ export function focusPosition(page:Page,pos?:Partial<Position>):Location {
   const location:Location=pos?.pace==='art'?{pace:'art'}:{}
   if (!pos || (!page.panels&&!page.dialogue)) return location
   const focus=focusOf(page,pos)
-  const cue=(focus==='page'?page.panels:stepsFor(page,focus))?.find(x=>x.id===pos.cue)?.id
-  const line=(focus==='page'||(focus==='panels'&&cue))?
+  const found=(focus==='page'?page.panels:stepsFor(page,focus))?.find(x=>x.id===pos.cue)?.id
+  const cue=found??(focus==='spotlight'?page.panels?.[0].id:undefined)
+  const line=(focus==='page'||(panelFocus(focus)&&cue))?
     page.dialogue?.lines.find(l=>l.id===pos.line&&(!cue||l.panelId===cue))?.id:undefined
   if (focus!=='page'||pos.focus==='page') location.focus=focus
   if (cue) location.cue=cue
@@ -295,8 +301,8 @@ export function switchFocus(page:Page,pos:Position,to:Focus):Position {
   const viaLine=from==='dialogue'||from==='linked'
   const line=lines?.find(l=>l.id===(viaLine?pos.cue:pos.line))
   const panel=viaLine?(line?.panelId??(from==='linked'?linkedSteps(page)?.find(s=>s.id===pos.cue)?.panelId:undefined)):pos.cue
-  if (to==='page'||to==='panels') {
-    const cue=panel??(to==='panels'?page.panels?.[0].id:undefined)
+  if (to==='page'||panelFocus(to)) {
+    const cue=panel??(panelFocus(to)?page.panels?.[0].id:undefined)
     const remember=line&&(to==='page'||line.panelId===cue)
     return {...base,...(cue&&{cue}),...(remember&&{line:line.id}),...(remember&&pos.phase&&{phase:pos.phase})}
   }
@@ -311,8 +317,14 @@ export function guidedEdge(page:Page,pos:Position,end:boolean):Position {
   const base={chapter:pos.chapter,page:pos.page,focus,...(pos.pace&&{pace:pos.pace})}
   const stops=pos.pace&&artStops(page,focus)
   if (stops) return {...base,...(end?stops.at(-1):stops[0])}
-  const cue=end?stepsFor(page,focus)?.at(-1)?.id:undefined
+  const cue=end?stepsFor(page,focus)?.at(-1)?.id:focus==='spotlight'?page.panels?.[0].id:undefined
   return {...base,...(cue&&{cue})}
+}
+
+export function spotlightEntry(page:Page,pos:Position,end=false):Position {
+  const base={chapter:pos.chapter,page:pos.page,...(pos.pace&&{pace:pos.pace})}
+  if (!page.panels) return {...base,focus:'page'}
+  return {...base,focus:'spotlight',cue:page.panels[end?page.panels.length-1:0].id}
 }
 
 // Opening a new page should not inherit a cue from the old one. A page with
@@ -322,7 +334,7 @@ export function artEntry(page:Page,pos:Position,end=false):Position {
   const focus=focusOf(page,{focus:intent})
   const dest:Position={chapter:pos.chapter,page:pos.page,pace:'art'}
   if (focus==='page') return intent==='page'?{...dest,focus}:dest
-  if (focus==='panels'&&page.panels) return {...dest,focus,cue:page.panels[end?page.panels.length-1:0].id}
+  if (panelFocus(focus)&&page.panels) return {...dest,focus,cue:page.panels[end?page.panels.length-1:0].id}
   return guidedEdge(page,{...dest,focus},end)
 }
 
@@ -337,10 +349,15 @@ export function guidedTurn(page:Page,pos:Position,delta:1|-1,target?:{pos:Positi
     const items=stepsFor(page,focus)
     if (items) {
       const next=items.findIndex(item=>item.id===pos.cue)+1+delta
-      if (next>=0 && next<=items.length) return {chapter:pos.chapter,page:pos.page,focus,...pace,...(next>0&&{cue:items[next-1].id})}
+      // In spotlight, backing up from panel one goes straight to the previous
+      // page. A zero step would briefly reveal the entire unmasked sheet.
+      if (next>=(focus==='spotlight'?1:0) && next<=items.length) return {chapter:pos.chapter,page:pos.page,focus,...pace,...(next>0&&{cue:items[next-1].id})}
     }
   }
   if (!target) return
+  if (focus==='spotlight'||target.pos.focus==='spotlight') {
+    return spotlightEntry(target.page,{...target.pos,...pace},delta===-1)
+  }
   const intent=pos.focus==='page'?'page':focus==='panels'||focus==='linked'?focus:undefined
   if (pos.pace) return artEntry(target.page,{...target.pos,focus:target.pos.focus??intent},delta===-1)
   const chosen=focusOf(target.page,{focus:intent})

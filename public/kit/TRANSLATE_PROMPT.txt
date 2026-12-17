@@ -13,7 +13,7 @@
 - 允许翻译与允许公开的范围分别核对。私有创作库保留完整翻译，公开版放在独立的公开仓库。公开库的全部文件及提交历史都可能被下载，清单、目录和分支不能作为权限控制。不得复制原库的 .git、私有历史或凭据。若作品仅供特定读者，保持本地交付。
 - 如果没有权限或无法读图，请说明缺少什么，不要假装看到了画面。优先使用有明确页码的正式对白稿，与图片逐页核对。
 - 招牌、菜单、告示、屏幕和信件等可独立点按。请按 https://themajunjian.github.io/starpage-post/kit/SCENE_TEXT_PROMPT.txt 或 tools/SCENE_TEXT_PROMPT.txt 处理作者指定的可辨文字。页级 sceneText 每处记录 id、text、rect 和可选 kind。rect 是原页 src 的 [左,上,宽,高] 比例。译文写进 translations.en.sceneText 等语言对象，按同页 id 对应。已有字符串先原样放到该语言的 text，保留 lines、src、alt 及已确认的许可。别覆盖对白或把招牌写成台词，价格、货币与换行要保留。无需擦字或重绘。看不清时单列给作者确认。
-- 已提供 dialogue.lines 的页面可以按原句 id 翻译。按授权将每种语言的逐句译文写入 translations.en.lines 等对象，键与本页编号完全一致，缺译时先保留已有整页译文，请作者确认。只改该语言内容，保留原句、说话人、位置、画格顺序、动作图和图层。不要逐句重画。检查长译文在旁读栏是否完整，切换语言是否仍在同一句。「先看原画」在首句前和末句后停留，沿用原句编号，不要为停留增加译文或占位符。格式 https://github.com/TheMaJunjian/starpage-post/blob/main/docs/dialogue.md 。
+- 已提供 dialogue.lines 的页面可以按原句 id 翻译。按授权将每种语言的逐句译文写入 translations.en.lines 等对象，键与本页编号完全一致，缺译时先保留已有整页译文，请作者确认。只改该语言内容，保留原句、说话人、位置、画格顺序、动作图和图层。不要逐句重画。检查长译文在旁读栏是否完整，切换语言是否仍在同一句。「整页聚焦」只显示能按 panelId 对应到当前画格的逐句译文。整页译文和译图请退出聚焦后核对，不要猜测对应关系。「先看原画」在首句前和末句后停留，沿用原句编号，不要为停留增加译文或占位符。格式 https://github.com/TheMaJunjian/starpage-post/blob/main/docs/dialogue.md 。
 - 漫画明信片的 postcard 许可只对应一张图片。保留未变动图片上已确认的许可。新增、替换或重新排字的译图默认关闭，不能沿用原图、旧译图或其他语言的许可。只有作者明确同意读者摘图分享时，才在指定普通漫画译图的 translations 语言对象中、src 旁加 "postcard": true，同时核对公开署名 author。纯文字译文不设置。
 - 顶层 support 是可选的作者赞助主页，仅翻译时保持原样。不得推测、翻译或改写收款人。新建公开版不自动沿用私有清单的付款信息。作者明确指定赞助主页时，按 https://themajunjian.github.io/starpage-post/?view=guide#support 的格式填写 afdian 或 kofi 字段。核对实际网址，不附加参数或订单，不测试真实付款。
 

@@ -2,9 +2,9 @@ import { lazy, memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo,
 import {
   Archive, ArrowLeft, ArrowRight, BookOpen, Bookmark, Check, ChevronDown, ChevronLeft, ChevronRight,
   Columns2, Download, ExternalLink, GalleryVertical, ImageOff, Languages, List, Maximize, Minimize, Minus,
-  MessageCircle, MessagesSquare, PanelsTopLeft, PanelTopOpen, Plus, RefreshCw, Settings2, Share2, Square,
+  MessageCircle, MessagesSquare, PanelsTopLeft, PanelTopOpen, Plus, RefreshCw, Scan, Settings2, Share2, Square,
 } from 'lucide-react'
-import { artEntry, focusOf, guidedEdge, guidedTurn, linkedSteps, sceneRegions, setArtPace, switchFocus, type Focus } from './guided.ts'
+import { artEntry, focusOf, guidedEdge, guidedTurn, linkedSteps, sceneRegions, setArtPace, spotlightEntry, switchFocus, type Focus } from './guided.ts'
 import { SceneButton, SceneDialog, SceneZones, type SceneSelection, type ShowScene } from './SceneText.tsx'
 import { GuidedStage } from './GuidedStage.tsx'
 import { adjacent, allowsPostcard, clamp, describe, serialize, type Book, type Edition, type Position } from './model.ts'
@@ -167,6 +167,7 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
   // sheet followed by a single illustration with only a transcript.
   const preferred=useRef(pos.focus)
   const guided=focus!=='page'
+  const spotlight=focus==='spotlight'
   const current = displayPage(page, edition, broken)
   const surface=useRef<HTMLElement>(null)
   const regions=guided?sceneRegions(page,pos):page.sceneText
@@ -208,7 +209,7 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
     if (next.language!==edition.language) rememberSceneLanguage('')
     const entry=page.translations?.[next.language]
     const sceneOnly=entry?.sceneText&&!entry.lines&&!entry.text
-    const fullPage=guided&&next.language&&(next.images||(!entry?.lines&&!sceneOnly))
+    const fullPage=guided&&!spotlight&&next.language&&(next.images||(!entry?.lines&&!sceneOnly))
     if (fullPage) preferred.current='page'
     move(fullPage?switchFocus(page,pos,'page'):pos,next)
     close()
@@ -224,7 +225,10 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
   }
   function jump(target: Position) {
     readingScroll.current = -1
-    if (pos.pace && !target.pace) {
+    if (preferred.current==='spotlight'&&!target.focus) {
+      const dest=book.comic.chapters[target.chapter].pages[target.page]
+      target=spotlightEntry(dest,{...target,pace:pos.pace})
+    } else if (pos.pace && !target.pace) {
       // Direct chapter and page jumps have no line anchor yet.
       const dest=book.comic.chapters[target.chapter].pages[target.page]
       target=artEntry(dest,{...target,focus:target.focus??preferred.current??pos.focus})
@@ -236,7 +240,7 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
   function turn(delta: 1 | -1) {
     const destination = delta === 1 ? next : prev
     const target=guidedTurn(page,pos,delta,destination&&{
-      pos:pos.pace?{...destination,focus:preferred.current}:destination,
+      pos:pos.pace||preferred.current==='spotlight'?{...destination,focus:preferred.current}:destination,
       page:book.comic.chapters[destination.chapter].pages[destination.page],
     })
     if (target) jump(target)
@@ -404,7 +408,7 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
   const canLink=!!linkedSteps(page)
   const modes=(page.panels || page.dialogue) && readingModes.map(({id,label,description,icon:Icon})=>{
     if ((id==='panels'&&!page.panels)||(id==='dialogue'&&!page.dialogue)||(id==='linked'&&!canLink)) return null
-    return <button key={id} title={description} aria-description={description} aria-pressed={focus===id}
+    return <button key={id} title={description} aria-description={description} aria-pressed={focus===id||(spotlight&&id==='page')}
       onClick={()=>focus===id ? close() : changeFocus(id)}><Icon size={16}/>{label}</button>
   })
   const modeLabel = strip ? '切换翻页模式' : '切换条漫模式'
@@ -447,7 +451,7 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
     </header>
 
     {guided ? <GuidedStage regions={regions} showScene={showScene} key={c+':'+p+':'+focus} book={book} pos={pos} edition={edition}
-      prevPage={!!prev} nextLabel={!next?trailer?'预告结束':'阅读完成':next.chapter===c?'下一页':entry.volumes?'下一卷':'下一话'}
+      solid={prefs.veil==='solid'} rtl={rtl} prevPage={!!prev} nextLabel={!next?trailer?'预告结束':'阅读完成':next.chapter===c?'下一页':entry.volumes?'下一卷':'下一话'}
       original={original} images={images} lite={lite} retry={quality.retry} qualityError={quality.error}
       turn={turn} changeFocus={changeFocus} seek={cue=>move({chapter:c,page:p,focus,cue,pace:pos.pace})}
       chapters={()=>setPanel('chapters')} favorite={favorite} saved={saved}/> : <>
@@ -488,6 +492,8 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
     <footer className="reader-bar">
       <div className="reader-start">
         <button className="toc" aria-label="目录" onClick={() => setPanel('chapters')}><List size={20}/><span>目录</span></button>
+        {page.panels&&<button className="spotlight-open" aria-label="整页聚焦" title="保持整页大小，逐格看清画面"
+          onClick={()=>changeFocus('spotlight')}><Scan size={17}/><span>聚焦</span></button>}
         <SceneButton regions={page.sceneText} open={()=>showScene(p)}/>
       </div>
       <div className="page-controls">
@@ -543,6 +549,20 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
         {modes&&<div className="mode-setting"><span>漫画画面</span>
           <div className="reading-modes" role="group" aria-label="漫画画面">{modes}</div>
         </div>}
+        {page.panels&&<>
+          <div><span>整页聚焦</span><div className="segments veil-options" role="group" aria-label="整页聚焦">
+            <button aria-label="关闭整页聚焦" className={!spotlight?'active':''} aria-pressed={!spotlight}
+              onClick={()=>spotlight&&changeFocus('page')}>关闭</button>
+            {(['soft','solid'] as const).map(veil=>{
+              const active=spotlight&&(prefs.veil??'soft')===veil
+              return <button key={veil} className={active?'active':''} aria-pressed={active} onClick={()=>{
+                setPrefs({...prefs,veil})
+                changeFocus('spotlight')
+              }}>{veil==='soft'?'柔雾':'遮住'}</button>
+            })}
+          </div></div>
+          <p className="pace-hint">只看清当前格。点当前格继续，点其他格跳转。{edition.language?'仅显示本格对应的译文，退出聚焦可看整页翻译。':''}</p>
+        </>}
         {page.dialogue&&<>
           <div><span>阅读节奏</span><div className="segments pace-options" role="group" aria-label="阅读节奏">
             <button className={!pos.pace?'active':''} aria-pressed={!pos.pace}
@@ -551,7 +571,7 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
               onClick={()=>move(setArtPace(page,pos,true))}>先看原画</button>
           </div></div>
           <p className="pace-hint">
-            {(focus==='page'||focus==='panels')&&(canLink?'在上方选「逐句跟读」或「旁读」即可使用。':'在上方选「旁读」即可使用。')}
+            {(focus==='page'||focus==='panels'||spotlight)&&(canLink?'在上方选「逐句跟读」或「旁读」即可使用。':'在上方选「旁读」即可使用。')}
             {pos.pace?(canLink?'每格':'每页')+'先看原画，再点出对白。末句后点一下收起气泡，再点继续。':
               '快速跟读会直接进入下一句。想在对白前后停留，选「先看原画」。'}
           </p>
@@ -582,7 +602,7 @@ export function Reader({book, pos, edition, prefs, setPrefs, move, leave, saved,
             {prefs.paper === paper && <Check size={16}/>}</IconButton>)}
         </div></div>
       </div>
-      {guided?<p className="hint">点画面继续，用方向键前进或后退。再次点当前台词可收起气泡，切换到整页可使用缩放与条漫。</p>:<p className="hint">点画面中间可收起或显示工具栏。翻页时可点两侧、左右滑动，或使用方向键。</p>}
+      {spotlight?<p className="hint">左右滑动或用方向键逐格阅读。想放大当前格可点「逐格」，点「整页」退出聚焦。</p>:guided?<p className="hint">点画面继续，用方向键前进或后退。再次点当前台词可收起气泡，切换到整页可使用缩放与条漫。</p>:<p className="hint">点画面中间可收起或显示工具栏。翻页时可点两侧、左右滑动，或使用方向键。</p>}
       <p className="hint keys">C 目录　T 翻译　M 模式　F 全屏　Esc 返回</p>
       {!proof && book.source.kind === 'local' && <p className="hint">「导出清单」包含全部章节、翻译和旁读资料。只分享部分成稿，请选「导出发布包」。</p>}
       <div className="settings-bottom">

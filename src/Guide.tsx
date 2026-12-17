@@ -198,7 +198,7 @@ export default function Guide({add, read, check, preview}: {preview:(work:Work)=
             <div>
               <span className="guided-kicker">可选阅读方式 · AI 辅助创作</span>
               <h3 id="guided-heading">用《明早的船》试试旁读</h3>
-              <p>在顶部切换整页、逐格、旁读和逐句跟读。读到第二句时，试试切到整页，再点「逐句跟读」接着读。第五句可在「旁读」里体验分层视差。</p>
+              <p>作者标出画格后，整页底部会出现「聚焦」。试试<a className="link" href="?sample=ferry&ch=1&page=1&focus=spotlight&cue=dusk">整页聚焦</a>，点当前格继续，点其他格跳转。想放大时点「逐格」。</p>
               <div className="guide-buttons">
                 <a className="ink-button" href="?sample=ferry&ch=1&page=1"><BookOpen size={16}/>试读旁读版</a>
                 <a className="link" href="?sample=ferry&ch=1&page=1&focus=panels&cue=dusk">逐格看原页</a>

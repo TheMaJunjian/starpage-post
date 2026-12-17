@@ -2,7 +2,7 @@ import { filmInfo, parseTrailer, type FilmInfo, type Trailer } from './trailer.t
 import { readSupport, type SupportLinks } from './support.ts'
 
 import { IMG, isObject, label, languageCode, picture } from './manifest.ts'
-import { artEntry, focusPosition, guidedAssets, readGuides, translatedLines, translatedSceneText, type SceneText, type ArtPanel, type Dialogue, type Focus } from './guided.ts'
+import { artEntry, spotlightEntry, focusPosition, guidedAssets, readGuides, translatedLines, translatedSceneText, type SceneText, type ArtPanel, type Dialogue, type Focus } from './guided.ts'
 export { IMG, isObject, label, languageCode, picture, relative } from './manifest.ts'
 export const MAX_PAGES = 20000
 export const MAX_CHAPTERS = 2000
@@ -299,7 +299,9 @@ export function resumePosition(comic: Comic, mark?: Progress): Position {
   // start at the first unread page. A finished, unchanged book restarts at page 1.
   if (comic.chapters[last.chapter].pages[last.page].src === mark.src) {
     const next=adjacent(comic, last, 1) ?? { chapter: 0, page: 0 }
-    return last.pace?artEntry(comic.chapters[next.chapter].pages[next.page],{...next,focus:last.focus}):next
+    const page=comic.chapters[next.chapter].pages[next.page]
+    if (last.focus==='spotlight') return spotlightEntry(page,{...next,pace:last.pace})
+    return last.pace?artEntry(page,{...next,focus:last.focus}):next
   }
   return last
 }

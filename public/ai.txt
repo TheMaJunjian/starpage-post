@@ -7,6 +7,7 @@
 用官方样例和公开格式了解工作方法，优先读文字和 JSON，不需要操作网页。在线索引 https://themajunjian.github.io/starpage-post/ai.json 的 examples 可按漫画 comic、旁读 guided、小说 novel、预告 preview 选择 manifest。离线先读根目录的 comic.json 或 release/ 中的 comic.json、novel.json。不要打开作者的私人文件，不改仓库，不安装工具，不写长期记忆。只在作者要求演练时，才在独立临时目录核验并运行示例工具。
 - 漫画基础用 comic.json。每话 chapters[].pages[] 按原作顺序列出图片相对路径。只有排好字的合成图也能直接发布，可以用 panels 标画格。已有无字图和原作台词时才考虑 dialogue，换画和独立图层都可省略。
 - 原图中的招牌、菜单和信件等可用 sceneText 标注位置和原文，译文按同页 id 写进 translations.en.sceneText。无需额外图片。见《风的来信》第一话第二页的信封和预告第三页的船票。
+- 已有 panels 就能整页聚焦和放大逐格。两者共用原页，画面遮罩由读者的浏览器生成。无须另存图片或蒙版。
 - 同一页已有画格和原作台词时，line.panelId 可在逐格和旁读之间定位同一句。全部按画格顺序关联后能逐句跟读，保留没有对白的画格。标注 v2 可按页查出同名换图。
 - 逐格、旁读、翻译、关键句换画与视差的 AI 教程见 https://themajunjian.github.io/starpage-post/kit/GUIDED_PROMPT.txt 。可直接读取 https://themajunjian.github.io/starpage-post/samples/ferry/comic.json ，或读取旁读教学包中的 tools/GUIDED_PROMPT.txt 和 release/comic.json。
 - 小说用 novel.json 和作者确认的 UTF-8 章节文件。漫画预告用 comic.json 加 trailer，保留署名、AI 使用、广告声明和上映资料，避免在任何公开文件中泄露谜底。
