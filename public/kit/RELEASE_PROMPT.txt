@@ -41,6 +41,8 @@ node tools/release-review.mjs release --published "https://themajunjian.github.i
 - 向作者简报公开地址、检查范围、各自通过数与总数、未验证项、失效路径、书城差异以及是否需作者决定。检查 published.ok、mode、manifest、files、lite、catalog 和 complete。complete 仅表示所选版本的全部引用文件验收通过。没有本地副本时不能证明与本地相同。脚本核对静态网站入口及资源，browserTested 固定为 false。能使用浏览器时另行打开阅读链接，检查首尾、更新处、译文及已启用的阅读方式，再说明实际试读结果。网络失败或缓存未刷新时标为未验证。报告和快照留在本机。
 
 四、只在作者明确要求练习增量流程时
-在独立临时目录用《明早的船》教学包。读取 tools/ai.json 中的 releaseExercise，只执行该项授权的离线练习。为 release 生成 previous.json。整份复制 release 到另一个新目录 next。用 mark-comic.mjs 对 release 和 practice/annotations.json 预演并在外部另存 review.json。仅在练习副本 next 中用它替换 comic.json，然后以 previous.json 为基准比较 next，将增量另存到 changed。预期只涉及第一话，只有 comic.json 改变，9 张图片保持相同，原 release 不变。报告实际结果并停止，不联网、不碰作者文件、不发布练习内容。
+在独立临时目录用《明早的船》教学包。读取 tools/ai.json 中的 releaseExercise，只执行该项授权的离线练习。为 release 生成 previous.json。整份复制 release 到另一个新目录 next。用 mark-comic.mjs 对 release 和 practice/annotations.json 预演并在外部另存 review.json。仅在练习副本 next 中用它替换 comic.json，然后以 previous.json 为基准比较 next，将增量另存到 changed。预期只涉及第一话，只有 comic.json 改变，9 张图片和 9 份音频保持相同，原 release 不变。报告实际结果并停止，不联网、不碰作者文件、不发布练习内容。
+
+含 audio 时，按 https://themajunjian.github.io/starpage-post/kit/DUBBING_PROMPT.txt 检查公开许可、逐句位置与播放效果。原文配音随主版本发布，省流索引仍只对应图片。音频改动应纳入变更摘要与增量包。私人批注和试配包不要上传。
 
 漫画和预告含画内文字时，分别看本地和线上报告的 sceneText 摘要。区域计数与整页翻译分开。若要求所有已标区域都译成某种语言，用 check-comic.mjs 另加 --require-scene en 等目标语言。试读时点原画上对应的字，核对位置、专名、换行、价格与单位。具体格式见 https://themajunjian.github.io/starpage-post/kit/SCENE_TEXT_PROMPT.txt 。

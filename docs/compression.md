@@ -83,3 +83,7 @@ git -C lite-output push https://github.com/OWNER/REPO.git HEAD:refs/heads/starpa
 ### 原图文字稿与省流版
 
 图片文件内容、作品名和图片路径列表及顺序未变时，单独修改 `transcript`、`regions`、`reading`、`routes`、页名、文字翻译或 `panels` 不需要生成第二套省流图。保留既有 lite 配置，检查省流索引、原页比例和文字框是否仍匹配。若同名换图，需按原流程复核图片摘要和受影响文件，不要仅凭路径认定一致。
+
+## 配音与图片分别处理
+
+`--web` 会为已批准的清单引用的作者配音另编文件名，原样复制到主版本的 `audio/`，不剥离音频元数据。浏览器导出需单独勾选。个人试配包不属于作者文件。`--lite` 只处理图片。单改配音映射或文件不必重压省流图。[原文配音与权限](https://github.com/TheMaJunjian/starpage-post/blob/main/docs/dubbing.md)。

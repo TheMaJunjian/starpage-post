@@ -54,6 +54,11 @@ Run publication checks only when the material is final and the author asks to pu
 - [Format and examples](https://github.com/TheMaJunjian/starpage-post/blob/main/docs/scene-text.md) · [Bilingual envelope](https://themajunjian.github.io/starpage-post/?sample=wind&ch=1&page=2&lang=en&images=0) · [Ticket](https://themajunjian.github.io/starpage-post/?sample=fog&ch=1&page=3&lang=en&images=0). Use `--require-scene en,ja` only when all marked regions must be translated. Coverage is separate from whole pages. Correct existing rectangles with `scenePositions` in mark-comic.mjs.
 - During creation, only retain existing text and positions if requested. Prepare translations from approved final material. Publication and listing need the author's authorization.
 
+## Author audio and private reading
+
+- [Dubbing instructions for AI](https://themajunjian.github.io/starpage-post/kit/DUBBING_PROMPT.txt) · [Play both scenes of the Qwen3-TTS example](https://themajunjian.github.io/starpage-post/?sample=ferry&ch=1&page=1&focus=linked&cue=boat). Use optional page audio mapped to original script IDs, or chapter audio mapped to one-based paragraph or paragraph.sentence numbers. Start playback manually. Existing artwork, device reading and lite images remain usable.
+- Only publish recordings explicitly approved for public distribution. Reader annotations, trial recordings and JSON exchange bundles are local. Do not copy them into a public work or send them to the postman. Verify the tool hash and consult readingPlan.dubbing when the manifest includes audio.
+
 ## Optional guided comics
 
 - [Guided reading and dialogue](https://github.com/TheMaJunjian/starpage-post/blob/main/docs/dialogue.md) · [example manifest](https://themajunjian.github.io/starpage-post/samples/ferry/comic.json) · [sample with separate release and tools](https://themajunjian.github.io/starpage-post/kit/dialogue-template.zip). Page-level panels describe ordered regions of src. Optional dialogue.lines carry stable ids and original text. Translate by matching ids in translations.en.lines. Only include approved cleanSrc, replacement images, background and layers. Check all referenced artwork and preserve plain reading. Optional artwork has no inherited postcard permission. Existing books need no changes.

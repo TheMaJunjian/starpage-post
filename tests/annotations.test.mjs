@@ -20,7 +20,7 @@ const fixture={...first,positions:[{id:'why',at:[.325,.135]}]}
 const index=JSON.parse(read('public/ai.json'))
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex')
 const asFile=(name,data)=>new File([data],name)
-const files=()=>readdirSync(root).map(n=>asFile(n,readFileSync(join(root,n))))
+const files=()=>readdirSync(root,{recursive:true}).filter(n=>statSync(join(root,n)).isFile()).map(path=>path.replaceAll('\\','/')).map(n=>asFile(n,readFileSync(join(root,n))))
 const sitePath=url=>{
   assert.ok(url.startsWith(PUBLIC_URL))
   const path='public/'+url.slice(PUBLIC_URL.length)
@@ -212,6 +212,7 @@ test('the same file can travel from AI to local editor and back, even with indep
   const firstPage=data.chapters[0].pages[0]
   const dialogue=firstPage.dialogue
   delete firstPage.dialogue
+  delete firstPage.audio
   firstPage.translations.en={text:'Existing full page translation'}
   const folder=asFile('pier.webp',readFileSync(root+'/pier.webp'))
   Object.defineProperty(folder,'webkitRelativePath',{value:'book/sub/pier.webp'})

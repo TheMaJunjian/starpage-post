@@ -204,6 +204,7 @@ export default function Guide({add, read, check, preview}: {preview:(work:Work)=
             <div>
               <span className="guided-kicker">可选阅读方式 · AI 辅助创作</span>
               <h3 id="guided-heading">用《明早的船》试试旁读</h3>
+              <p><a className="link" href="?sample=ferry&ch=1&page=1&focus=linked&cue=boat">体验逐格配音</a>，点「播放配音」听两幕共 9 句。千问 Qwen3-TTS 1.7B 在本地合成了两位角色和旁白的声音。想替一个角色说话，停在那句点「试配」。</p>
               <p>作者标出画格后，整页底部会出现「聚焦」。试试<a className="link" href="?sample=ferry&ch=1&page=1&focus=spotlight&cue=dusk">整页聚焦</a>，点当前格继续，点其他格跳转。想放大时点「逐格」。</p>
               <div className="guide-buttons">
                 <a className="ink-button" href="?sample=ferry&ch=1&page=1"><BookOpen size={16}/>试读旁读版</a>
@@ -236,6 +237,7 @@ export default function Guide({add, read, check, preview}: {preview:(work:Work)=
             <a className="secondary" href="?view=coordinates"><Crosshair size={16}/>标注画格与气泡</a>
             <a href="./kit/dialogue-template.zip" className="secondary" download><Download size={16}/>下载旁读教学包</a>
             <a className="link" href="./kit/GUIDED_PROMPT.txt" target="_blank" rel="noreferrer">AI 旁读教程<ArrowUpRight size={15}/></a>
+            <a className="link" href="./kit/DUBBING_PROMPT.txt" target="_blank" rel="noreferrer">AI 配音接入教程<ArrowUpRight size={15}/></a>
             <a className="link" href="./samples/ferry/comic.json" target="_blank" rel="noreferrer">示例清单<ArrowUpRight size={15}/></a>
             <a className="link" href={PROJECT_URL+'/blob/main/docs/dialogue.md'} target="_blank" rel="noreferrer">旁读格式说明<ArrowUpRight size={15}/></a>
           </div>

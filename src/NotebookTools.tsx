@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import {
-  ArrowLeft, ArrowUp, BookOpen, Bookmark, BookmarkCheck, BookmarkPlus, Check,
+  ArrowLeft, ArrowUp, NotebookPen, BookOpen, Bookmark, BookmarkCheck, BookmarkPlus, Check,
   GitFork, History, Map as MapIcon, Plus, Search, Trash2, Users, Volume2, Sparkles, type LucideIcon
 } from 'lucide-react'
 import { encodeRoute, routeLimit, spotId, spotLabel, type Route, type Spot } from './notebook.ts'
@@ -18,7 +18,7 @@ import type { ReactNode } from 'react'
 
 const names={home:'阅读工具',pins:'我的书签',recap:'前情回看',search:'书内搜索',people:'人物发言',listen:'听读与口述',routes:'选读路线',guide:'此处导读',characters:'已读人物',branches:'我的选择'}
 type Section=keyof typeof names
-type Props=Navigation & {visual?:ReactNode;thumbnail?:(s:Spot)=>string|undefined;start?:Section;guide?:GuideItem[];art?:string}
+type Props=Navigation & {interact?:()=>void;visual?:ReactNode;thumbnail?:(s:Spot)=>string|undefined;start?:Section;guide?:GuideItem[];art?:string}
 
 function Recap({book,go,notes,at,thumbnail}:Props){
   const [confirm,warn]=useState(false)
@@ -140,6 +140,8 @@ export default function NotebookTools(props:Props){
       <div className="nt-grid">
         {guide.length>0&&item('guide',Sparkles,[...new Set(guide.map(it=>guideNames[it.kind]))].slice(0,2).join(' · '))}
         {!!notes.branches.length&&item('branches',GitFork,'回到任一选择点')}
+        {props.interact&&<button className="nt-item" onClick={props.interact}><NotebookPen/>
+          <span>批注与配音<small>私人标记、试配与分享</small></span></button>}
         {item('pins',Bookmark,data.pins.length+' 处标记')}
         {item('recap',History,'最近读过的内容')}
         {item('search',Search,'novel'in book?'查找段落':'台词与画内字')}

@@ -1,3 +1,4 @@
+import { audioFiles } from './audioFiles.ts'
 import type { Comic } from './model.ts'
 import type { Novel } from './novel.ts'
 import { shaped } from './panelShape.ts'
@@ -15,7 +16,12 @@ export function guideSummary(items:GuideItem[]) {
 export function readingPlan(work:Comic|Novel,counts?:Map<string,number>) {
   const guide=work.reading??[]
   const choices=guide.flatMap(item=>item.kind==='choice'?[{at:item.at,to:item.to}]:[])
+  const files=audioFiles(work)
+  const countsByPart=work.chapters.flatMap<{ch:number;page?:number;clips:number}>((ch,i)=>'pages'in ch?
+    ch.pages.map((p,j)=>({ch:i+1,page:j+1,clips:Object.keys(p.audio??{}).length})):
+    [{ch:i+1,page:undefined,clips:Object.keys(ch.audio??{}).length}]).filter(part=>part.clips>0)
   const base={
+    ...(files.length&&{dubbing:{files:files.length,clips:countsByPart.reduce((n,r)=>n+r.clips,0),locations:countsByPart}}),
     version:1,optional:true,positionBase:1,guide:guideSummary(guide),
     availableKinds:Object.keys(guideNames),
     choices,

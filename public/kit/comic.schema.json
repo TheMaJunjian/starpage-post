@@ -131,6 +131,7 @@
                   "properties": {
                     "title": {"type":"string","maxLength":120},
                     "episode": {"type":"integer","minimum":0,"maximum":1000000},
+                    "audio": {"type":"object","minProperties":1,"propertyNames":{"pattern":"^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$"},"additionalProperties":{"type":"string","maxLength":1024,"pattern":"^(?![./])(?!.*(?:/\\.|//))[^\\\\:?#%]+\\.(?:[Ww][Aa][Vv]|[Mm][Pp]3|[Mm]4[Aa]|[Oo][Gg][Gg]|[Oo][Pp][Uu][Ss]|[Ww][Ee][Bb][Mm])$"},"description":"可选原文配音，键为本页 dialogue.lines 或 transcript 的非停顿原句 id。"},
                     "transcript": {"$ref":"#/$defs/transcript"},
                     "src": {
                       "$ref": "#/$defs/file"

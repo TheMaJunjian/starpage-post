@@ -7,6 +7,7 @@
 用官方样例和公开格式了解工作方法，优先读文字和 JSON，不需要操作网页。在线索引 https://themajunjian.github.io/starpage-post/ai.json 的 examples 可按漫画 comic、带字成稿 printed、旁读 guided、小说 novel、预告 preview 选择 manifest。离线先读根目录的 comic.json 或 release/ 中的 comic.json、novel.json。不要打开作者的私人文件，不改仓库，不安装工具，不写长期记忆。只在作者要求演练时，才在独立临时目录核验并运行示例工具。
 - 漫画基础用 comic.json。每话 chapters[].pages[] 按原作顺序列出图片相对路径。只有排好字的合成图也能直接发布，可以用 panels 标画格。已有无字图和原作台词时才考虑 dialogue，换画和独立图层都可省略。
 - 已有带字页和剧本可按原作顺序选填 transcript。它保留整页和原有气泡，复用署名、位置和分句译文，不与同页 dialogue 混用。AI 教程 https://themajunjian.github.io/starpage-post/kit/PRINTED_PROMPT.txt ，示例 https://themajunjian.github.io/starpage-post/samples/printed/comic.json 。
+- 已获公开授权的原文成品配音按 https://themajunjian.github.io/starpage-post/kit/DUBBING_PROMPT.txt 接入。漫画按原句 id，小说按段或句。样例 https://themajunjian.github.io/starpage-post/?sample=ferry&ch=1&page=1&focus=linked&cue=boat 。作者音频是可选的。私人批注、录音与交换包不进入发布目录，也不经星页邮差投递。
 - 分角色朗读直接复用 transcript[].speaker 或 dialogue.lines[].speaker。按真实署名区分人物，保留连续发言，译文沿用原句编号。音色由读者设备提供，无需合成音频、上传声音样本或改动已有图片。试读 https://themajunjian.github.io/starpage-post/?sample=ferry&ch=1&page=1&focus=page 的「阅读工具 → 听读与口述」。
 - 原图中的招牌、菜单和信件等可用 sceneText 标注位置和原文，译文按同页 id 写进 translations.en.sceneText。无需额外图片。见《风的来信》第一话第二页的信封和预告第三页的船票。
 - 已有 panels 就能整页聚焦和放大逐格。两者共用原页，画面遮罩由读者的浏览器生成。无须另存图片或蒙版。

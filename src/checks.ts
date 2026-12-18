@@ -25,7 +25,7 @@ export type Report = {
   version: 1; scope: Scope; ok: boolean; strict: boolean; release: boolean; required: Needed[]
   summary: {
     title: string; chapters: number; pages: number; transcripts: number; images: number
-    checkedFiles: number; duplicates: number; errors: number; warnings: number
+    audioFiles?: number; checkedFiles: number; duplicates: number; errors: number; warnings: number
   }
   languages: Stats[]; issues: Finding[]; omitted: number
   sceneText?: {pages:number; regions:number; languages:{code:string; translated:number; missing:number}[]}
@@ -59,7 +59,9 @@ export function requiredLanguages(value: string, kind: Coverage): Needed[] {
   return [...new Set(codes.map(k => languageCode(k, '目标语言')))].map(code=>({code,kind}))
 }
 
+import { AUDIO, audioProblem } from './audioFiles.ts'
 export function imageProblem(path: string, size: number, head?: Uint8Array): Problem | undefined {
+  if(AUDIO.test(path))return audioProblem(path,size,head)
   if (!size) return {code:'empty_image',message:'图片是空文件，请重新保存。'}
   if (!head) return
   const prefix = String.fromCharCode(...head.subarray(0,80))
@@ -150,7 +152,7 @@ function extraFields(data:unknown) {
   for (const ch of data.chapters) {
     if (unexpected(ch,['title','pages'])) return true
     for (const page of ch.pages) {
-      if (unexpected(page,['src','text','alt','translations','postcard','panels','dialogue','sceneText','episode','title','transcript'])) return true
+      if (unexpected(page,['src','text','alt','translations','postcard','panels','dialogue','sceneText','episode','title','transcript','audio'])) return true
       if (isObject(page?.translations) && Object.values(page.translations).some(t=>unexpected(t,['text','src','alt','postcard','lines','sceneText']))) return true
     }
   }
@@ -240,6 +242,7 @@ export function inspectComic(input: Input): {report: Report; comic?: Comic} {
     if (!files.has(path)) {
       const suggestion = names.get(norm(path))
       if (suggestion) bad({code:'path_case',message:'路径大小写或字符形式与实际文件不一致。'},{...info,suggestion})
+      else if(AUDIO.test(path))bad({code:'missing_audio',message:'找不到清单引用的配音。'},info)
       else bad({code:'missing_image',message:place.language ? '清单引用的译图不存在。请补上图片，或移除该译图路径并保留已有译文。' :
         '找不到清单引用的图片。请补上文件或修正相对路径。'},info)
       return
@@ -305,6 +308,7 @@ export function inspectComic(input: Input): {report: Report; comic?: Comic} {
       }
       for (const file of guidedAssets(item)) image(file.src,{...here,field:field+'.'+file.field})
     }
+    for(const [key,path] of Object.entries(item.audio??{}))image(path,{...here,field:field+'.audio.'+key})
     const earlier = seen.get(item.src)
     if (earlier) {
       s.duplicates++
@@ -336,11 +340,12 @@ export function inspectComic(input: Input): {report: Report; comic?: Comic} {
     }
   }
   image(book.cover,{field:'cover'})
-  s.images=paths.size
+  s.images=[...paths].filter(path=>!AUDIO.test(path)).length
+  if(s.images<paths.size)s.audioFiles=paths.size-s.images
   if (release && files) {
     let extra=input.excludedEntries ?? 0
     for (const path of files) if (path!=='comic.json' && !paths.has(path)) extra++
-    if (extra) bad({code:'extra_files',message:'发布目录中有 '+extra+' 项不在清单内。请另建空目录，只复制 comic.json 和确认发布的引用图片，保留原件。'},{field:'发布目录'})
+    if (extra) bad({code:'extra_files',message:'发布目录中有 '+extra+' 项不在清单内。请另建空目录，只复制 comic.json 和确认发布的引用图片与音频，保留原件。'},{field:'发布目录'})
     if (extraFields(data)) bad({code:'extra_fields',message:'清单中有阅读器不使用的字段。请核对并在发布副本中移除多余字段，避免公开创作笔记。'})
   }
   if ((stats.size || sceneCounts.size) && !book.language && all.some(({item})=>item.translations)) warn('missing_original_language','有翻译但未声明原文语言。请在顶层填写 language，例如 zh-Hans。',{field:'language'})

@@ -66,11 +66,12 @@ function ReportView({report,scopeNote,preview,previewing,url}:{
     {s.title && <div className="result-book">
       <h3>{s.title}</h3>
       {report.novel?<p>小说 · {s.chapters} 章{report.scope!=='manifest' && ' · 找到 '+s.checkedFiles+' 个文件'}</p>:<p>{s.chapters} 话 · {s.pages} 页 · {s.transcripts} 页原文 · {s.images} 张引用图片
-        {report.scope!=='manifest' && ' · 找到 '+s.checkedFiles+' 张'}</p>}
+        {report.scope!=='manifest' && ' · 找到 '+s.checkedFiles+(s.audioFiles?' 个文件':' 张')}</p>}
         {report.trailer && <p>漫画预告 · {report.trailer}。请人工核对上映资料、授权、片方声明、链接，以及每张画面和译文是否剧透。</p>}
         {report.sceneText && <p>画内文字 · {report.sceneText.pages} 页，共 {report.sceneText.regions} 处。请点原图核对位置、原文和译文。</p>}
         {report.reading && <p>作品导读 · {Object.values(report.reading).reduce((sum,n)=>sum+n,0)} 项。请试读揭晓位置、去向和跨版本对应关系。小说段号需要在本机选择正文文件才能核对。</p>}
         {report.printed&&<p>带字成稿 · {report.printed.pages} 页文字稿，{report.printed.entries} 步，{report.printed.regions} 个原字定位框，{report.printed.routes} 条作者路线。请在本地试读核对台词顺序与遮挡。</p>}
+        {!!s.audioFiles&&<p>作者配音 · {s.audioFiles} 份音频。请试听台词、切格时机和停顿，核对公开授权。</p>}
         {report.guided && <p>分格与旁读 · {report.guided.panels} 格，{report.guided.dialoguePages} 页旁读，{report.guided.lines} 句，{report.guided.frames} 次换画，{report.guided.layers} 个图层。请核对公开范围和实际位置。</p>}
         {report.postcards && <p>漫画明信片 · 原图 {report.postcards.original} 页 · 译图 {report.postcards.translations} 张。请逐张确认作者同意读者摘图分享。</p>}
         {report.feedbackChannel && <p>读者反馈 · {contactOptions[report.feedbackChannel]}。请核对接收方式与公开授权，无需发送测试消息。</p>}

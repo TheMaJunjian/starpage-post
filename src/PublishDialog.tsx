@@ -45,6 +45,7 @@ function Review({volume}: {volume:Volume}) {
     {comic.trailer && <p>漫画预告 · {trailerLabel(comic.trailer)}</p>}
     <p>{comic.chapters.length} 话 · {pageCount} 页 · {list.length} 张图片 · 1 份清单</p>
     <p>{languages.map(l=>[l.name,l.textCount ? l.textCount+' 页译文':'',l.imageCount ? l.imageCount+' 页译图':'',l.sceneCount?l.sceneCount+' 处画内译文':''].filter(Boolean).join(' ')).join('，') || '未包含译文或译图'}</p>
+    {!!volume.audio.size&&<p>包含 {volume.audio.size} 份原始配音和文件内的元数据。请核对来源和声音公开授权。省流包与 CBZ 不另附音频。</p>}
     {scenes>0&&<p>包含 {scenes} 处画内文字的原文与位置。</p>}
     {panels>0&&<p>包含 {panels} 个画格的位置与阅读顺序。</p>}
     {comic.routes&&<p>含 {comic.routes.length} 条作者路线。公开清单中的路线名和节点可被直接获取。</p>}
@@ -128,7 +129,7 @@ export function PublishDialog({book, close}: {book: Book; close: () => void}) {
     return {pages,errors,languages:availableLanguages({...comic,chapters}),panels:list.some(p=>p.panels),
       scenes:list.reduce((n,p)=>n+(p.sceneText?.length||0),0),
       printed:list.filter(p=>p.transcript).length,pageNames:list.some(p=>p.title||p.episode!==undefined),
-      dialogue:list.filter(p=>p.dialogue).length,layers:list.some(p=>p.dialogue?.layers)}
+      audio:list.some(p=>p.audio),dialogue:list.filter(p=>p.dialogue).length,layers:list.some(p=>p.dialogue?.layers)}
   },[comic,selected,ranges])
   const all = selected.every(Boolean)
   const fullSelection=all&&selection.pages===comic.chapters.reduce((n,ch)=>n+ch.pages.length,0)
@@ -169,7 +170,7 @@ export function PublishDialog({book, close}: {book: Book; close: () => void}) {
     setError('')
     try {
       setProgress('正在准备图片…')
-      const result = await createPackages(bundle, aborter.signal, n => setProgress(`正在处理 ${n} / ${bundle.images.size}`))
+      const result = await createPackages(bundle, aborter.signal, n => setProgress(`正在处理 ${n} / ${bundle.images.size+bundle.audio.size}`))
       if (!aborter.signal.aborted) {
         downloadBlob(result.main,fileName+'.zip')
         setFinished(result)
@@ -309,9 +310,11 @@ export function PublishDialog({book, close}: {book: Book; close: () => void}) {
           {selection.panels && <label><input type="checkbox" checked={!!options.panels}
             onChange={e=>setOptions({...options,panels:e.target.checked})}/>画格范围与顺序</label>}
           {selection.printed>0 && <label><input type="checkbox" checked={!!options.printed}
-            onChange={e=>setOptions({...options,printed:e.target.checked})}/>带字原图文字稿和原字位置（{selection.printed} 页）</label>}
+            onChange={e=>setOptions({...options,printed:e.target.checked,audio:false})}/>带字原图文字稿和原字位置（{selection.printed} 页）</label>}
           {selection.dialogue>0 && <label><input type="checkbox" checked={!!options.dialogue}
-            onChange={e=>setOptions({...options,dialogue:e.target.checked,layers:false})}/>旁读对白与换画（{selection.dialogue} 页）</label>}
+            onChange={e=>setOptions({...options,dialogue:e.target.checked,layers:false,audio:false})}/>旁读对白与换画（{selection.dialogue} 页）</label>}
+          {selection.audio&&<label><input type="checkbox" checked={!!options.audio} disabled={!options.dialogue&&!options.printed}
+            onChange={e=>setOptions({...options,audio:e.target.checked})}/>附上所选对白或文字稿的作者配音（已确认可公开）</label>}
           {selection.layers && options.dialogue && <label><input type="checkbox" checked={!!options.layers}
             onChange={e=>setOptions({...options,layers:e.target.checked})}/>独立背景和图层</label>}
         </div>

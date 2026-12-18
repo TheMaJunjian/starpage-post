@@ -2,13 +2,14 @@ import { createHash } from 'node:crypto'
 import { createReadStream, constants, copyFileSync, mkdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs'
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { inspectDirectory } from './inspect-directory.mjs'
+import { AUDIO,audioFiles } from '../src/audioFiles.ts'
 import { imagePaths, IMG, isObject, relative as localPath } from '../src/model.ts'
 import { novelFiles, TEXT } from '../src/novel.ts'
 import { guidedAssets } from '../src/guided.ts'
 
 export const sha256=value=>createHash('sha256').update(value).digest('hex')
 export const manifestName=novel=>novel?'novel.json':'comic.json'
-export const assetsOf=(work,novel)=>novel?[...(work.cover?[work.cover]:[]),...novelFiles(work)]:imagePaths(work)
+export const assetsOf=(work,novel)=>[...(novel?[...(work.cover?[work.cover]:[]),...novelFiles(work)]:imagePaths(work)),...audioFiles(work)]
 export const formatOf=(work,novel)=>novel?'novel':work.trailer?'preview':'comic'
 
 async function measure(root,path) {
@@ -40,15 +41,15 @@ function previous(file,current) {
   for (const item of data.files) {
     if (!isObject(item)||typeof item.path!=='string'||seen.has(item.path)||!hex(item.sha256)||
         !Number.isSafeInteger(item.bytes)||item.bytes<1||
-        (item.path!==manifest&&!IMG.test(item.path)&&!(data.format==='novel'&&TEXT.test(item.path)))) throw new Error(invalid)
+        (item.path!==manifest&&!IMG.test(item.path)&&!AUDIO.test(item.path)&&!(data.format==='novel'&&TEXT.test(item.path)))) throw new Error(invalid)
     seen.add(portable(item.path))
   }
   if (!seen.has(manifest)||seen.size<2) throw new Error(invalid)
   return data
 }
 function chapterFiles(ch,novel) {
-  if (novel) return novelFiles({chapters:[ch]})
-  return ch.pages.flatMap(p=>[p.src,...guidedAssets(p).map(entry=>entry.src),
+  if (novel) return [...novelFiles({chapters:[ch]}),...Object.values(ch.audio??{})]
+  return ch.pages.flatMap(p=>[p.src,...Object.values(p.audio??{}),...guidedAssets(p).map(entry=>entry.src),
     ...Object.values(p.translations??{}).flatMap(t=>t.src?[t.src]:[])])
 }
 function changes(work,snapshot,prior) {

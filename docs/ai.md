@@ -58,7 +58,7 @@
 | 小说 | [风的来信](https://themajunjian.github.io/starpage-post/kit/novel-template.zip) | `tools/NOVEL_PROMPT.txt` | 中文、英文和封面，共检查 7 个文件 |
 | 电影漫画预告 | [雾里多了一站](https://themajunjian.github.io/starpage-post/kit/trailer-template.zip) | `tools/TRAILER_PROMPT.txt` | 虚构影片资料、英文和 4 张图 |
 
-另有一项可选练习。明确让 AI 用《明早的船》练习增量发布时，它可以按 `ai.json` 的 `releaseExercise` 在独立临时目录调整一处气泡并比较两个版本。只应另存一份变动的 `comic.json`，9 张图片都保持不变。无需提供作者的真实作品或仓库权限。
+另有一项可选练习。明确让 AI 用《明早的船》练习增量发布时，它可以按 `ai.json` 的 `releaseExercise` 在独立临时目录调整一处气泡并比较两个版本。只应另存一份变动的 `comic.json`，9 张图片和 9 份音频都保持不变。无需提供作者的真实作品或仓库权限。
 
 ## 给能运行工具的 AI
 
@@ -67,3 +67,7 @@
 3. 获准演练时在独立临时目录处理官方样例。核验可信发布来源与工具摘要。先检查包内路径，再解压。在含 `START_HERE.txt` 的目录按 `examples[类型].args` 的顺序使用 Node.js 运行。逐项传入参数。无需为检查器或标注工具安装依赖。离线时只使用可验证的工具，缺少环境要说明未运行。
 4. 检查退出码、JSON 的 `ok`、`summary.errors`、`summary.warnings` 和 `summary.checkedFiles`。旁读练习另读 `practice/expected.json`，比对原清单、第一话估算和预演结果。工具返回成功只代表实际核对的项目通过。
 5. 交付简短结果。区分已阅读、已运行、已预览、已发布。列出未验证项以及最少的作者决定。不要把教程、原始工程、练习文件、检查报告或本地维护记录发到公开作品仓库。
+
+## 选用作者配音
+
+[配音接入提示词](https://themajunjian.github.io/starpage-post/kit/DUBBING_PROMPT.txt)对应 `ai.json` 的 `workflows.dubbing` 和 `dubbing`。只学习时可检查[《明早的船》的两幕九句](dubbing.md)怎样按原句 id 绑定音频。已授权的配音在主版本发布，私人录音包和笔记仅供读者自行保管。

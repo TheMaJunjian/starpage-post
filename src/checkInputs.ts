@@ -3,6 +3,7 @@ import {
 } from './checks.ts'
 import { chapterProblem, chapterTitles, chapterLimits, inspectNovel } from './novelChecks.ts'
 import { MAX_TEXT, TEXT } from './novel.ts'
+import { AUDIO, audioFiles } from './audioFiles.ts'
 import { imagePaths, MAX_MANIFEST, type RepoSource } from './model.ts'
 import { listRepository, localIndex, rawUrl, repoSource, requestText } from './sources.ts'
 
@@ -48,7 +49,7 @@ async function examineImage(file: File, path: string, decode:boolean): Promise<P
     const head = new Uint8Array(await file.slice(0,80).arrayBuffer())
     problem=imageProblem(path,file.size,head)
   } catch { return binaryFailure }
-  if (problem || !decode) return problem
+  if (problem || !decode || AUDIO.test(path)) return problem
   const url=URL.createObjectURL(file)
   const img=new Image()
   try {
@@ -81,7 +82,7 @@ export async function checkTarget(target:Target,dir:string,settings:CheckSetting
     return inspect({...input,text:text ?? undefined,inspect:path=>{
       const size=target.index.get(prefix+path)?.size
       if (novel && TEXT.test(path)) return size===undefined?undefined:chapterProblem(size)
-      return size===0?imageProblem(path,0):undefined
+      return size!==undefined&&(AUDIO.test(path)||size===0)?imageProblem(path,size):undefined
     }}).report
   }
   const bytes=await target.index.get(prefix+name)!.arrayBuffer()
@@ -94,7 +95,7 @@ export async function checkTarget(target:Target,dir:string,settings:CheckSetting
   if (!work && !comic) return initial.report
   const titles=work?chapterTitles(work):new Map<string,string>()
   const limits=work?chapterLimits(work):undefined
-  const paths=(comic?imagePaths(comic):[work!.cover,...titles.keys()]).filter(name=>name && files.has(name))
+  const paths=[...(comic?imagePaths(comic):[work!.cover,...titles.keys()]),...audioFiles(comic??work!)].filter(name=>name && files.has(name))
   const problems=new Map<string,Problem>()
   const parallel=decode ? 2 : 8
   progress(0,paths.length)

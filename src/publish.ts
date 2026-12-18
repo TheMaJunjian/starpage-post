@@ -1,3 +1,4 @@
+import { audioProblem,maxClip } from './audioFiles.ts'
 import { guidedAssets, remapDialogue } from './guided.ts'
 import { imagePaths, MAX_MANIFEST, parseManifest, serialize, type Book, type Comic, type Page, type Translation } from './model.ts'
 import { readFeedback, type FeedbackChannel } from './feedbackChannel.ts'
@@ -20,6 +21,7 @@ export type ReleaseOptions = {
   pageNames?:boolean
   routes?:boolean
   reading?:boolean
+  audio?:boolean
   dialogue?:boolean
   layers?:boolean
   descriptions?: boolean
@@ -28,7 +30,7 @@ export type ReleaseOptions = {
   feedback?: FeedbackChannel | 'issues'
   support?: SupportLinks
 }
-export type Volume = { data:string; images:Map<string,File>; comic:Comic; format:OutputFormat; bytes:number }
+export type Volume = { data:string; images:Map<string,File>; audio:Map<string,File>; comic:Comic; format:OutputFormat; bytes:number }
 
 // A blank range means the whole checked chapter. Never silently widen an invalid range.
 export function pageIndices(input: string, count:number): number[] {
@@ -65,6 +67,18 @@ export function prepareVolume(book: Book, selected: boolean[], title: string, au
   const support=readSupport(options.support)
   if (support.problem) throw new Error(support.problem.message)
   const images = new Map<string, File>()
+  const audio=new Map<string,File>()
+  const voiceNames=new Map<string,string>()
+  function voice(src:string){
+    const prior=voiceNames.get(src)
+    if(prior)return prior
+    const file=localFile!(src)
+    if(!file?.size||file.size>maxClip)throw Error('配音文件缺失、为空或大于 12 MiB，请核对 '+src)
+    const name='audio/'+String(audio.size+1).padStart(5,'0')+src.slice(src.lastIndexOf('.')).toLowerCase()
+    voiceNames.set(src,name)
+    audio.set(name,file)
+    return name
+  }
   const names = new Map<string, string>()
   const add = (src: string, stem: string) => {
     const previous = names.get(src)
@@ -117,6 +131,11 @@ export function prepareVolume(book: Book, selected: boolean[], title: string, au
         let serial=0
         page.dialogue=remapDialogue(p.dialogue,path=>add(path,'dialogue/'+stem+'-'+(++serial)),!!options.layers,!!page.panels)
       }
+      if(options.audio&&p.audio&&(page.transcript||page.dialogue)){
+        const ids=new Set((page.transcript??page.dialogue!.lines).map(l=>l.id))
+        const entries=Object.entries(p.audio).filter(([k])=>ids.has(k))
+        if(entries.length)page.audio=Object.fromEntries(entries.map(([k,path])=>[k,voice(path)]))
+      }
       if (allowed.get('original')?.has(pos)) page.postcard=true
       if (options.transcripts && p.text) page.text=p.text
       if (options.descriptions && p.alt) page.alt=p.alt
@@ -166,9 +185,9 @@ export function prepareVolume(book: Book, selected: boolean[], title: string, au
   if (new Blob([data]).size > MAX_MANIFEST) throw new Error('清单过大，请分卷导出。')
   const paths=imagePaths(output)
   if (paths.length!==images.size || paths.some(p=>!images.has(p))) throw new Error('清单与图片列表不一致，请重新选择。')
-  const bytes = Array.from(images.values()).reduce((n, file) => n + file.size, 0)
-  if ((format==='original' && bytes>4_200_000_000) || images.size>=65534) throw new Error('已超出 ZIP 容量，请分卷导出。')
-  return {data,images,comic:output,format,bytes}
+  const bytes = [...images.values(),...audio.values()].reduce((n, file) => n + file.size, 0)
+  if ((format==='original' && bytes>4_200_000_000) || images.size+audio.size>=65534) throw new Error('已超出 ZIP 容量，请分卷导出。')
+  return {data,images,audio,comic:output,format,bytes}
 }
 
 // Reuse a local worker on browsers whose canvas silently returns PNG for image/webp.
@@ -320,6 +339,13 @@ export async function createPackages(volume:Volume, signal:AbortSignal, report:(
         if (!seen.has(id)) await lite.add(assetName(id),result.lite)
         seen.add(id)
       }
+      report(++count)
+    }
+    for (const [path,file] of volume.audio) {
+      signal.throwIfAborted()
+      const problem=audioProblem(path,file.size,new Uint8Array(await file.slice(0,80).arrayBuffer()))
+      if(problem)throw Error(path+' · '+problem.message)
+      await main.add(path,file)
       report(++count)
     }
     if (lite) {

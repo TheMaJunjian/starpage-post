@@ -215,7 +215,7 @@ export function stepsFor(page:Page,focus:Focus) {
 // Positions stay anchored to the author's real line id. Art pauses belong to
 // the reader only, so they never change dialogue numbering or translation keys.
 type Stop = {cue:string; phase?:Position['phase']}
-function artStops(page:Page,focus:Focus):Stop[]|undefined {
+export function artStops(page:Page,focus:Focus):Stop[]|undefined {
   if (!page.dialogue || (focus!=='dialogue'&&focus!=='linked')) return
   const linked=linkedSteps(page)
   // With partial or out-of-order associations, keep the whole page together.

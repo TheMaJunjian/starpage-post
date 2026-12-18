@@ -1,0 +1,28 @@
+星页邮局 · 成稿配音接入与核对（给创作者的 AI）
+
+请先判断本次授权。只要求学习时读本教程和公开示例即可，在此停下，不访问作者文件。整理、本地试读、生成声音、公开发布和上架分别由作者决定。给已确认成稿接入现有配音，不改台词和分镜，不猜人物，不要求补画、重新排字或提供无字图。没有配音也可正常发布。写作、定稿及本地试音不触发公告、Issue、上架检查或维护记录。
+
+一、只读样例
+https://themajunjian.github.io/starpage-post/samples/ferry/comic.json
+https://themajunjian.github.io/starpage-post/?sample=ferry&ch=1&page=1&focus=linked&cue=boat
+https://themajunjian.github.io/starpage-post/kit/dialogue-template.zip
+
+《明早的船》沿用正式原句和 9 段本地 Qwen3-TTS 1.7B 合成音。第一幕三格按 boat、why / changed、when / together 播放，第二幕单景按 breeze、sure、no、goodbye 播放。最后两句都是林舟。在阅读器中点「播放配音」，第一幕应依次换格，第二幕自动衔接。点「试配」仅创建私人副本。演练必须用独立临时目录，release/ 是公开例稿，其余目录为工具和教程。不得把样例中的人名、声音、台词或许可套到真实作品。
+
+二、经作者指定后，在本地核对成稿
+1. 按原作建立核对表，标明卷话页、格、稳定原句 id、真实署名、已有音频、待确认项。保留连续发言、停顿和重复台词。只用已获授权的成品音频。未获单独授权时不调用合成模型、不向在线服务发送剧本或声音。不使用未经同意的真人声音。导入读者配音包仅供私下试听，不代表可发布。
+2. 漫画和漫画预告在页面对象加可选 audio。键取本页 dialogue.lines[].id 或 transcript[].id，值为相对清单的单段文件路径。示例片段
+"audio": {"boat":"audio/boat.wav","why":"audio/why.wav"}
+请按本作实际 id 替换。已有带字成稿可按 PRINTED_PROMPT.txt 用 transcript，无需 cleanSrc。已有无字原画可用 dialogue。不要为了配音在带字成稿上叠画气泡。不要给 pause、页级 text 或虚构 id 绑定录音。画格顺序用 panels，逐句所在格用 panelId。只给已核对的条目加音频，漏配处需说明。原文配音与译文字幕分开，不声称已为译文配音。
+3. 小说在 novel.json 的章节对象加可选 audio。示例片段
+"audio": {"1":"audio/opening.mp3","2.1":"audio/a.wav","2.2":"audio/b.wav"}
+键为阅读器段号，或「段号.句号」，均从 1 起。同一段按整段或逐句选一种。按原文正文分段，空行和首行重复章名不计，分隔线占段号但不可配音。小标题和引用占段。以句末标点及紧接的引号分句，核对书中「批注位置」的实际切分。长行可能被拆开。改字、增删段落后重新试听，数字不能自动追踪改稿。
+4. 每个文件非空且不超过 12 MiB，使用 WAV、MP3、M4A、Ogg、Opus 或 WebM。按真实格式写扩展名，勿用外链、私密目录、查询串或内嵌音频。兼容性优先可选 PCM WAV 或 MP3。音频直接复用原字节，请先核实授权和文件内元数据。读者录音包、批注包、试录、模型、参考声、声纹、工程文件、核对表都不进发布目录。
+
+三、按授权检查与交付
+从 https://themajunjian.github.io/starpage-post/ai.json 取同一版工具、SHA-256 和 Schema。核对摘要后在教学包根目录或等价工作目录运行下列匹配的一项。用独立成稿目录，不要在创作仓库根目录误用 --release。
+node tools/check-comic.mjs release --release --strict --reading-plan --json
+node tools/check-novel.mjs release --release --strict --reading-plan --json
+
+summary.audioFiles 是去重的录音数，readingPlan.dubbing 只在有配音映射时出现。文件头检查不能证明音色、读音、节奏和许可正确。亲自按原作核对每句，试播切格、暂停、手动跳转、重听和缺少音频的回退。无法试听时明确报告未验证。设备朗读仍可选，不依赖配音包。图片与省流索引不因仅新增音频而改变，作者配音跟主版本一起放置。
+需要首次发布、上架或更新公开成稿时才按对应提示词核对。没有明确授权不得提交、推送、发帖或代作者对外分享。报告已完成项目、缺音位置、仍需确认的素材、实际运行的检查及可试读链接。

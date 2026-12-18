@@ -13,6 +13,7 @@ import {prepareVolume} from '../src/publish.ts'
 import {inspectComic} from '../src/checks.ts'
 import {verifyLite, webEdition} from '../scripts/compress-comic.mjs'
 
+import { audioFiles } from '../src/audioFiles.ts'
 const root='public/samples/ferry'
 const raw=JSON.parse(readFileSync(root+'/comic.json','utf8'))
 const comic=parseManifest(raw)
@@ -110,15 +111,18 @@ test('the release checker accounts for every reference and locates missing layer
   assert.deepEqual(parseManifest(JSON.parse(serialize(comic))),comic)
   const paths=imagePaths(comic)
   assert.equal(paths.length,9)
-  const report=check(paths)
+  const audio=audioFiles(comic)
+  assert.equal(audio.length,9)
+  assert.ok(check(paths).issues.some(i=>i.code==='missing_audio'))
+  const report=check([...paths,...audio])
   assert.equal(report.ok,true)
   assert.deepEqual(report.guided,stats)
   assert.equal(availableLanguages(comic)[0].textCount,2)
   assert.deepEqual(report.languages[0],{code:'en',textPages:2,imagePages:0,covered:2,missing:0})
-  const missing=check(paths.filter(path=>path!=='tickets.webp'))
+  const missing=check([...paths.filter(path=>path!=='tickets.webp'),...audio])
   assert.equal(missing.ok,false)
   assert.match(missing.issues.find(i=>i.code==='missing_image').field,/dialogue\.layers\[1\]\.src/)
-  assert.equal(check([...paths,'prompt.txt']).ok,false)
+  assert.equal(check([...paths,...audio,'prompt.txt']).ok,false)
 })
 
 test('export is opt-in, including when the omitted wordless picture is also the requested cover',()=>{
@@ -158,7 +162,7 @@ test('the guide-only title ships the same artwork, a standalone offline checker 
   assert.doesNotMatch(readFileSync('catalog/works.json','utf8'),/ferry|明早的船/)
   const zip=unzipSync(readFileSync('public/kit/dialogue-template.zip'))
   const files=Object.keys(zip).filter(k=>k.startsWith('release/'))
-  assert.deepEqual(files.sort(),['comic.json',...imagePaths(comic)].map(path=>'release/'+path).sort())
+  assert.deepEqual(files.sort(),['comic.json',...imagePaths(comic),...audioFiles(comic)].map(path=>'release/'+path).sort())
   for (const k of ['creation/ART_PREP_PROMPT.txt','creation/ferry-art-prompts.json','tools/AI_PROMPT.txt','tools/AGENTS.example.md']) assert.ok(zip[k])
   for (const k of ['README.md','creation/art-prep.md']) {
     for (const [,link] of new TextDecoder().decode(zip[k]).matchAll(/\]\(([^)]+)\)/g)) {
@@ -180,7 +184,12 @@ test('the shipped lite index and offline WebP compressor include all referenced 
   const out=join(directory(t),'webp')
   assert.equal((await webEdition(root,out)).images,9)
   const converted=parseManifest(JSON.parse(readFileSync(join(out,'comic.json'),'utf8')))
-  assert.deepEqual(check(imagePaths(converted),converted).guided,stats)
+  const copied=audioFiles(converted)
+  assert.equal(copied.length,9)
+  copied.forEach((name,i)=>assert.deepEqual(readFileSync(join(out,name)),readFileSync(join(root,audioFiles(comic)[i]))))
+  const report=check([...imagePaths(converted),...copied],converted)
+  assert.equal(report.ok,true)
+  assert.deepEqual(report.guided,stats)
   assert.ok(imagePaths(converted).every(name=>/^images\/\d+\.webp$/.test(name)))
   const layers=converted.chapters[0].pages[0].dialogue.layers
   for (const l of layers) assert.equal((await sharp(readFileSync(join(out,l.src))).metadata()).hasAlpha,true)

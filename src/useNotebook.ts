@@ -5,8 +5,10 @@ import { decodeRoute, emptyNotes, keyFor, noteVisit, readNotes, spotId, type Not
 
 // A local work has no stable public identifier. All of its notes die with
 // the reader tab. On disk the per-work records are independent of progress.
+import { forgetEntries } from './personalLibrary.ts'
 const prefix='aimanpost-v1:notebook:'
 export function forgetNotes(key:string){
+  void forgetEntries(key)
   try {localStorage.removeItem(prefix+key)}catch{ /* Storage may be disabled. */ }
 }
 export function clearVisits() {

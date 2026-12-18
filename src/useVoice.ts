@@ -23,9 +23,14 @@ export function useVoice(){
   },[])
   const stop=useCallback(()=>{cancel();status(-1)},[cancel])
   useEffect(()=>cancel,[cancel])
+  useEffect(()=>{
+    window.addEventListener('starpage:dub',stop)
+    return ()=>window.removeEventListener('starpage:dub',stop)
+  },[stop])
   function play(rows:Spoken[],index:number,options:Settings={}){
     stop();fail('')
     if(!available||!rows[index])return
+    window.dispatchEvent(new Event('starpage:speech'))
     const task:NonNullable<typeof active.current>={}
     active.current=task
     function error(){

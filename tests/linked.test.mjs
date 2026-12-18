@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync, readdirSync } from 'node:fs'
+import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { createHash } from 'node:crypto'
 import { parsePage } from '../src/model.ts'
@@ -111,7 +111,7 @@ test('hash only edited pages, never follow untrusted digest keys, and distinguis
 })
 
 test('browser editor can recover legacy edits only after review or dropping the affected pages',async()=>{
-  const desk=await openDesk(readdirSync(dir).map(name=>new File([bytes(name)],name)))
+  const desk=await openDesk(readdirSync(dir,{recursive:true}).filter(n=>statSync(join(dir,n)).isFile()).map(path=>path.replaceAll('\\','/')).map(name=>new File([bytes(name)],name)))
   const loaded=await readPlan(desk,asFile(changeSet(source,patches)))
   assert.deepEqual(outstanding(loaded),[0,1])
   await assert.rejects(savePlan(loaded),/核对/)

@@ -65,3 +65,7 @@ node tools/check-comic.mjs release --reading-preview 1:2:en --json
 ```
 
 核对三张图片、十二格、三句署名发言、一处画内字。英文预览依次是信封、小满、1200 毫秒停顿和最后旁白。可在本地标注工具「原字定位」检查、拖框并试读。点「预览与核对 → 预览本页口述顺序」，切换语种检查实际条目和停顿。已有文字稿只导出位置差异，保留文字和译文。新稿可粘贴 JSON 数组。发布时只选择经授权的材料。旧稿无需重新上架，文字或坐标调整一般只更新 comic.json。
+
+## 给现有文字稿加配音
+
+若已有获准公开的音频，可在同一页用 `audio` 按 `transcript` 的非停顿编号关联。在「原图逐句」中，音频沿用原字高亮与画格顺序。无需换图、加气泡或补无字底稿。[配音示例](https://github.com/TheMaJunjian/starpage-post/blob/main/docs/dubbing.md)。

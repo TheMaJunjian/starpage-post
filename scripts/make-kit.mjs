@@ -2,6 +2,7 @@ import { build } from 'vite'
 import { createHash } from 'node:crypto'
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { zipSync } from 'fflate'
+import { audioFiles } from '../src/audioFiles.ts'
 import { imagePaths, parseManifest, serialize } from '../src/model.ts'
 import { transcript } from '../src/guided.ts'
 import { assetName, identity } from '../src/lite.ts'
@@ -59,7 +60,7 @@ const guide=name=>kit(name+'_PROMPT.txt')
 const workflows={
   comic:guide('AI'), printed:guide('PRINTED'), guided:guide('GUIDED'), novel:guide('NOVEL'), preview:guide('TRAILER'),
   translate:guide('TRANSLATE'), sceneText:guide('SCENE_TEXT'), compress:guide('LITE'), listing:guide('LISTING'), update:guide('UPDATE'),
-  preparation:guide('ART_PREP'),review:guide('RELEASE'),reading:guide('READING'),
+  preparation:guide('ART_PREP'),review:guide('RELEASE'),reading:guide('READING'),dubbing:guide('DUBBING'),
 }
 const utilityList=['check-comic','check-novel','mark-comic','compress-comic','release-review'].map(key=>{
   const file=key+'.mjs'
@@ -75,7 +76,7 @@ const rehearsals={
     ['tools/check-comic.mjs','release','--reading-preview','1:2:en','--json']],checkedFiles:3,
     reader:PUBLIC_URL+'?sample=printed&ch=1&page=2&focus=transcript&cue=mine&lang=en&images=0'},
   guided:{args:[checkArgs(),['tools/mark-comic.mjs','release','--chapter','1'],
-    ['tools/mark-comic.mjs','release','--changes','practice/annotations.json']],checkedFiles:9,compare:'practice/expected.json',
+    ['tools/mark-comic.mjs','release','--changes','practice/annotations.json']],checkedFiles:18,compare:'practice/expected.json',
     layouts:{
       sheet:{directory:'release',chapter:1,reader:PUBLIC_URL+'?sample=ferry&ch=1&page=1&focus=linked&pace=art'},
       pages:{directory:'practice/one-per-page',chapter:1,reader:PUBLIC_URL+'?sample=ferry-pages&ch=1&page=1&focus=dialogue&pace=art',
@@ -86,6 +87,11 @@ const rehearsals={
 }
 const index=json({
   version:1,start:PUBLIC_URL+'ai.txt',defaultTask:'learn',workflows,
+  dubbing:{optional:true,manualStart:true,originalLanguageOnly:true,reader:PUBLIC_URL+'?sample=ferry&ch=1&page=1&focus=linked&cue=boat',
+    example:'guided',voiceSource:'Qwen3-TTS-12Hz-1.7B-CustomVoice',clips:9,authorFileLimitBytes:12*1024*1024,
+    comic:{field:'chapters[].pages[].audio',keys:['dialogue.lines[].id','transcript[].id'],exclude:['pause']},
+    novel:{field:'chapters[].audio',keys:['paragraph','paragraph.sentence'],base:1},
+    localReader:{upload:false,includeInRelease:false,publicComments:false,packLimitBytes:40*1024*1024}},
   roleVoices:{optional:true,sources:['transcript[].speaker','dialogue.lines[].speaker'],
     engine:'device',audioFilesRequired:false,reader:PUBLIC_URL+'?sample=ferry&ch=1&page=1&focus=page',
     counts:['readingPlan.capabilities.counts.roleVoices','readingPlan.totals.voicedSpeakers']},
@@ -97,7 +103,7 @@ const index=json({
     annotate:['tools/mark-comic.mjs','release','--changes','practice/annotations.json','--output','review.json'],
     replaceInClone:{from:'review.json',to:'next/comic.json'},
     compare:['tools/release-review.mjs','next','--strict','--previous','previous.json','--delta','changed'],
-    expect:{chapters:[1],modified:['comic.json'],added:[],removed:[],unchanged:9,deltaFiles:1},
+    expect:{chapters:[1],modified:['comic.json'],added:[],removed:[],unchanged:18,deltaFiles:1},
   },
   schemas:{comic:kit('comic.schema.json'),novel:kit('novel.schema.json'),annotations:kit('annotations.schema.json')},
   tools:Object.fromEntries(utilityList),
@@ -118,7 +124,7 @@ for (const chapter of template.chapters) for (const page of chapter.pages) {
   delete page.postcard
   for (const art of Object.values(page.translations??{})) delete art.postcard
 }
-const maintenance=['READING_PROMPT.txt','RELEASE_PROMPT.txt','release-review.mjs','release-review.mjs.sha256','LISTING_PROMPT.txt','UPDATE_PROMPT.txt','AGENTS.example.md']
+const maintenance=['READING_PROMPT.txt','DUBBING_PROMPT.txt','RELEASE_PROMPT.txt','release-review.mjs','release-review.mjs.sha256','LISTING_PROMPT.txt','UPDATE_PROMPT.txt','AGENTS.example.md']
 const tools=[...maintenance,'AI_PROMPT.txt','LITE_PROMPT.txt','TRANSLATE_PROMPT.txt','comic.schema.json','check-comic.mjs','check-comic.mjs.sha256']
 writeFileSync('public/kit/manga-template.zip',zipSync({
   ...introduction,
@@ -162,13 +168,14 @@ const separate=sheet.panels.map(({id},i)=>{
   const src=i===0?sheet.dialogue.cleanSrc:group[0].src
   const lines=group.map(({panelId,src,follow,...line})=>line)
   const en=Object.fromEntries(lines.map(l=>[l.id,sheet.translations.en.lines[l.id]]))
-  return {src,text:transcript({lines}),dialogue:{lines},translations:{en:{lines:en}}}
+  const audio=Object.fromEntries(lines.map(l=>[l.id,sheet.audio[l.id]]))
+  return {src,text:transcript({lines}),dialogue:{lines},audio,translations:{en:{lines:en}}}
 })
 const practice=parseManifest({...ferry,title:ferry.title+' · 一格一页',chapters:[{title:chapter.title,pages:separate}]})
 const practiceFiles={'comic.json':Buffer.from(serialize(practice))}
 const practiceRoot='public/samples/ferry-pages/'
-mkdirSync(practiceRoot,{recursive:true})
-for (const src of imagePaths(practice)) practiceFiles[src]=readFileSync(ferryRoot+src)
+mkdirSync(practiceRoot+'audio',{recursive:true})
+for (const src of [...imagePaths(practice),...audioFiles(practice)]) practiceFiles[src]=readFileSync(ferryRoot+src)
 for (const [path,data] of Object.entries(practiceFiles)) writeFileSync(practiceRoot+path,data)
 
 // Reuse the verified lightweight pictures as well, without running a second encode.
@@ -204,7 +211,7 @@ const demoChange=await fingerprint(changeSet(example,[{chapter:1,page:1,src:'dus
   ferry,async name=>checksum(readFileSync(ferryRoot+name)))
 const trial=applyChanges(example,demoChange)
 const results={
-  summary:{chapters:2,pages:2,images:9,errors:0,warnings:0},
+  summary:{chapters:2,pages:2,images:9,audioFiles:9,checkedFiles:18,errors:0,warnings:0},
   guided:{panels:3,dialoguePages:2,lines:9,frames:2,layers:2},
   chapter1:assess(ferry,file=>readFileSync(ferryRoot+file).length,1).estimates,
   changes:trial.changes,written:false,
@@ -216,10 +223,11 @@ writeFileSync('public/kit/dialogue-template.zip',zipSync({
   'practice/expected.json':json(results),
   ...Object.fromEntries(Object.entries(practiceFiles).map(([path,data])=>['practice/one-per-page/'+path,data])),
   'README.md':Buffer.from(ferryGuide),
+  'dubbing.md':readFileSync('docs/dubbing.md'),
   'creation/art-prep.md':Buffer.from(prepGuide),
   'creation/ferry-art-prompts.json':readFileSync('docs/ferry-art-prompts.json'),
   'creation/ART_PREP_PROMPT.txt':readFileSync('public/kit/ART_PREP_PROMPT.txt'),
-  ...Object.fromEntries(['comic.json',...imagePaths(ferry)].map(file=>['release/'+file,readFileSync(ferryRoot+file)])),
+  ...Object.fromEntries(['comic.json',...imagePaths(ferry),...audioFiles(ferry)].map(file=>['release/'+file,readFileSync(ferryRoot+file)])),
   ...Object.fromEntries(guidedTools.map(file=>['tools/'+file,readFileSync('public/kit/'+file)])),
 },{level:6,mtime:new Date(2020,0,1)}))
 

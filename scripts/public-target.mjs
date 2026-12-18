@@ -1,3 +1,4 @@
+import { parseCut } from '../src/audioFiles.ts'
 import { itemText, readingSteps } from '../src/transcript.ts'
 import { resolveEdition } from '../src/editions.ts'
 import { focusOf, focusPosition, sceneAt } from '../src/guided.ts'
@@ -14,7 +15,7 @@ function index(params,key) {
 export function publicTarget(input,source,work,novel) {
   if (!input.startsWith(PUBLIC_URL+'?')) return
   const q=new URL(input).searchParams
-  const keys=['ch','id','page','p','lang','images','focus','cue','line','pace','phase']
+  const keys=['ch','id','page','p','sel','lang','images','focus','cue','line','pace','phase']
   if (!keys.some(k=>q.has(k))) return
   const ch=index(q,'ch')
   const language=q.get('lang')??''
@@ -27,11 +28,13 @@ export function publicTarget(input,source,work,novel) {
     const translated=language?part.translations?.[language]:undefined
     if (language&&!translated) throw new Error('链接指定的章节没有该语言的译文。')
     const target=translated?.src??part.src
-    const reader=novelLink({source,novel:work},{chapter,paragraph,language})
-    return {reader,files:[target],chapter:chapter+1,id:part.id,paragraph:paragraph+1,language,
+    const cut=q.get('sel')
+    if(cut!==null&&!parseCut(cut))throw Error('小说选句范围无效。')
+    const reader=novelLink({source,novel:work},{chapter,paragraph,language,cut})
+    return {reader,files:[target],chapter:chapter+1,id:part.id,paragraph:paragraph+1,language,...(cut&&{cut}),
       ...(q.has('ch')&&chapter!==ch&&{relocatedFrom:ch+1})}
   }
-  if (q.has('id')||q.has('p')) throw new Error('漫画阅读位置含有小说参数。')
+  if (q.has('id')||q.has('p')||q.has('sel')) throw new Error('漫画阅读位置含有小说参数。')
   const p=index(q,'page')
   const page=work.chapters[ch]?.pages[p]
   if (!page) throw new Error('链接指定的话数或页码不存在。')
@@ -48,6 +51,8 @@ export function publicTarget(input,source,work,novel) {
   if (q.has('images')&&!['0','1'].includes(q.get('images'))) throw new Error('图片翻译开关 images 需要 0 或 1。')
   if (q.get('images')==='1'&&!translation?.src) throw new Error('链接指定的页面没有对应译图。')
   const files=new Set([page.src])
+  const voice=location.cue&&!location.phase&&['linked','dialogue','transcript'].includes(focus)&&page.audio?.[location.cue]
+  if(voice)files.add(voice)
   if (focus!=='transcript'&&edition.images&&translation?.src) files.add(translation.src)
   const step=focus==='transcript'?readingSteps(page).find(s=>s.id===location.cue):undefined
   // A partial translation is valid. Say when the selected caption falls back

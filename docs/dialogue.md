@@ -6,6 +6,10 @@
 
 这些是 [comic.json v1](format.md) 中**可选的页面字段**。原有漫画无须修改。按作者确定的阅读顺序处理已定稿内容。不用新画、拆图或增加图层就能继续发布。需要给创作工具的素材说明时另见[开画前指南](art-prep.md)。
 
+## 跟着千问配音走完两幕
+
+[从第一格播放](https://themajunjian.github.io/starpage-post/?sample=ferry&ch=1&page=1&focus=linked&cue=boat)后点「播放配音」。第一幕三格五句，第二幕单景四句。录音按每页 `audio` 中的原句编号绑定，复用已有 `dialogue.lines` 或带字页的 `transcript`。没有配音的作品仍可静音阅读或用设备听读。参阅[九句情绪对照、私人试配与接入](dubbing.md)。
+
 ## 在手机上切换阅读方式
 
 [从《明早的船》的整页试读](https://themajunjian.github.io/starpage-post/?sample=ferry&ch=1&page=1&focus=page&cue=dusk&line=why)。书名下方列出本页可用的方式。点「逐格」放大第一格，点「旁读」看第二句气泡，点「逐句跟读」按画格顺序读对白。切回「整页」后可以直接再选其他方式。工具栏收起时，点画面中央或右上角的「工具栏」恢复。
@@ -68,7 +72,7 @@ node tools/mark-comic.mjs release --chapter 1
 node tools/mark-comic.mjs release --changes practice/annotations.json
 ```
 
-检查结果应有 2 话、2 页、9 张图片、3 格、9 句、2 次换画、2 层。最后一步只预演第一话第 1 页 `why` 的定位，`written` 为 `false`。以上是完整样例的结果。教学样例不占书城推荐位。
+检查结果应有 2 话、2 页、9 张图片、9 份音频、3 格、9 句、2 次换画、2 层。最后一步只预演第一话第 1 页 `why` 的定位，`written` 为 `false`。以上是完整样例的结果。教学样例不占书城推荐位。
 
 受托对照排版时，可另外检查同一教学包内的独立目录。请保留两个目录各自的 `comic.json`，不用覆盖或移动文件。
 

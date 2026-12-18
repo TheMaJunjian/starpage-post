@@ -1,3 +1,4 @@
+import { readAudio, type AudioMap } from './audioFiles.ts'
 import { filmInfo, parseTrailer, type FilmInfo, type Trailer } from './trailer.ts'
 import { readFeedback, type FeedbackChannel } from './feedbackChannel.ts'
 import { readSupport, type SupportLinks } from './support.ts'
@@ -14,7 +15,7 @@ export type Mode = 'paged' | 'scroll'
 export type Direction = 'ltr' | 'rtl'
 export type Translation = { sceneText?: Record<string,string>; lines?: Record<string,string>; postcard?: boolean; text?: string; src?: string; alt?: string }
 export type Edition = { language: string; images: boolean }
-export type Page = { src: string; title?:string; episode?:number; transcript?:TranscriptItem[]; sceneText?: SceneText[]; dialogue?: Dialogue; panels?: ArtPanel[]; postcard?: boolean; alt?: string; text?: string; translations?: Record<string, Translation> }
+export type Page = { src: string; audio?:AudioMap; title?:string; episode?:number; transcript?:TranscriptItem[]; sceneText?: SceneText[]; dialogue?: Dialogue; panels?: ArtPanel[]; postcard?: boolean; alt?: string; text?: string; translations?: Record<string, Translation> }
 export type Chapter = { title: string; pages: Page[] }
 export type Comic = {
   reading?: GuideItem[]
@@ -166,8 +167,9 @@ export function parsePage(p: unknown, field: string, reading=false): Page {
       delete line.panelId
     }
   }
+  const audio=readAudio(p.audio,field,reading,guides.transcript??guides.dialogue?.lines??[])
   const translations = translationMap(p.translations, field, guides, reading)
-  return { src: picture(p.src, field), ...guides, ...(alt && {alt}), ...(text && {text}), ...(translations && {translations}),
+  return { src: picture(p.src, field), ...guides, ...(audio&&{audio}), ...(alt && {alt}), ...(text && {text}), ...(translations && {translations}),
     ...(typeof p.postcard==='boolean' && {postcard:p.postcard}) }
 }
 export function parseManifest(data: unknown, options?: { reading?: boolean }): Comic {
@@ -231,7 +233,7 @@ export function allowsPostcard(comic:Comic, picture?:Pick<Translation,'src'|'pos
 export function serialize(comic: Comic) {
   return JSON.stringify({
     version: 1, ...comic,
-    chapters: comic.chapters.map(ch => ({ ...ch, pages: ch.pages.map(p => p.title || p.episode!==undefined || p.transcript || p.panels || p.dialogue || p.sceneText || p.alt || p.text || p.translations || p.postcard!==undefined ? p : p.src) })),
+    chapters: comic.chapters.map(ch => ({ ...ch, pages: ch.pages.map(p => p.audio || p.title || p.episode!==undefined || p.transcript || p.panels || p.dialogue || p.sceneText || p.alt || p.text || p.translations || p.postcard!==undefined ? p : p.src) })),
   }, null, 2) + '\n'
 }
 

@@ -2,6 +2,19 @@
   "version": 1,
   "updates": [
     {
+      "id": "2026-12-personal-dubbing",
+      "date": "2026-12-18",
+      "scope": "all",
+      "level": "optional",
+      "title": "逐句配音与私人批注",
+      "summary": "《明早的船》新增两幕千问配音。读者可在本机标记、试配和交换录音包。已有漫画、小说、预告及省流版无需修改或重新上架。",
+      "steps": [
+        "作者已有获准公开的成品录音时，可让 AI 读 DUBBING_PROMPT.txt，按漫画原句编号或小说段句位置接入可选 audio。",
+        "核对音频授权与实际播放顺序。读者私人录音和批注包不进发布目录。"
+      ],
+      "guide": "reading"
+    },
+    {
       "id": "2026-12-role-voices",
       "date": "2026-12-18",
       "scope": "comic",

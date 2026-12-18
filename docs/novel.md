@@ -124,3 +124,7 @@ https://themajunjian.github.io/starpage-post/?repo=OWNER/REPO&ref=main&path=book
 已有成稿时可用 `tools/LISTING_PROMPT.txt`。正在使用发布提示词时，直接告诉 AI 需要申请上架即可。首次申请时，AI 会确认能否把 `tools/AGENTS.example.md` 中的约定和本作的公开位置合并到本地创作仓库的项目指引。以后只有本次内容定稿且你要求发布、上架或更新公开版本时，读取约定的 AI 才会主动核对邮局的新要求。创作、改稿或本地试读期间不查公告，无需重复复制提示词。
 
 已上架的作品可在下次发布时用 `tools/UPDATE_PROMPT.txt` 或[上架作品更新](https://themajunjian.github.io/starpage-post/?view=updates)补充或修正旧约定，保留作品表和核对历史。工具和记录都放在纯发布目录之外。无需开启 Issues，详见[更新与提醒流程](https://github.com/TheMaJunjian/starpage-post/blob/main/docs/updates.md)。
+
+## 小说选句与原文配音
+
+读者可在同一段中选中文字，按段落或具体范围保存私人批注、试配和分享定位链接。作者已有可公开的成品录音时，可在章节对象加 `"audio":{"1":"audio/p1.mp3","2.1":"audio/p2a.wav"}`。数字为阅读器的原文段号或段号.句号，从 1 起。同一段二选一。改稿后需核对实际分段。详见[配音说明](https://github.com/TheMaJunjian/starpage-post/blob/main/docs/dubbing.md)和[给 AI 的步骤](https://themajunjian.github.io/starpage-post/kit/DUBBING_PROMPT.txt)。

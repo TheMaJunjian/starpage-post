@@ -4,7 +4,9 @@ import { metadata, novelMetadata } from '../src/catalog.ts'
 import { inspectComic, imageProblem } from '../src/checks.ts'
 import { chapterProblem, chapterTitles, chapterLimits, inspectNovel } from '../src/novelChecks.ts'
 import { blocksOf, MAX_TEXT, TEXT } from '../src/novel.ts'
-import { MAX_MANIFEST, sourceKey } from '../src/model.ts'
+import { validCut } from '../src/readerAnchors.ts'
+import { AUDIO, maxClip, proseText } from '../src/audioFiles.ts'
+import { MAX_MANIFEST, sourceKey, imagePaths } from '../src/model.ts'
 import { LITE_BRANCH, parseLite } from '../src/lite.ts'
 import { PUBLIC_URL, encodePath, parseRepo, rawUrl, readerLink, repoSource, sourceFromQuery } from '../src/sources.ts'
 import { publicTarget } from './public-target.mjs'
@@ -115,7 +117,7 @@ async function checkFiles(selected,total,resolve,verify,titles,limits) {
     try {
       const {url,name}=resolve(path)
       const text=TEXT.test(name)
-      const file=await request(url,text?MAX_TEXT:100*MiB,!text)
+      const file=await request(url,text?MAX_TEXT:AUDIO.test(name)?maxClip:100*MiB,!text)
       report.bytes+=file.bytes
       const problem=text?chapterProblem(file.bytes,file.data,path,titles.get(path),limits?.get(path)):imageProblem(name,file.bytes,file.data)
       if (problem) throw new Error(problem.message)
@@ -200,8 +202,10 @@ export async function inspectPublished(options,prepared) {
   if (selection.deferred) result.deferredChanges=selection.deferred
   if (!options.all) result.sample=selection.paths
   const {report:files,verified}=await checkFiles(selection.paths,paths.length,path=>({name:path,url:file(path)}),(path,asset)=>{
-    if (novel&&target?.files.includes(path)&&target.paragraph>blocksOf(utf8(asset.data),path,titles.get(path)).length) {
-      throw new Error('阅读链接的段落超出本章范围。')
+    if (novel&&target?.files.includes(path)) {
+      const block=blocksOf(utf8(asset.data),path,titles.get(path))[target.paragraph-1]
+      if(!block)throw new Error('阅读链接的段落超出本章范围。')
+      if(target.cut&&!validCut(proseText(block.text,!/\.txt$/i.test(path)),target.cut))throw new Error('阅读链接的选句与当前版本不符。')
     }
     if (local&&local.get(path)?.sha256!==asset.sha256) throw new Error('公开文件与本地发布副本的 SHA-256 不一致。')
   },titles,novel?chapterLimits(work):undefined)
@@ -211,7 +215,7 @@ export async function inspectPublished(options,prepared) {
     result.target={...position,ok:target.files.every(p=>verified.has(p))}
   }
   if (options.lite||lite) {
-    try { result.lite=await lightEdition(source,result.catalog,work,paths,selection.paths,local??verified) }
+    try { result.lite=await lightEdition(source,result.catalog,work,imagePaths(work),selection.paths.filter(p=>!AUDIO.test(p)),local??verified) }
     catch(e) {result.lite={ok:false,error:reason(e)}}
   }
   result.ok=result.readerAvailable&&result.manifest.sameBytes!==false&&files.ok&&!selection.deferred&&

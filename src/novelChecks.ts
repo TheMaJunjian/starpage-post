@@ -1,3 +1,4 @@
+import { proseText,sentences } from './audioFiles.ts'
 import { beginCheck, type Input, type Problem, type Report } from './checks.ts'
 import { isObject, message } from './model.ts'
 import { blocksOf, decodeText, MAX_TEXT, parseNovel, type Novel } from './novel.ts'
@@ -12,20 +13,36 @@ export function looksLikeNovel(text:string) {
   } catch {return false}
 }
 
+type ChapterBounds=number|{last:number;keys:string[]}
 export function chapterLimits(novel:Novel){
   const limits=new Map<string,number>()
   for(const item of novel.reading??[])for(const a of destinations(item)){
     const path=novel.chapters[a.ch-1].src
     limits.set(path,Math.max(limits.get(path)??0,a.p??0))
   }
-  return limits
+  const all=new Map<string,ChapterBounds>(limits)
+  for(const ch of novel.chapters)if(ch.audio)all.set(ch.src,{last:limits.get(ch.src)??0,keys:Object.keys(ch.audio)})
+  return all
 }
-export function chapterProblem(size:number,bytes?:ArrayBuffer,file='',title='',last=0,counts?:Map<string,number>):Problem|undefined {
+export function chapterProblem(size:number,bytes?:ArrayBuffer,file='',title='',bounds:ChapterBounds=0,counts?:Map<string,number>):Problem|undefined {
   if (!size) return {code:'empty_text',message:'正文是空文件。请补充这一章。'}
   if (size>MAX_TEXT) return {code:'text_too_large',message:'章节超过 2 MiB，请拆分成多个章节。'}
   if (!bytes) return
   try {
-    const count=blocksOf(decodeText(bytes),file,title).length
+    const blocks=blocksOf(decodeText(bytes),file,title)
+    const count=blocks.length
+    const last=typeof bounds==='number'?bounds:bounds.last
+    if(typeof bounds==='object'){
+      const parts=new Map<number,number>()
+      for(const key of bounds.keys){
+        const [p,s]=key.split('.').map(Number)
+        const text=blocks[p-1]?.text
+        if(!text)return {code:'audio_paragraph',message:'audio.'+key+' 应指向有文字的原文段落。'}
+        if(!s)continue
+        if(!parts.has(p))parts.set(p,sentences(proseText(text,!/\.txt$/i.test(file))).length)
+        if(s>parts.get(p)!)return {code:'audio_sentence',message:'audio.'+key+' 超出原文第 '+p+' 段的 '+parts.get(p)+' 句范围。'}
+      }
+    }
     counts?.set(file,count)
     if(last>count)return {code:'reading_paragraph',message:'reading 引用了第 '+last+' 段，按阅读器分段本章仅有 '+count+' 段。'}
   }
@@ -43,7 +60,7 @@ function extraFields(data:unknown) {
   const extra=(obj:unknown,fields:string[])=>isObject(obj) && Object.keys(obj).some(k=>!fields.includes(k))
   if (!isObject(data) || !Array.isArray(data.chapters) || extra(data,['version','title','author','description','language','tags','status','cover','chapters','support','reading'])) return true
   for (const ch of data.chapters) {
-    if (extra(ch,['id','title','src','translations'])) return true
+    if (extra(ch,['id','title','src','translations','audio'])) return true
     if (isObject(ch?.translations) && Object.values(ch.translations).some(t=>extra(t,['title','src']))) return true
   }
   return false
@@ -62,6 +79,8 @@ export function inspectNovel(input:Input):{report:Report;novel?:Novel} {
   if(novel.reading)report.reading=guideSummary(novel.reading)
   s.chapters=novel.chapters.length
   s.images=novel.cover?1:0
+  const audio=new Set(novel.chapters.flatMap(c=>Object.values(c.audio??{})))
+  if(audio.size)s.audioFiles=audio.size
   const norm=(path:string)=>path.normalize('NFC').toLowerCase()
   const actual=new Map<string,string>()
   if (files) for (const path of files) actual.set(norm(path),path)
@@ -70,6 +89,7 @@ export function inspectNovel(input:Input):{report:Report;novel?:Novel} {
   function check(path:string,field:string,chapter?:number,language?:string) {
     const where={path,field,chapter,language}
     if (paths.has(path)) {
+      if(field.includes('.audio.'))return
       s.duplicates++
       add({...where,code:'reused_text',message:'多处引用同一份正文，请核对语言与章节。',severity:'warning'})
       return
@@ -79,6 +99,7 @@ export function inspectNovel(input:Input):{report:Report;novel?:Novel} {
     if (!files.has(path)) {
       const suggestion=actual.get(norm(path))
       if (suggestion) bad({code:'path_case',message:'路径大小写或字符形式与实际文件不一致。'},{...where,suggestion})
+      else if(field.includes('.audio.'))bad({code:'missing_audio',message:'找不到清单引用的配音。'},where)
       else bad({code:chapter?'missing_text_file':'missing_image',message:'找不到清单引用的'+(chapter?language?'译文。':'正文。':'封面。')},where)
       return
     }
@@ -90,6 +111,7 @@ export function inspectNovel(input:Input):{report:Report;novel?:Novel} {
   for (const [i,ch] of novel.chapters.entries()) {
     const field='chapters['+i+']'
     check(ch.src,field+'.src',i+1)
+    for(const [key,path] of Object.entries(ch.audio??{}))check(path,field+'.audio.'+key,i+1)
     for (const [code,value] of Object.entries(ch.translations || {})) {
       counts.set(code,(counts.get(code)||0)+1)
       check(value.src,field+'.translations.'+code,i+1,code)
@@ -98,7 +120,7 @@ export function inspectNovel(input:Input):{report:Report;novel?:Novel} {
   if (release && files) {
     let extra=input.excludedEntries ?? 0
     for (const path of files) if (path!=='novel.json' && !paths.has(path)) extra++
-    if (extra) bad({code:'extra_files',message:'发布目录中有 '+extra+' 项不在清单内。请在空目录中单独准备 novel.json、公开正文、译文与封面。'},{field:'发布目录'})
+    if (extra) bad({code:'extra_files',message:'发布目录中有 '+extra+' 项不在清单内。请在空目录中单独准备 novel.json、公开正文、译文、配音与封面。'},{field:'发布目录'})
   }
   if (extraFields(data)) add({severity:release?'error':'warning',code:'extra_fields',message:'清单含有未使用字段。请核对拼写，并从发布副本中移除笔记等多余内容。'})
   if (counts.size && !novel.language) add({severity:'warning',field:'language',code:'missing_original_language',message:'有译文但未声明原文语言，请在顶层填写 language。'})

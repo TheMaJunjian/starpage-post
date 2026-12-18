@@ -114,6 +114,7 @@ export function novelLink(book:NovelBook,pos?:Place,base=PUBLIC_URL) {
     q.set('ch',String(pos.chapter+1))
     if (book.source.kind!=='local') q.set('id',book.novel.chapters[pos.chapter].id)
     if (pos.paragraph>0) q.set('p',String(pos.paragraph+1))
+    if (pos.cut) q.set('sel',pos.cut)
     if (pos.language) q.set('lang',pos.language)
   }
   return url.href.replaceAll('%2F','/')

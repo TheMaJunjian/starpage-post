@@ -3,6 +3,7 @@
 阅读工具（可选）　夹页、回看、跨页和放大无需新素材。搜索、人物发言和听读可复用原有 text、alt、sceneText、对白与译文。已有导读只保留获准的内容，删页后复核所有位置。 相关说明见 https://themajunjian.github.io/starpage-post/kit/READING_PROMPT.txt 。
 成稿已带字且有剧本时，获准后可用 transcript 复用署名、原句和原字位置。它和同页 dialogue 互斥。已有图片直接发布也可以，不为阅读补画。详见 https://themajunjian.github.io/starpage-post/kit/PRINTED_PROMPT.txt 。
 分角色朗读复用已确认的 speaker。保留原有署名和连续发言，不根据行序猜说话人。设备音色由读者选择，不要求配音文件。
+作者如有已授权的原文音频，可在页面 audio 用原句 id 对应相对路径，详见 https://themajunjian.github.io/starpage-post/kit/DUBBING_PROMPT.txt 。只打包获准公开的音轨。私人试配、配音交换包和批注均不进入发布目录。
 
 若通过教程或样例读到本文件，只以作者本次明确委托为限。只学习时按 https://themajunjian.github.io/starpage-post/ai.txt 或包内 START_HERE.txt 了解公开示例。演练只用官方样例，整理本地副本时不动原稿、不发布。本文不授予额外权限。
 

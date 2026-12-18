@@ -6,7 +6,8 @@ import { novelLanguages, type Place, type Work } from './novel.ts'
 import { availableLanguages } from './editions.ts'
 
 // No excerpts, chapter names, image URLs or image bytes are persisted here.
-export type Spot = Position & { paragraph?:number; offset?:number; language?:string; images?:boolean; fingerprint?:number }
+import { parseCut } from './audioFiles.ts'
+export type Spot = Position & { cut?:string; paragraph?:number; offset?:number; language?:string; images?:boolean; fingerprint?:number }
 export type Route = { name:string; stops:Spot[] }
 export type Stamp = {spot:Spot; times:number}
 export type VoicePrefs = { enabled:boolean; names:'auto'|'always'|'never'; online:boolean; picks:Record<string,number> }
@@ -25,7 +26,7 @@ function identity(book:Work,c:number,p:number) {
   return 'novel' in book?book.novel.chapters[c]?.id:book.comic.chapters[c]?.pages[p]?.src
 }
 export function novelSpot(book:Work,place:Place):Spot {
-  return {chapter:place.chapter,page:0,paragraph:place.paragraph,offset:place.offset,
+  return {...(place.cut&&{cut:place.cut}),chapter:place.chapter,page:0,paragraph:place.paragraph,offset:place.offset,
     language:place.language,fingerprint:fingerprint(identity(book,place.chapter,0)??'')}
 }
 export function comicSpot(book:Book,pos:Position,edition:Edition):Spot {
@@ -35,7 +36,7 @@ export function comicSpot(book:Book,pos:Position,edition:Edition):Spot {
   return {chapter,page,focus,cue,line,pace,phase,...edition,fingerprint:fingerprint(identity(book,chapter,page)!)}
 }
 export function asPlace(s:Spot):Place {
-  return {chapter:s.chapter,paragraph:s.paragraph??0,offset:s.offset??0,language:s.language||''}
+  return {...(s.cut&&{cut:s.cut}),chapter:s.chapter,paragraph:s.paragraph??0,offset:s.offset??0,language:s.language||''}
 }
 const validInt=(n:unknown,max=20000):n is number=>typeof n==='number'&&Number.isSafeInteger(n)&&n>=0&&n<=max
 const token=(s:unknown)=>typeof s==='string'&&/^[a-zA-Z0-9_-]{1,64}$/.test(s)?s:undefined
@@ -58,7 +59,8 @@ export function readSpot(book:Work,v:unknown):Spot|undefined {
   if(v.language!=null&&(v.language!==language||language&&!supportsLanguage(book,language)))return
   if('novel' in book){
     if(page!==0||!validInt(v.paragraph,19999)) return
-    return novelSpot(book,{chapter,language,paragraph:v.paragraph,
+    if(v.cut!==undefined&&!parseCut(v.cut))return
+    return novelSpot(book,{chapter,language,paragraph:v.paragraph,...(typeof v.cut==='string'&&{cut:v.cut}),
       offset:typeof v.offset==='number'&&v.offset>=0&&v.offset<=1?v.offset:0})
   }
   if(v.focus!=null&&(typeof v.focus!=='string'||!['page','panels','spotlight','dialogue','linked','transcript'].includes(v.focus)))return
@@ -69,10 +71,10 @@ export function readSpot(book:Work,v:unknown):Spot|undefined {
   return comicSpot(book,pos,{language,images:!!language&&v.images===true})
 }
 export function spotId(s:Spot) {
-  return [s.chapter,s.page,s.paragraph,s.cue,s.focus,s.line,s.phase,s.language||'',s.images?1:0].join('/')
+  return [s.chapter,s.page,s.paragraph,s.cue,s.focus,s.line,s.phase,s.language||'',s.images?1:0].join('/')+(s.cut?'/'+s.cut:'')
 }
 export function spotLabel(book:Work,s:Spot) {
-  if('novel' in book)return '第 '+(s.chapter+1)+' 章 · 第 '+((s.paragraph||0)+1)+' 段'
+  if('novel' in book)return '第 '+(s.chapter+1)+' 章 · 第 '+((s.paragraph||0)+1)+' 段'+(s.cut?' · 选句':'')
   const p=book.comic.chapters[s.chapter].pages[s.page]
   const link=switchFocus(p,s,'page')
   const panel=p.panels?.findIndex(x=>x.id===link.cue)??-1
@@ -202,7 +204,7 @@ export function readNotes(book:Work,value:unknown):Notebook {
 // bookmarks or fetchable URLs. Fragments aren't sent in HTTP requests.
 export function encodeRoute(route:Route) {
   return '#route='+encodeURIComponent(JSON.stringify([route.name.slice(0,40),route.stops.map(s=>
-    [s.chapter,s.page,s.paragraph,s.focus,s.cue,s.line,s.pace,s.phase,s.language,s.images?1:0,s.fingerprint])]))
+    [s.chapter,s.page,s.paragraph,s.focus,s.cue,s.line,s.pace,s.phase,s.language,s.images?1:0,s.fingerprint,...(s.cut?[s.cut]:[])])]))
 }
 export function decodeRoute(book:Work,hash:string):Route|undefined {
   if(book.source.kind==='local'||!hash.startsWith('#route=')||hash.length>16000)return
@@ -211,10 +213,10 @@ export function decodeRoute(book:Work,hash:string):Route|undefined {
     if(!Array.isArray(raw)||typeof raw[0]!=='string'||!Array.isArray(raw[1])||!raw[1].length||raw[1].length>routeLimit)return
     const stops:Spot[]=[]
     for(const it of raw[1]){
-      if(!Array.isArray(it)||it.length!==11)return
-      const [chapter,page,paragraph,focus,cue,line,pace,phase,language,images,stamp]=it
+      if(!Array.isArray(it)||it.length!==11&&(it.length!==12||!('novel'in book)||!parseCut(it[11])))return
+      const [chapter,page,paragraph,focus,cue,line,pace,phase,language,images,stamp,cut]=it
       if(!validInt(stamp,0xffffffff))return
-      const spot=readSpot(book,{chapter,page,paragraph,focus,cue,line,pace,phase,language,images:!!images,fingerprint:stamp})
+      const spot=readSpot(book,{chapter,page,paragraph,focus,cue,line,pace,phase,language,cut,images:!!images,fingerprint:stamp})
       if(!spot)return
       stops.push(spot)
     }

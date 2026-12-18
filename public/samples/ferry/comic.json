@@ -160,6 +160,13 @@
                 "together": "Tomorrow morning. Come with me?"
               }
             }
+          },
+          "audio": {
+            "boat": "audio/boat.wav",
+            "why": "audio/why.wav",
+            "changed": "audio/changed.wav",
+            "when": "audio/when.wav",
+            "together": "audio/together.wav"
           }
         }
       ]
@@ -232,6 +239,12 @@
                 "goodbye": "I’d even rehearsed my goodbye."
               }
             }
+          },
+          "audio": {
+            "breeze": "audio/breeze.wav",
+            "sure": "audio/sure.wav",
+            "no": "audio/no.wav",
+            "goodbye": "audio/goodbye.wav"
           }
         }
       ]

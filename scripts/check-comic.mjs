@@ -86,7 +86,7 @@ export function run(args) {
       const lines=comicPassages({comic},{chapter,page,focus:'page'},lang,true)
       report.readingPreview={ch:chapter+1,page:page+1,language:lang||'original',containsText:true,
         steps:lines.map((row,i)=>({step:i+1,kind:row.kind,panelId:row.panelId,cue:row.at.cue,
-          sceneId:row.sceneId,speaker:row.speaker,text:row.text,pauseMs:row.ms}))}
+          ...(item.audio&&{authorAudio:!!(row.at.cue&&item.audio[row.at.cue])}),sceneId:row.sceneId,speaker:row.speaker,text:row.text,pauseMs:row.ms}))}
     }
     const s=report.summary
     if (json) console.log(JSON.stringify(report,null,2))
@@ -94,6 +94,7 @@ export function run(args) {
     else {
       if (report.novel) console.log((report.ok?'✓ 通过':'✗ 未通过')+'  '+(s.title||'novel.json')+' · '+s.chapters+' 章 · '+s.checkedFiles+' 个文件')
       else console.log(`${report.ok?'✓ 通过':'✗ 未通过'}  ${s.title||'comic.json'} · ${s.chapters} 话 · ${s.pages} 页 · ${s.checkedFiles} 个文件`)
+      if (s.audioFiles) console.log('  作者配音 · '+s.audioFiles+' 份音频，请按原文核对播放顺序和公开授权。')
       if (report.trailer) console.log('  漫画预告 · '+report.trailer+' · 需人工复核授权、外链、画面和译文是否剧透。')
       if (report.reading) console.log('  导读 · '+Object.values(report.reading).reduce((sum,n)=>sum+n,0)+' 项。请试读每个指向与揭晓位置，同幕对应关系需另行核实。')
       if (report.feedbackChannel) console.log('  读者反馈 · '+contactOptions[report.feedbackChannel]+' · 核对接收方式与公开授权，无需发送测试消息。')

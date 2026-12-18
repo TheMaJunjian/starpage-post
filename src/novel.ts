@@ -1,3 +1,4 @@
+import { parseCut, readAudio, type AudioMap } from './audioFiles.ts'
 import { describe, isObject, label, languageCode, picture, relative, type Book, type Entry, type Progress, type Source } from './model.ts'
 import { readSupport, type SupportLinks } from './support.ts'
 import { guideFields, type GuideItem } from './readingGuide.ts'
@@ -9,6 +10,7 @@ export const MAX_PARTS = 10000
 
 type Translation = { src: string; title?: string }
 export type Part = {
+  audio?:AudioMap
   id: string
   title: string
   src: string
@@ -31,7 +33,7 @@ export type NovelBook = Omit<Book,'comic'> & {
   loadText:(path:string,signal:AbortSignal)=>Promise<string>
 }
 export type Work = Book | NovelBook
-export type Place = {chapter:number; paragraph:number; offset:number; language:string}
+export type Place = {cut?:string;chapter:number; paragraph:number; offset:number; language:string}
 
 export function textPath(value:unknown,field='章节路径') {
   const path=relative(value,field)
@@ -74,7 +76,8 @@ export function parseNovel(data:unknown,options?:{reading?:boolean}):Novel {
     ids.add(id)
     files.add(src)
     const translated=translations(ch.translations,where,language)
-    return {id,src,title:label(ch.title,where+' 标题',160,where),...(translated && {translations:translated})}
+    const audio=readAudio(ch.audio,where,options?.reading)
+    return {id,src,...(audio&&{audio}),title:label(ch.title,where+' 标题',160,where),...(translated && {translations:translated})}
   })
   if (data.status!==undefined && data.status!=='completed' && data.status!=='ongoing') throw new Error('status 应为 ongoing（连载中）或 completed（已完结）。')
   const tags=data.tags===undefined ? [] : data.tags
@@ -106,8 +109,10 @@ export function initialPlace(n:Novel,params:URLSearchParams,mark?:Progress):Plac
   const restart=prior?.finished && n.status!=='ongoing'
   const chapter=next ?? (restart?0:found!==-1?found:Math.max(0,Math.min(n.chapters.length-1,resume?.chapter ?? (Number.isSafeInteger(index)?index:0))))
   const p=Number(params.get('p'))-1
+  const cut=params.get('sel')
   const language=params.get('lang') ?? (!explicit && mark?.edition?.language || '')
   return {
+    ...(cut&&parseCut(cut)&&{cut}),
     chapter, paragraph:Math.max(0,resume?.paragraph ?? (Number.isSafeInteger(p)?p:0)),
     offset:Number.isFinite(resume?.offset) ? Math.min(1,Math.max(0,resume!.offset!)) : 0,
     language:language && novelLanguages(n).includes(language) ? language : '',

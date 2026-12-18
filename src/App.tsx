@@ -370,7 +370,7 @@ export function App() {
       </div>
     </Modal>}
     {dialog?.type === 'remove' && <Modal title="从书架移除？" close={dismiss}>
-      <p>将清除《{dialog.entry.title}》在本机的书架记录、收藏、进度、书签、路线和订阅。原文件不会改变。</p>
+      <p>将清除《{dialog.entry.title}》在本机的书架记录、收藏、进度、书签、路线、订阅、私人批注和个人配音。请先导出想保留的批注与配音包。原文件不会改变。</p>
       <div className="modal-actions">
         <button className="secondary" onClick={dismiss}>取消</button>
         <button className="primary" onClick={() => remove(dialog.entry)}>移除作品</button>

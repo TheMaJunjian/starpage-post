@@ -17,7 +17,8 @@ https://themajunjian.github.io/starpage-post/kit/READING_PROMPT.txt
 - 夹页、局部放大、前情回看、书签、跨页、选读路线、漫画反馈版本核对、书架查新均由星页处理。请勿把读者私有记录写入作品。
 - 成稿已带字且有剧本时，优先读 https://themajunjian.github.io/starpage-post/kit/PRINTED_PROMPT.txt 。同页 transcript 与动态 dialogue 互斥。用稳定 id、真实 speaker、台词原文、panelId、可选多个 regions、已有译文和场景说明排列动作、旁白与停顿。画内字以 sceneId 引用。不得按交替发言猜人。无需无字图。整页聚焦和逐格共用 panels，未标格时需补坐标。人物搜索、书签、已读筛选复用这些资料。
 - 页级 text、alt、sceneText、transcript、dialogue.lines 的 text 与 speaker、现成译文、小说正文可供搜索、认人和点句听读。原作没有署名时不要猜人物。只有经明确委托才可从图中识读已有文字，逐项标疑字、列出原页、交作者核对。不得将未核文本公开。已有清晰的稿件优先于识别。
-- 漫画和漫画预告的分角色朗读复用 transcript[].speaker 或 dialogue.lines[].speaker。保持已确认的同一署名跨页一致，原有别名或身份揭晓应按原稿保留。连续发言不轮换人物，text 不重复加署名。译文沿用原句 id。旁白、无署名文字、动作与画内字用旁白音色。没有可靠署名时仍可普通听读。无需制作音频或上传声音样本，当前阅读器不读取作者配音文件。
+- 漫画和漫画预告的分角色朗读复用 transcript[].speaker 或 dialogue.lines[].speaker。保持已确认的同一署名跨页一致，原有别名或身份揭晓应按原稿保留。连续发言不轮换人物，text 不重复加署名。译文沿用原句 id。旁白、无署名文字、动作与画内字用旁白音色。没有可靠署名时仍可普通听读。无需制作音频或上传声音样本。
+- 如已有获准公开的原文配音，按 https://themajunjian.github.io/starpage-post/kit/DUBBING_PROMPT.txt 在页面 audio 中按原句 id 关联，小说用章内段号或段号.句号。检查 readingPlan.dubbing 和 summary.audioFiles，试听核对切格与声音。私人标记、选句分享与本机试配由读者使用，批注包和个人配音包不随作品发布。
 - 盘点时看 capabilities.counts.roleVoices 的原文可分角色朗读页数，totals.voicedSpeakers 按不同署名计数，不计纯停顿。设备能提供多少声音须在读者端核对，不能从清单推断。获准试读时，可用《明早的船》 https://themajunjian.github.io/starpage-post/?sample=ferry&ch=1&page=1&focus=page 的「阅读工具 → 听读与口述」核对阿宁、林舟与旁白。只在作者允许时启用联网音色。
 - 需要不规则画格时才在已确认的 panels 项中加 outline 和可选 holes。rect 保留，所有点用整页左上角为原点的 0 到 1 坐标，每环 3 至 64 点，不重复首尾，最多 8 个互不接触的孔。不要推断被气泡遮住的画面。没有授权时保留矩形。
 - 仅在作者需要时另存 CBZ、EPUB 或 TXT。逐项核对实际入选页面、语种和公开范围，另存不等于公开发布。保留星页原清单，通用格式无法复现全部互动。

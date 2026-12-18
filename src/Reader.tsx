@@ -26,6 +26,10 @@ import { comicSpot, hasRead, spotLabel, type Spot } from './notebook.ts'
 import { NoteBar } from './NoteBar.tsx'
 import { guideHere } from './guideAccess.ts'
 import { Magnifier } from './Magnifier.tsx'
+import { ComicDub } from './DubBar.tsx'
+import { usePrivateLibrary } from './usePrivateLibrary.ts'
+import { comicChoices,anchorId } from './readerAnchors.ts'
+const InteractionDialog=lazy(()=>import('./InteractionDialog.tsx'))
 const NotebookTools=lazy(()=>import('./NotebookTools.tsx'))
 
 const readingModes = [
@@ -52,7 +56,7 @@ type ReaderProps = {
   favorite?: () => void
   proof?: boolean | 'inspect'
 }
-type Panel = 'tools' | 'routes' | 'feedback' | 'chapters' | 'settings' | 'share' | 'finish' | 'publish' | 'languages' | {scene:SceneSelection} | Omit<CardProps,'close'|'back'>
+type Panel = 'personal' | 'tools' | 'routes' | 'feedback' | 'chapters' | 'settings' | 'share' | 'finish' | 'publish' | 'languages' | {scene:SceneSelection} | Omit<CardProps,'close'|'back'>
 
 // Anchor the line the reader is looking at to its position within a page.
 // Browsers differ in how they adjust scrollTop when a long strip reflows.
@@ -144,6 +148,10 @@ const Sheet = memo(function Sheet({book, chapter, page, strip, edition, broken, 
 export function Reader({book, pos, edition, prefs, setPrefs, move:advance, leave, saved, favorite, backToStore, proof}: ReaderProps) {
   const notes=useNotebook(book,!proof)
   const at=comicSpot(book,pos,edition)
+  const library=usePrivateLibrary(book,!proof)
+  const choices=comicChoices(book,at)
+  const personal=choices.map(p=>library.items.get(anchorId(p))).find(e=>e?.ink||e?.note)
+  const interact=()=>{window.dispatchEvent(new Event('starpage:dub'));setPanel('personal')}
   const [lens,setLens]=useState(false)
   const [paired,setPaired]=useState(false)
   function move(target:Position,ed?:Edition){advance(target,ed,!!notes.held.current)}
@@ -496,7 +504,7 @@ export function Reader({book, pos, edition, prefs, setPrefs, move:advance, leave
           <Bookmark fill={saved ? 'currentColor' : 'none'}/>
         </IconButton>}
         {direct && <IconButton label={trailer?'分享漫画预告':'分享漫画'} className="nt-share-open" onClick={() => setPanel('share')}><Share2/><span className="phone-label">分享</span></IconButton>}
-        {!proof&&<IconButton label="阅读工具" className={'nt-open'+(guide.length?' has-guide':'')} onClick={()=>setPanel('tools')}
+        {!proof&&<IconButton label="阅读工具" className={'nt-open'+(guide.length?' has-guide':'')+(personal?' has-note ink-'+(personal.ink||'honey'):'')} onClick={()=>setPanel('tools')}
           title={guide.length?'阅读工具 · 此处有导读':'阅读工具'} aria-description={guide.length?'此处有导读':undefined}><Library/><span>工具</span></IconButton>}
         <IconButton label="阅读设置" onClick={() => setPanel('settings')}><Settings2/><span className="phone-label">设置</span></IconButton>
         <IconButton label={full ? '退出全屏' : '全屏阅读'} className="full-toggle" onClick={toggleFull}>
@@ -505,6 +513,7 @@ export function Reader({book, pos, edition, prefs, setPrefs, move:advance, leave
       </div>
     </header>
     <NoteBar book={book} notes={notes} go={goSpot} open={()=>setPanel('routes')} commit={()=>advance(pos,edition)}/>
+    {!proof&&<ComicDub book={book} at={at} library={library} blocked={!!panel||immersive} edit={interact} go={goSpot}/>}
     {!guided&&(lens||spread)&&<div className="nt-bar">
       {lens&&<button onClick={()=>setLens(false)}>按住拖动查看 · 关闭放大镜</button>}
       {spread&&<><button disabled={!p} onClick={()=>toPage(p-1)}>前移一页</button>
@@ -586,8 +595,11 @@ export function Reader({book, pos, edition, prefs, setPrefs, move:advance, leave
     </footer>
     </>}
 
+    {panel==='personal'&&<Suspense fallback={<Modal title="批注与配音" close={close}><Spinner/></Modal>}>
+      <InteractionDialog book={book} notes={notes} library={library} choices={choices} go={goSpot} close={close}/>
+    </Suspense>}
     {(panel==='tools'||panel==='routes')&&<Suspense fallback={<Modal title="阅读工具" close={close}><Spinner/></Modal>}>
-      <NotebookTools book={book} notes={notes} at={at} go={goSpot} close={close} start={panel==='routes'?'routes':'home'}
+      <NotebookTools interact={interact} book={book} notes={notes} at={at} go={goSpot} close={close} start={panel==='routes'?'routes':'home'}
         guide={guide} art={guide.some(item=>item.kind==='detail')?(lite?asset?.url:book.image(page.src)):undefined}
         thumbnail={s=>{
           const entry=book.comic.chapters[s.chapter].pages[s.page]

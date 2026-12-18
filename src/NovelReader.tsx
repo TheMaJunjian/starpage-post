@@ -15,9 +15,14 @@ import { useNotebook } from './useNotebook.ts'
 import { asPlace,novelSpot,type Spot } from './notebook.ts'
 import { NoteBar } from './NoteBar.tsx'
 import { guideHere } from './guideAccess.ts'
+import { NovelDub } from './DubBar.tsx'
+import { usePrivateLibrary } from './usePrivateLibrary.ts'
+import { highlights,inline,useProseSelection,type Marks } from './Passages.tsx'
+import { proseChoices,prosePiece,type Piece } from './readerAnchors.ts'
+const InteractionDialog=lazy(()=>import('./InteractionDialog.tsx'))
 const NotebookTools=lazy(()=>import('./NotebookTools.tsx'))
 
-type Panel='toc'|'settings'|'share'|'languages'|'tools'|'routes'
+type Panel='personal'|'toc'|'settings'|'share'|'languages'|'tools'|'routes'
 type Props={
   book:NovelBook
   initial:Place
@@ -52,9 +57,6 @@ function Contents({book,chapter,select}:{book:NovelBook;chapter:number;select:(i
   </>
 }
 
-function inline(text:string) {
-  return text.split(/(\*\*[^*\n]+\*\*)/g).map((chunk,i)=>i%2?<strong key={i}>{chunk.slice(2,-2)}</strong>:chunk)
-}
 type MarginNote={title:string;text:string}
 function InlineNotes({items}:{items:MarginNote[]}) {
   const [show,expand]=useState(false)
@@ -63,13 +65,13 @@ function InlineNotes({items}:{items:MarginNote[]}) {
     {show&&items.map((item,i)=><span key={i} role="note" dir="auto"><b>{item.title}</b>{item.text}</span>)}
   </span>
 }
-const Prose=memo(function Prose({blocks,markdown,notes}:{blocks:Block[];markdown:boolean;notes:Map<number,MarginNote[]>}) {
+const Prose=memo(function Prose({blocks,markdown,notes,marks}:{marks:Marks;blocks:Block[];markdown:boolean;notes:Map<number,MarginNote[]>}) {
   return <div className="novel-prose">
     {blocks.map(({kind,text},i)=>{
       if (kind==='break') return <div role="separator" className="story-break" key={i}>✦　✦　✦</div>
       const Element=kind==='heading'?'h2':kind==='quote'?'blockquote':'p'
       const items=notes.get(i)
-      return <Element dir="auto" key={i}>{markdown ? inline(text):text}{items&&<InlineNotes items={items}/>}</Element>
+      return <Element dir="auto" key={i} data-prose={i}>{inline(text,markdown,marks.get(i))}{items&&<InlineNotes items={items}/>}</Element>
     })}
   </div>
 })
@@ -87,7 +89,7 @@ function locate(scroll:HTMLElement,paragraphs:HTMLCollection,place:Place) {
     else hi=mid
   }
   const el=paragraphs[lo] as HTMLElement
-  return {...place,paragraph:lo,offset:clamp((y-el.offsetTop)/Math.max(1,el.offsetHeight))}
+  return {...place,cut:lo===place.paragraph?place.cut:undefined,paragraph:lo,offset:clamp((y-el.offsetTop)/Math.max(1,el.offsetHeight))}
 }
 function restore(scroll:HTMLElement,paragraphs:HTMLCollection,place:Place) {
   const el=paragraphs[clamp(place.paragraph,0,paragraphs.length-1)] as HTMLElement
@@ -97,6 +99,9 @@ function restore(scroll:HTMLElement,paragraphs:HTMLCollection,place:Place) {
 export default function NovelReader({book,initial,dark,leave,saved,favorite,record}:Props) {
   const {novel,source}=book
   const notes=useNotebook(book)
+  const library=usePrivateLibrary(book)
+  const [playing,show]=useState<Piece>()
+  const [selection,pick]=useState<{paragraph:number;cut?:string}>({paragraph:0})
   const {held,visit}=notes
   const [prefs,setPrefs]=useState(()=>appearance(dark,readSaved('novel')))
   const [unsaved,setUnsaved]=useState(false)
@@ -144,6 +149,25 @@ export default function NovelReader({book,initial,dark,leave,saved,favorite,reco
   const direct=source.kind!=='local'
   const close=()=>setPanel(undefined)
   const loaded=content?.target===target?content:undefined
+  const chapterText=useMemo(()=>loaded?{blocks:loaded.blocks,chapter,language,markdown:!/\.txt$/i.test(file)}:undefined,[chapter,language,loaded,file])
+  const where=useProseSelection(prose,chapterText,!!panel)
+  const stale=!!(target.cut&&chapterText&&!prosePiece(book,chapterText,target.paragraph,target.cut))
+  const marks=useMemo(()=>highlights(chapterText,library.items,target,playing),[chapterText,library.items,target,playing])
+  const choices=useMemo(()=>panel==='personal'&&chapterText?proseChoices(book,chapterText,selection.paragraph,selection.cut):[],[book,chapterText,selection,panel])
+  function interact(where?:{paragraph:number;cut?:string}){
+    if(!chapterText)return
+    const pos=where||playing?.at||place.current
+    const p=pos.paragraph??0
+    const other=chapterText.blocks.findIndex((b,i)=>i>p&&!!b.text)
+    pick(chapterText.blocks[p]?.text?{paragraph:p,cut:pos.cut}:{paragraph:Math.max(0,other)})
+    flush.current()
+    window.dispatchEvent(new Event('starpage:dub'))
+    window.getSelection()?.removeAllRanges()
+    setHidden(false);setPanel('personal')
+  }
+  useLayoutEffect(()=>{
+    if(playing)prose.current?.querySelector('mark[data-current="voice"]')?.scrollIntoView({block:'nearest'})
+  },[playing])
   const guide=loaded&&novel.reading?guideHere(book,notes.data,{...novelSpot(book,target),paragraph:visible[0]},visible[1]):[]
   function goSpot(s:Spot) {
     progress.current=null
@@ -157,12 +181,13 @@ export default function NovelReader({book,initial,dark,leave,saved,favorite,reco
   },[language,novel])
   const changeLanguage=(code:string)=>{
     setPanel(undefined)
-    setTarget({...place.current,language:code})
+    setTarget({...place.current,language:code,cut:undefined})
   }
   useEffect(()=>{ setTarget(initial) },[initial])
   useEffect(()=>{
     const abort=new AbortController()
     setError(''); setContent(undefined); setPercent(0)
+    show(undefined);pick({paragraph:target.paragraph,cut:target.cut})
     place.current=target
     range([0,-1])
     progress.current=null
@@ -192,7 +217,10 @@ export default function NovelReader({book,initial,dark,leave,saved,favorite,reco
       record(book,progress.current)
       // Do not rewrite a destination selected via browser Back / Forward.
       if (location.href===lastURL) {
-        const url=novelLink(book,place.current,location.href)
+        const hit=target.cut&&article?.querySelector('mark[data-current="link"]')?.getBoundingClientRect()
+        const view=area!.getBoundingClientRect()
+        const retain=hit&&hit.bottom>=view.top&&hit.top<=view.bottom
+        const url=novelLink(book,retain?target:place.current,location.href)
         if (url!==lastURL) history.replaceState(history.state,'',url)
         lastURL=url
       }
@@ -209,8 +237,8 @@ export default function NovelReader({book,initial,dark,leave,saved,favorite,reco
         let last=first-1
         const bottom=area.scrollTop+area.clientHeight
         while(last+1<paragraphs.length&&(paragraphs[last+1] as HTMLElement).offsetTop<bottom-10)last++
-        if(book.novel.reading)range([first,last])
-        if(!held.current&&last>=first)visit(novelSpot(book,{...place.current,paragraph:first}),[first,last])
+        range(prev=>prev[0]===first&&prev[1]===last?prev:[first,last])
+        if(!held.current&&last>=first)visit(novelSpot(book,{...place.current,cut:place.current.paragraph===first?place.current.cut:undefined,paragraph:first}),[first,last])
       },400)
     }
     function update() {
@@ -227,6 +255,7 @@ export default function NovelReader({book,initial,dark,leave,saved,favorite,reco
       if (!timer) timer=window.setTimeout(save,300)
     }
     restore(area,paragraphs,place.current)
+    if(target.cut)article.querySelector('mark[data-current="link"]')?.scrollIntoView({block:'nearest'})
     update()
     save()
     flush.current=save
@@ -268,7 +297,7 @@ export default function NovelReader({book,initial,dark,leave,saved,favorite,reco
     if (progress.current&&!held.current) record(book,{...progress.current,finished:true,percent:100,updated:Date.now()})
     leave()
   }
-  const first={...target,chapter:0,paragraph:0,offset:0}
+  const first={...target,cut:undefined,chapter:0,paragraph:0,offset:0}
   const readingStyle={'--story-size':prefs.size+'px','--story-leading':prefs.spacing,
     '--story-tracking':prefs.tracking+'px','--story-gap':prefs.paragraph/100,
     '--story-adjust':prefs.margin-1,'--story-width':(prefs.wide?890:720)+'px','--story-font':prefs.font==='serif'?'var(--story-serif)':'var(--sans)'} as CSSProperties
@@ -293,7 +322,11 @@ export default function NovelReader({book,initial,dark,leave,saved,favorite,reco
       </div>
     </header>
     <NoteBar book={book} notes={notes} go={goSpot} open={()=>setPanel('routes')} commit={()=>goSpot(novelSpot(book,place.current))}/>
+    {chapterText&&<NovelDub book={book} content={chapterText} here={Math.max(0,visible[0])}
+      selected={selection.cut&&selection.paragraph<=visible[1]?selection:target.paragraph<=visible[1]?target:undefined} library={library} blocked={!!panel||hidden} show={show} edit={()=>interact()}/>}
+    {stale&&<div className="dub-error" role="status">选句与当前版本不符，仅定位到段落附近。</div>}
     </div>
+    {where&&!panel&&<button className="selection-action ink-button" onPointerDown={e=>e.preventDefault()} onClick={()=>interact(where)}>批注选文 · 试配与分享</button>}
     <div className="novel-scroll" tabIndex={0} aria-label="小说正文" ref={scroll}>
       {loaded ? <article className="story-page" lang={lang} ref={prose}>
         <header className="story-heading">
@@ -302,10 +335,13 @@ export default function NovelReader({book,initial,dark,leave,saved,favorite,reco
           <p>{novel.author && <><bdi>{novel.author}</bdi><i>·</i></>}{loaded.length.toLocaleString('zh-CN')} {lang?.startsWith('en')?'字符':'字'}</p>
           {language && !translation && <small>本章暂无{languageName(language)}译文，先显示原文。</small>}
         </header>
-        <div className="prose-tap" onClick={()=>{
-          if (!window.getSelection()?.toString()) setHidden(h=>!h)
+        <div className="prose-tap" onClick={e=>{
+          if(window.getSelection()?.toString())return
+          const hit=(e.target as HTMLElement).closest<HTMLElement>('mark[data-cut]')
+          if(hit)interact({paragraph:Number(hit.closest<HTMLElement>('[data-prose]')?.dataset.prose),cut:hit.dataset.cut||undefined})
+          else setHidden(h=>!h)
         }}>
-          <Prose blocks={loaded.blocks} notes={marginNotes} markdown={!/\.txt$/i.test(file)}/>
+          <Prose marks={marks} blocks={loaded.blocks} notes={marginNotes} markdown={!/\.txt$/i.test(file)}/>
         </div>
         <footer className="story-ending">
           <div className="story-end-mark">{last?novel.status==='ongoing'?'未完待续':novel.status==='completed'?'全文完':'已是最后一章':'✦'}</div>
@@ -337,8 +373,11 @@ export default function NovelReader({book,initial,dark,leave,saved,favorite,reco
       </div>
       <button aria-label="回到章首" onClick={()=>scroll.current?.scrollTo(0,0)}><ArrowUp size={18}/><span>章首</span></button>
     </footer>
+    {panel==='personal'&&<Suspense fallback={<Modal title="批注与配音" close={close}><Spinner/></Modal>}>
+      <InteractionDialog book={book} notes={notes} library={library} choices={choices} initial={selection.cut&&choices[1]?.at.cut===selection.cut?1:0} go={goSpot} close={close}/>
+    </Suspense>}
     {(panel==='tools'||panel==='routes')&&<Suspense fallback={<Modal title="阅读工具" close={close}><Spinner/></Modal>}>
-      <NotebookTools book={book} notes={notes} at={novelSpot(book,place.current)} go={goSpot} close={close} start={panel==='routes'?'routes':'home'} guide={guide}/>
+      <NotebookTools interact={chapterText?()=>interact():undefined} book={book} notes={notes} at={novelSpot(book,place.current)} go={goSpot} close={close} start={panel==='routes'?'routes':'home'} guide={guide}/>
     </Suspense>}
     {panel==='toc' && <Modal title="章节目录" variant="novel-contents" close={close}>
       <button className="link nt-entry" onClick={()=>{flush.current();setPanel('tools')}}><Library size={16}/>阅读工具 · 书签与回看</button>

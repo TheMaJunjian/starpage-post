@@ -48,6 +48,8 @@
 
 点顶部的「阅读工具」或按 B，可以临时夹页、回看刚读过的内容、加书签、编排选读路线、订阅更新。有文字时可以搜索或听读。漫画支持按住放大和左右合看。个人足迹保存在本浏览器。
 
+[点这里试听《明早的船》的逐格配音](https://themajunjian.github.io/starpage-post/?sample=ferry&ch=1&page=1&focus=linked&cue=boat)，打开后点「播放配音」。两幕共 9 句，由千问 Qwen3-TTS 1.7B 在本地合成。「试配」可以录下自己的版本，也能在「阅读工具 → 批注与配音」按画格、对白、小说段落或选句做私人记录，导出与交换配音包。[操作与声音示例](docs/dubbing.md) · [给创作者 AI 的接入提示词](public/kit/DUBBING_PROMPT.txt)
+
 试试[《明早的船》](https://themajunjian.github.io/starpage-post/?sample=ferry&ch=1&page=1&focus=page)的「阅读工具 → 听读与口述 → 连续朗读」。漫画带有署名时，可让不同人物和旁白使用不同的设备声音，支持[选声、试听和报名字设置](docs/reading.md#分角色朗读)。
 
 试试[《风的来信》中的信封](https://themajunjian.github.io/starpage-post/?sample=wind&ch=1&page=2)。打开「阅读工具 → 此处导读」，可以跟着小满的视线看向灯塔，或跳到[小说同一段](https://themajunjian.github.io/starpage-post/?sample=wind-text&ch=1&p=9)。
@@ -178,7 +180,7 @@ node tools/check-comic.mjs . --json --require-lang en,ja --require-images en
 1. 将私有作品下载或克隆到本机。在星页邮局「打开仓库 → 本地文件夹」中试读，打开「阅读设置 → 导出发布包」。
 2. 填写公开书名，勾选章节和页码，例如 `1-3,5`。各语言的译文和译图可分开选择。署名、原封面、章节名、简介、标签、原文及图片说明默认不带入。核对将要公开的图片和清单后下载 ZIP。
 3. 默认只导出一套阅读版 WebP。需要两种画质可选「双画质 WebP」，下载作品包后再下载省流包。WebP 和静态 PNG 只复制画面，动画变为单帧。「保留原文件」会保留动画和图片内嵌信息。请对照[发布教程](docs/compression.md)或使用[作者专用提示词](https://themajunjian.github.io/starpage-post/kit/LITE_PROMPT.txt)。
-4. 将 ZIP 解压到新的空目录，运行[发布目录检查](https://themajunjian.github.io/starpage-post/?view=check&release=1)。只将确认过的清单和图片传到独立公开仓库。已有公开作品更新时，先合并已发布章节，核对路径和提交内容，避免覆盖原有章节。
+4. 将 ZIP 解压到新的空目录，运行[发布目录检查](https://themajunjian.github.io/starpage-post/?view=check&release=1)。只将确认过的清单、图片及已授权的可选配音传到独立公开仓库。已有公开作品更新时，先合并已发布章节，核对路径和提交内容，避免覆盖原有章节。
 
 AI 可以在两者的上级目录运行 `node check-comic.mjs ./public-copy --release --json`。将工具放在成稿目录 `public-copy` 外。发布指南中可分别指定 AI 的处理范围与允许公开的内容。[选择和检查细节](docs/format.md#由本地素材生成发布包)
 

@@ -122,10 +122,12 @@ test('quick links keep their existing order, stale pauses recover and changing p
   assert.throws(()=>publicTarget(readerLink(source,opening),source,comic,true),/漫画参数/)
 })
 
+import {audioFiles} from '../src/audioFiles.ts'
+
 test('the one-panel-per-page exercise preserves every picture, original line and translation in a clean teaching folder',async()=>{
   const dir='public/samples/ferry-pages'
   const zip=unzipSync(readFileSync('public/kit/dialogue-template.zip'),{filter:e=>e.name.startsWith('practice/one-per-page/')})
-  const files=['comic.json',...imagePaths(split)]
+  const files=['comic.json',...imagePaths(split),...audioFiles(split)]
   assert.equal(Object.keys(zip).length,files.length)
   for (const path of files) {
     const data=readFileSync(dir+'/'+path)
