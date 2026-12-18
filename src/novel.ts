@@ -1,5 +1,6 @@
 import { describe, isObject, label, languageCode, picture, relative, type Book, type Entry, type Progress, type Source } from './model.ts'
 import { readSupport, type SupportLinks } from './support.ts'
+import { guideFields, type GuideItem } from './readingGuide.ts'
 
 export const TEXT = /\.(md|txt|markdown)$/i
 export const MAX_TEXT = 2 * 1024 * 1024
@@ -14,6 +15,7 @@ export type Part = {
   translations?: Record<string, Translation>
 }
 export type Novel = {
+  reading?:GuideItem[]
   title:string
   author:string
   cover:string
@@ -50,7 +52,7 @@ function translations(input:unknown,where:string,original?:string) {
   }
   return Object.keys(result).length ? result : undefined
 }
-export function parseNovel(data:unknown):Novel {
+export function parseNovel(data:unknown,options?:{reading?:boolean}):Novel {
   if (!isObject(data)) throw new Error('novel.json 最外层应是一个 JSON 对象。')
   if (data.version!==undefined && data.version!==1) throw new Error('目前支持 novel.json 的 version 1。')
   const title=label(data.title,'title',120)
@@ -81,6 +83,7 @@ export function parseNovel(data:unknown):Novel {
   return {
     title, author:label(data.author,'author',120), description:label(data.description,'description',4000),
     cover:data.cover===undefined ? '' : picture(data.cover,'cover'), chapters, language, status:data.status,
+    ...guideFields(data.reading,chapters,options?.reading),
     tags:tags.map(t=>label(t,'标签',30)).filter(Boolean), ...(support && {support}),
   }
 }

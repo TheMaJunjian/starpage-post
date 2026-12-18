@@ -4,6 +4,10 @@
 
 [发布指南和链接生成器](https://themajunjian.github.io/starpage-post/?view=guide) · [AI 提示词](../public/kit/AI_PROMPT.txt) · [JSON Schema](../public/kit/comic.schema.json) · [真实示例](../public/samples/wind/comic.json) · [发布前检查](https://themajunjian.github.io/starpage-post/?view=check) · [命令行与报告](check.md)
 
+## 已有资料与可选导读
+
+星页会复用已有页文、画面说明、画内字、对白和译文。原位导读用顶层 `reading`，不规则画格可在 `panels[]` 的 `rect` 之外增加 `outline`、`holes`。全部可省略。参见[阅读工具、位置和导出说明](reading.md)及[给 AI 的教程](../public/kit/READING_PROMPT.txt)。
+
 ## 电影漫画预告
 
 可选的顶层 `trailer` 会开启影片简介页，并将作品归类为预告。真实影片可以在 `trailer` 中提供 `releaseStatus`、`releaseDate` 和 `releaseRegion`。虚构电影自动归为概念预告，省略这三个字段。此时也要填写公开署名 `author`、不剧透的开场 `description` 和题材 `tags`。详见[预告清单规则](trailer.md#清单格式)、[三页英文对照样片](../public/samples/fog/comic.json)和[发布表单](https://themajunjian.github.io/starpage-post/?view=studio)。普通漫画可省略整个 `trailer`。

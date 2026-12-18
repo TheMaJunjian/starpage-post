@@ -9,6 +9,7 @@
     "chapters"
   ],
   "properties": {
+    "reading": { "type": "array", "minItems": 1, "maxItems": 2000, "items": { "$ref": "#/$defs/readingItem" } },
     "version": {
       "const": 1
     },
@@ -81,6 +82,17 @@
     }
   },
   "$defs": {
+    "readingPosition": {"type":"object","required":["ch","p"],"additionalProperties":false,"properties":{"ch":{"type":"integer","minimum":1,"maximum":10000},"p":{"type":"integer","minimum":1,"maximum":20000}}},
+    "readingItem": {
+      "oneOf": [
+        {"type":"object","required":["kind","at","title","text"],"additionalProperties":false,"properties":{"kind":{"const":"note"},"at":{"$ref":"#/$defs/readingPosition"},"title":{"type":"string","minLength":1,"maxLength":80,"pattern":"\\S"},"text":{"type":"string","minLength":1,"maxLength":2000,"pattern":"\\S"}}},
+        {"type":"object","required":["kind","at","title","text"],"additionalProperties":false,"properties":{"kind":{"const":"character"},"at":{"$ref":"#/$defs/readingPosition"},"title":{"type":"string","minLength":1,"maxLength":80,"pattern":"\\S"},"text":{"type":"string","minLength":1,"maxLength":2000,"pattern":"\\S"}}},
+        {"type":"object","required":["kind","at","title","text"],"additionalProperties":false,"properties":{"kind":{"const":"behind"},"at":{"$ref":"#/$defs/readingPosition"},"title":{"type":"string","minLength":1,"maxLength":80,"pattern":"\\S"},"text":{"type":"string","minLength":1,"maxLength":2000,"pattern":"\\S"},"to":{"$ref":"#/$defs/readingPosition"}}},
+        {"type":"object","required":["kind","at","title","to"],"additionalProperties":false,"properties":{"kind":{"const":"choice"},"at":{"$ref":"#/$defs/readingPosition"},"title":{"type":"string","minLength":1,"maxLength":80,"pattern":"\\S"},"to":{"$ref":"#/$defs/readingPosition"}}},
+        {"type":"object","required":["kind","at","title","to"],"additionalProperties":false,"properties":{"kind":{"const":"echo"},"at":{"$ref":"#/$defs/readingPosition"},"title":{"type":"string","minLength":1,"maxLength":80,"pattern":"\\S"},"to":{"$ref":"#/$defs/readingPosition"}}},
+        {"type":"object","required":["kind","at","title","to"],"additionalProperties":false,"properties":{"kind":{"const":"companion"},"at":{"$ref":"#/$defs/readingPosition"},"title":{"type":"string","minLength":1,"maxLength":80,"pattern":"\\S"},"to":{"type":"string","pattern":"^\\?[^#\\s]+$","maxLength":2000}}}
+      ]
+    },
     "locale": {
       "type": "string",
       "maxLength": 35,

@@ -10,6 +10,24 @@
   "cover": "cover.webp",
   "direction": "ltr",
   "mode": "paged",
+  "reading": [
+    { "kind": "companion", "at": { "ch": 1, "page": 2 }, "title": "致十年前的我", "to": "?sample=wind-text&ch=1&p=9" },
+    {
+      "kind": "detail", "at": { "ch": 1, "page": 2 }, "title": "从信封到灯塔",
+      "steps": [
+        { "rect": [0.22, 0.02, 0.54, 0.27], "title": "信上的字" },
+        { "rect": [0.01, 0.305, 0.39, 0.33], "title": "小满认出了笔迹" },
+        { "rect": [0.41, 0.305, 0.58, 0.33], "title": "顺着她的视线" },
+        { "rect": [0.01, 0.65, 0.98, 0.34], "title": "灯塔" }
+      ]
+    },
+    { "kind": "note", "at": { "ch": 1, "page": 2 }, "title": "信封上的字", "text": "致十年前的我" },
+    { "kind": "character", "at": { "ch": 1, "page": 2 }, "title": "小满", "text": "海岛邮差，认出了信上自己的笔迹。" },
+    { "kind": "echo", "at": { "ch": 3, "page": 2 }, "title": "还记得信封上的字吗？", "to": { "ch": 1, "page": 2 } },
+    { "kind": "behind", "at": { "ch": 3, "page": 2 }, "title": "把首尾两页放在一起看", "text": "开头，黑猫扑向纸飞机。结尾，小满把信折成纸飞机，托付给风。", "to": { "ch": 1, "page": 1 } },
+    { "kind": "choice", "at": { "ch": 3, "page": 2 }, "title": "重读收信的那一刻", "to": { "ch": 1, "page": 2 } },
+    { "kind": "choice", "at": { "ch": 3, "page": 2 }, "title": "重读灯塔亮起的那一夜", "to": { "ch": 2, "page": 2 } }
+  ],
   "chapters": [
     {
       "title": "海风邮局",

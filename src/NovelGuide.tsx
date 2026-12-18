@@ -48,12 +48,16 @@ function Studio({preview}:{preview:Props['preview']}) {
     if (step) copy.splice(i+step,0,part)
     setParts(copy)
   }
-  async function prepare(read:boolean) {
+  async function prepare(read:boolean,portable?:'epub'|'txt') {
     const id=++task.current
     reset();setBusy(true)
     try {
-      const {files}=await novelPackage(fields,parts,cover)
-      if (read) {
+      const {files,novel}=await novelPackage(fields,parts,cover)
+      if(portable){
+        const {portableNovel}=await import('./portable.ts')
+        const file=await portableNovel(novel,files,portable)
+        if(id===task.current)downloadBlob(file,'starpage-novel.'+portable)
+      }else if (read) {
         const work=await loadLocal(files)
         if (id===task.current) preview(work)
         else work.release?.()
@@ -112,6 +116,12 @@ function Studio({preview}:{preview:Props['preview']}) {
         <button className="primary" disabled={busy} onClick={()=>void prepare(false)}><Download size={17}/>导出小说发布包</button>
       </div>
     </>}
+    {parts.length>0&&<details className="nt-convert">
+      <summary>另存为 EPUB 或 TXT</summary>
+      <p>按上面的正文和顺序下载。EPUB 保留目录和可选封面，TXT 仅含文字。请先核对所选内容。</p>
+      <div className="nt-buttons">{(['epub','txt'] as const).map(id=>
+        <button key={id} className="secondary" disabled={busy} onClick={()=>void prepare(false,id)}><Download size={16}/>下载 {id.toUpperCase()}</button>)}</div>
+    </details>}
     {error && <p role="alert" className="form-error">{error}</p>}
     {done && <p role="status"><Check size={16}/> 已生成 starpage-novel.zip。解压后检查 release 文件夹，再由你或获得授权的 AI 上传到作品仓库。</p>}
   </div>

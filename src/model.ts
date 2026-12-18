@@ -1,6 +1,7 @@
 import { filmInfo, parseTrailer, type FilmInfo, type Trailer } from './trailer.ts'
 import { readFeedback, type FeedbackChannel } from './feedbackChannel.ts'
 import { readSupport, type SupportLinks } from './support.ts'
+import { guideFields, type GuideItem } from './readingGuide.ts'
 
 import { IMG, isObject, label, languageCode, picture } from './manifest.ts'
 import { artEntry, spotlightEntry, focusPosition, guidedAssets, readGuides, translatedLines, translatedSceneText, type SceneText, type ArtPanel, type Dialogue, type Focus } from './guided.ts'
@@ -15,6 +16,7 @@ export type Edition = { language: string; images: boolean }
 export type Page = { src: string; sceneText?: SceneText[]; dialogue?: Dialogue; panels?: ArtPanel[]; postcard?: boolean; alt?: string; text?: string; translations?: Record<string, Translation> }
 export type Chapter = { title: string; pages: Page[] }
 export type Comic = {
+  reading?: GuideItem[]
   title: string
   lite?: boolean
   language?: string
@@ -196,6 +198,7 @@ export function parseManifest(data: unknown, options?: { reading?: boolean }): C
     ...(feedback!==undefined && {feedback}),
     ...(data.language !== undefined && { language: languageCode(data.language, 'language') }),
     ...summary,
+    ...guideFields(data.reading,chapters,options?.reading),
     ...(data.trailer !== undefined && {trailer:parseTrailer(data.trailer,summary)}),
     direction: data.direction ?? 'ltr', mode: data.mode ?? 'paged',
     cover: data.cover === undefined ? chapters[0].pages[0].src : picture(data.cover, '封面'),

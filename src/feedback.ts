@@ -2,6 +2,7 @@ import { focusOf, switchFocus } from './guided.ts'
 import type { Book, Edition, Page, Position } from './model.ts'
 import { LETTER, letterRecipient, registrations } from './postman.ts'
 import { PROJECT, PUBLIC_URL, readerLink, repoSource } from './sources.ts'
+import { snapshotLink, type Revision } from './revision.ts'
 
 export const topics = ['画面问题','文字错漏','翻译问题','剧情疑问','其他建议','阅读器故障'] as const
 export type Topic = typeof topics[number]
@@ -44,8 +45,9 @@ const modes={page:'整页',panels:'逐格',spotlight:'整页聚焦',linked:'逐�
 export type FeedbackInput = {
   book:Book; pos:Position; edition:Edition; lite:boolean; proof?:boolean
   topic:Topic; detail:string; message:string
+  revision?:Revision
 }
-export function feedbackDraft({book,pos,edition,lite,proof,topic,detail,message}:FeedbackInput,routes=registrations) {
+export function feedbackDraft({book,pos,edition,lite,proof,topic,detail,message,revision}:FeedbackInput,routes=registrations) {
   const {source,comic}=book
   const chapter=comic.chapters[pos.chapter]
   const page=chapter.pages[pos.page]
@@ -64,6 +66,7 @@ export function feedbackDraft({book,pos,edition,lite,proof,topic,detail,message}
   const recipient=letterRecipient(book,topic,proof,routes)
   const subject=(recipient?LETTER:'')+'【'+topic+'】《'+short.join('')+(Array.from(title).length>55?'…':'')+'》'+where
   const language=edition.language?edition.language+'（'+(edition.images?'优先译图':'文字翻译')+'）':'原版'
+  const version=proof?'':snapshotLink(book,pos,edition,lite,revision)
   const info=[
     '作品　《'+title+'》',
     '位置　'+where+(subtitle?' · '+subtitle:''),
@@ -71,15 +74,17 @@ export function feedbackDraft({book,pos,edition,lite,proof,topic,detail,message}
     line>=0&&'关联对白　第 '+(line+1)+' 句 · '+anchor.line,
     inline(detail)&&'补充位置　'+inline(detail),
     '阅读　'+modes[focus]+' · '+language+' · '+(lite?'省流版':'原画质'),
+    version&&'核对版本　'+revision!.sha+(revision!.lite?' '+revision!.lite:''),
   ].filter(Boolean).join('\n')
   const origin=recipient && source.kind==='github'?{...source,repo:recipient}:source
   const url=proof||source.kind==='local'?'':readerLink(origin,pos,PUBLIC_URL,edition,lite)
   const text=clean(message)
   // A copied letter must work equally well in a blank Issue and in a form.
   // Keep reader text indented even if the Issue URL exceeds the length limit.
-  const body=[recipient?subject:topic,literal(text),literal(info),url].filter(Boolean).join('\n\n')
-  const copy=recipient?body:[subject,text,info,url].filter(Boolean).join('\n\n')
-  return {subject,body,copy,where,url,recipient}
+  const links=version?'核对快照　'+version+'\n当前入口\n'+url:url
+  const body=[recipient?subject:topic,literal(text),literal(info),links].filter(Boolean).join('\n\n')
+  const copy=recipient?body:[subject,text,info,links].filter(Boolean).join('\n\n')
+  return {subject,body,copy,where,url,recipient,version}
 }
 
 export function draftLink(to:Destination,draft:ReturnType<typeof feedbackDraft>) {

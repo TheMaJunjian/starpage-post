@@ -3,6 +3,7 @@ import {flushSync} from 'react-dom'
 import {ArrowDown, ArrowLeft, ArrowUp, Check, Crosshair, Download, Eye, FolderOpen, ImagePlus,
   MessageCircle, PanelsTopLeft, Plus, RotateCcw, ScanText, Trash2, Undo2} from 'lucide-react'
 import {Bubble, frameStyle} from './GuidedStage.tsx'
+import {panelClip, resizePanel, shaped} from './panelShape.ts'
 import {remapDialogue, sceneAt, sceneKinds, switchFocus, type ArtPanel, type Line, type Point, type Rect} from './guided.ts'
 import {download, samples} from './library.ts'
 import {IMG, message, parsePage, picture, type Page, type Position} from './model.ts'
@@ -74,7 +75,8 @@ function Board({src,name,preview,panels,index,line,start,mark}:BoardProps) {
       <button onClick={()=>setWide(!wide)}>{wide?'适应画面':'铺满宽度'}</button></div>
     <div className="marker-matte">
       {error?<p role="alert">图片未能打开，请选择可正常显示的图片。</p>:
-      <div className="marker-sheet" style={{width:wide?'100%':'min(100%, '+ratio*56+'dvh)', aspectRatio:ratio,visibility:size?'visible':'hidden'}}>
+      <div className="marker-sheet" style={{width:wide?'100%':'min(100%, '+ratio*56+'dvh)', aspectRatio:ratio,visibility:size?'visible':'hidden',
+        clipPath:rect&&shaped(panels[index])?panelClip(panels[index],'crop'):undefined}}>
         <img alt={preview?'试读当前标注':''} src={src} draggable={false} style={rect?frameStyle(rect):undefined} onError={()=>setError(true)}
           onLoad={e=>setSize([e.currentTarget.naturalWidth,e.currentTarget.naturalHeight])}/>
         {!preview&&<button type="button" className="marker-surface" aria-label="在图上标注位置"
@@ -299,7 +301,7 @@ export default function CoordinateTool({onDirty}:{onDirty?:(value:boolean)=>void
       commit({regions:draft.regions!.map((r,i)=>i===current?{...r,rect}:r)})
       reset(current)
     } else if (replace&&panels[current]) {
-      commit({panels:panels.map((p,i)=>i===current?{...p,rect}:p)})
+      commit({panels:panels.map((p,i)=>i===current?resizePanel(p,rect):p)})
       reset(current)
     } else {
       if (panels.length>=128) {setNotice('本页已标注 128 个画格。');return}

@@ -22,7 +22,7 @@ export function inspectLetter(book:Book,body:string,routes=registrations) {
   if (!letterSource(body,routes)) return
   const text=body.replaceAll('\r\n','\n').trimEnd()
   const parts=text.split('\n\n')
-  const url=parts.pop()!
+  const url=parts.pop()!.split('\n').at(-1)!
   const info=parts.pop()
   const subject=parts.shift()
   const topic=topics.find(t=>subject?.startsWith(LETTER+'【'+t+'】'))
@@ -39,7 +39,9 @@ export function inspectLetter(book:Book,body:string,routes=registrations) {
   const page=book.comic.chapters[location.chapter].pages[location.page]
   const pos=reportPosition(page,location,visiblePanel(page,location))
   const edition=resolveEdition(book.comic,{language:q.get('lang')??'',images:q.get('images')==='1'})
-  const draft=feedbackDraft({book,pos,edition,lite:q.get('quality')==='lite',topic,message,detail},routes)
+  const rev=info.match(/^    核对版本　([a-f0-9]{40})(?: ([a-f0-9]{40}))?$/m)
+  const revision=rev?{sha:rev[1],lite:rev[2]}:undefined
+  const draft=feedbackDraft({book,pos,edition,lite:q.get('quality')==='lite',topic,message,detail,revision},routes)
   if (!draft.recipient || draft.body!==text) return
   return {
     recipient:draft.recipient, subject:draft.subject, where:draft.where, url:draft.url, topic,

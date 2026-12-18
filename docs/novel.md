@@ -6,6 +6,8 @@
 
 [小说书城](https://themajunjian.github.io/starpage-post/?format=novel) · [发布指南](https://themajunjian.github.io/starpage-post/?view=guide#novel) · [中英示例包](https://themajunjian.github.io/starpage-post/kit/novel-template.zip) · [给 AI 的提示词](https://themajunjian.github.io/starpage-post/kit/NOVEL_PROMPT.txt) · [发布前检查](https://themajunjian.github.io/starpage-post/?view=check)
 
+正文可直接搜索、听读、夹页、回看、加书签和编排选读路线。按需搜索全书才会逐章下载。作者可从网页发布向导另存 EPUB 或 TXT。作品顶层 `reading` 能把注释、人物资料、呼应和分支挂到原文段落，也能切到另一部漫画的同一幕。可省略，见[导读格式](https://github.com/TheMaJunjian/starpage-post/blob/main/docs/reading.md)与 [AI 盘点教程](https://themajunjian.github.io/starpage-post/kit/READING_PROMPT.txt)。使用样例包时，请勿把样例的导读复制到自己的小说。
+
 ## 先读一部
 
 - [《借星人》](https://themajunjian.github.io/starpage-post/?sample=stars) 采用 Markdown。正文中的引文和分隔符可以直接排版。

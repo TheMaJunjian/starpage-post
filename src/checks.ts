@@ -7,6 +7,7 @@ import { guidedAssets } from './guided.ts'
 import { readFeedback, type Contact } from './feedbackChannel.ts'
 import { providers, readSupport } from './support.ts'
 
+import { guideSummary } from './readingPlan.ts'
 export type Scope = 'local' | 'repository' | 'manifest'
 export type Coverage = 'any' | 'text' | 'images' | 'scene'
 export type Needed = { code: string; kind: Coverage }
@@ -35,6 +36,7 @@ export type Report = {
   trailer?: string
   requireTrailer?: boolean
   novel?: true
+  reading?: ReturnType<typeof guideSummary>
 }
 export type Problem = {code: string; message: string}
 export type Input = CheckOptions & {
@@ -143,7 +145,7 @@ function explainInvalid(data: unknown, reason: unknown, add: Add) {
 function extraFields(data:unknown) {
   const unexpected=(obj:unknown, fields:string[])=>isObject(obj) && Object.keys(obj).some(key=>!fields.includes(key))
   if (!isObject(data) || !Array.isArray(data.chapters)) return true
-  if (unexpected(data,['version','title','author','description','language','tags','cover','direction','mode','chapters','support','trailer','lite','feedback'])) return true
+  if (unexpected(data,['version','title','author','description','language','tags','cover','direction','mode','chapters','support','trailer','lite','feedback','reading'])) return true
   for (const ch of data.chapters) {
     if (unexpected(ch,['title','pages'])) return true
     for (const page of ch.pages) {
@@ -212,6 +214,7 @@ export function inspectComic(input: Input): {report: Report; comic?: Comic} {
   let comic: Comic
   try { comic = parseManifest(data) } catch(e) { explainInvalid(data,e,add); return {report} }
   const book = comic
+  if(book.reading)report.reading=guideSummary(book.reading)
   if (book.trailer) report.trailer=trailerLabel(book.trailer)
   else if (requireTrailer) bad({code:'missing_trailer', message:'未找到顶层 trailer。请补全预告字段，当前清单只会打开普通漫画。'},{field:'trailer'})
   s.title = book.title

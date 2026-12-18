@@ -2,6 +2,19 @@
   "version": 1,
   "updates": [
     {
+      "id": "2026-12-reading-tools",
+      "date": "2026-12-18",
+      "scope": "all",
+      "level": "optional",
+      "title": "阅读工具复用已有资料，可选提供作品导读",
+      "summary": "现有漫画、小说和预告无需修改。读者可使用夹页、回看和选读路线，搜索与听读会复用现有文字。首次发布和更新都不要求新增标注。",
+      "steps": [
+        "有需要时，让 AI 参照 READING_PROMPT.txt 在本机用 --reading-plan 盘点已有资料。缺少的项目直接跳过。",
+        "仅在作者选用时检查导读的公开范围、位置与揭晓顺序。既有整页、矩形画格、纯文字和省流版可继续使用。"
+      ],
+      "guide": "reading"
+    },
+    {
       "id": "2026-12-postman-comic",
       "date": "2026-12-17",
       "scope": "comic",

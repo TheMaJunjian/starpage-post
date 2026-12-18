@@ -1,6 +1,7 @@
 import {inspectComic, repeatedKey} from './checks.ts'
 import {isObject, MAX_MANIFEST, MAX_PAGES, parsePage, picture, type Comic, type Page} from './model.ts'
 import {digest} from './lite.ts'
+import {containsPoint} from './panelShape.ts'
 import {guidedAssets, linkedSteps, type ArtPanel, type Dialogue, type Point} from './guided.ts'
 
 // One-based page references match reader links. Each change is relative to an exact manuscript.
@@ -246,8 +247,7 @@ export function assess(comic:Comic,size:(path:string)=>number,chapter?:number) {
       if (line.panelId&&(d.sheet||current===item.src)) {
         const panel=item.panels?.find(p=>p.id===line.panelId)
         if (panel) {
-          const [x,y,w,h]=panel.rect
-          if ([line.at,line.tail].some(pt=>pt&&(pt[0]<x||pt[0]>x+w||pt[1]<y||pt[1]>y+h))) add('check_panel_bounds',line.id)
+          if ([line.at,line.tail].some(pt=>pt&&!containsPoint(panel,pt))) add('check_panel_bounds',line.id)
         }
       }
       const long=(s:string)=>s.length>72||s.split('\n').length>3

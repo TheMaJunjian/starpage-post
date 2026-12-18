@@ -77,7 +77,7 @@ export function sourceFromQuery(q: URLSearchParams): Source | undefined {
   if (q.has('sample')) return { kind: 'sample', id: q.get('sample')! }
   if (q.has('local')) return { kind: 'local', id: q.get('local')!, title: '本地作品' }
 }
-export function readerLink(source: Source, pos?: Position, base = PUBLIC_URL, edition?: Edition, lite=false) {
+export function readerLink(source: Source, pos?: Position, base = PUBLIC_URL, edition?: Edition, lite=false, fixed?:string) {
   const url = new URL(base)
   url.search = url.hash = ''
   const q = url.searchParams
@@ -101,6 +101,10 @@ export function readerLink(source: Source, pos?: Position, base = PUBLIC_URL, ed
     q.set('images', edition.images ? '1' : '0')
   }
   if (lite && source.kind!=='local') q.set('quality','lite')
+  if (fixed && source.kind==='github' && /^[a-f0-9]{40}$/.test(source.ref)) {
+    if(lite&&/^[a-f0-9]{40}$/.test(fixed))q.set('liteRef',fixed)
+    else if(!lite&&fixed==='original')q.set('quality','original')
+  }
   return url.href.replaceAll('%2F', '/')
 }
 export function novelLink(book:NovelBook,pos?:Place,base=PUBLIC_URL) {
@@ -227,7 +231,7 @@ export async function loadRepo(s: RepoSource, signal: AbortSignal): Promise<Work
   const novelText=await requestText(rawUrl(s,'novel.json'),signal,true)
   if (novelText!==null) {
     const source={...s,novel:true as const}
-    return {source,key:sourceKey(source),novel:parseNovel(json(novelText,'novel.json')),
+    return {source,key:sourceKey(source),novel:parseNovel(json(novelText,'novel.json'),{reading:true}),
       image:file=>rawUrl(source,file),loadText:(path,abort)=>requestChapter(rawUrl(source,path),abort)}
   }
   if (s.novel) throw new Error('没有找到 novel.json。请核对公开仓库、分支和作品目录。')

@@ -4,6 +4,7 @@ import {
   List, RotateCcw, X,
 } from 'lucide-react'
 import { languageName } from './editions.ts'
+import { contours, panelClip, shaped } from './panelShape.ts'
 import { artPoint, entire, focusOf, linkedSteps, sceneAt, stepsFor, type ArtPanel, type Focus, type Line, type PictureMode, type Point, type Rect } from './guided.ts'
 import type { Book, Edition, Page, Position } from './model.ts'
 import type { LiteImages } from './lite.ts'
@@ -83,10 +84,6 @@ type Spotlight={panels:ArtPanel[];current:ArtPanel;solid:boolean}
 
 // All geometry is relative to the contained page, never to its letterboxing.
 // The cutout reveals the existing full-resolution image, with no resampling.
-function cutout([x,y,w,h]:Rect) {
-  const left=pct(x),top=pct(y),right=pct(x+w),bottom=pct(y+h)
-  return `polygon(evenodd, 0 0,100% 0,100% 100%,0 100%,0 0,${left} ${top},${right} ${top},${right} ${bottom},${left} ${bottom},${left} ${top})`
-}
 function SpotlightMask({panels,current,solid,image}:Spotlight&{image:RefObject<HTMLImageElement|null>}) {
   const mist=useRef<HTMLCanvasElement>(null)
   useLayoutEffect(()=>{
@@ -101,21 +98,21 @@ function SpotlightMask({panels,current,solid,image}:Spotlight&{image:RefObject<H
     canvas.getContext('2d')?.drawImage(sheet,0,0,canvas.width,canvas.height)
   },[image,solid])
   return <span className={'spotlight-mask'+(solid?' solid':'')} aria-hidden="true">
-    <span className="spotlight-fog" style={{clipPath:cutout(current.rect)}}>
+    <span className="spotlight-fog" style={{clipPath:panelClip(current,'fog')}}>
       {!solid&&<canvas ref={mist}/>}
       {panels.map(panel=>panel!==current&&<span key={panel.id} data-panel={panel.id}
-        className="spotlight-target" style={scenePosition(panel.rect)}/>)}
+        className="spotlight-target" style={{...scenePosition(panel.rect),clipPath:shaped(panel)?panelClip(panel,'crop'):undefined}}/>)}
     </span>
-    <span className="spotlight-window" style={scenePosition(current.rect)}/>
+    {shaped(current)?<svg viewBox="0 0 1 1" preserveAspectRatio="none" className="spotlight-contours">
+      {contours(current).map((ring,i)=><polygon key={i} points={ring.map(pt=>pt.join(',')).join(' ')}
+        vectorEffect="non-scaling-stroke" strokeWidth={1.5}/>)}
+    </svg>:<span className="spotlight-window" style={scenePosition(current.rect)}/>}
   </span>
 }
 
-function confinedTo([x,y,w,h]:Rect) {
-  return {clipPath:'inset('+[y,1-x-w,1-y-h,x].map(v=>pct(Math.max(0,v))).join(' ')+')'}
-}
-
-function Art({src,layers,rect,url,problem,alt,pan,bubble,loading,background,regions,spotlight}:{
+function Art({src,layers,rect,url,problem,alt,pan,bubble,loading,background,regions,spotlight,mask}:{
   spotlight?:Spotlight
+  mask?:ArtPanel
   regions?:Page['sceneText']
   background:boolean
   src:string;layers:ReturnType<typeof sceneAt>['layers'];rect:Rect;url:(src:string)=>string|undefined
@@ -132,6 +129,7 @@ function Art({src,layers,rect,url,problem,alt,pan,bubble,loading,background,regi
   return <>
     {!ready&&<span className="guided-loading" role="status" aria-label="加载画面"><Spinner/></span>}
     <span className="guided-frame" style={{visibility:ready?'visible':'hidden',width:'min(100cqw, '+fit*100+'cqh)',aspectRatio:fit||1}}>
+      <span className="guided-art" style={{clipPath:mask&&shaped(mask)?panelClip(mask,'crop'):undefined}}>
       {url(src)&&<img className="guided-page" ref={image} draggable={false} referrerPolicy="no-referrer" src={url(src)} alt={alt}
         style={frameStyle(base)} onLoad={e=>setRatio(e.currentTarget.naturalWidth/e.currentTarget.naturalHeight)}
         onError={()=>problem(src)}/>}
@@ -139,7 +137,8 @@ function Art({src,layers,rect,url,problem,alt,pan,bubble,loading,background,regi
         style={layerStyle(l.rect??entire,-(l.shift??0)*pan,rect)}
         src={url(l.src)} onLoad={()=>setLoaded(set=>new Set(set).add(l.src))} onError={()=>problem(l.src)}/>)}
       {spotlight&&ready&&<SpotlightMask {...spotlight} image={image}/>}
-      {regions&&ready&&<SceneZones regions={regions} style={{...frameStyle(base),...(spotlight&&confinedTo(spotlight.current.rect))}}/>}
+      {regions&&ready&&<SceneZones regions={regions} style={{...frameStyle(base),clipPath:spotlight&&panelClip(spotlight.current,'page')}}/>}
+      </span>
       {bubble&&<Bubble key={bubble.line.id} {...bubble} shift={shift}/>}
     </span>
   </>
@@ -200,7 +199,8 @@ function Artwork({book,page,pos,edition,images,lite,original,qualityError,retry,
   const retryArt=()=>{if (qualityError) retry();setFailed(new Set());setAttempt(x=>x+1)}
   const panel=linked?page.panels?.find(p=>p.id===linked.panelId):undefined
   const crop=panel&&(scene.src===page.src||dialogue?.sheet)
-  const rect=focus==='panels'?page.panels?.[step-1]?.rect??entire:crop?panel.rect:entire
+  const mask=focus==='panels'?page.panels?.[step-1]:crop?panel:undefined
+  const rect=mask?.rect??entire
   const bubble=line&&!hidden&&!plain ? {line:crop?croppedLine(line,rect):line,text:translated||line.text,lang:translated?edition.language:book.comic.language}:undefined
   return <div className="guided-canvas">
     {error?<div className="sheet-error" role="alert"><ImageOff size={32}/><strong>{error}</strong>
@@ -242,7 +242,7 @@ function Artwork({book,page,pos,edition,images,lite,original,qualityError,retry,
           else turn(1)
         }}>
         <Art key={JSON.stringify([scene.src,scene.layers.map(l=>l.id),lite,attempt])} {...scene} rect={rect} url={url} problem={problem}
-          spotlight={spotlight} regions={scene.src===page.src&&!scene.layers.length&&!canDrag?regions:undefined}
+          mask={mask} spotlight={spotlight} regions={scene.src===page.src&&!scene.layers.length&&!canDrag?regions:undefined}
           background={!!(canDrag&&dialogue?.background)} alt={page.alt||'第 '+(pos.page+1)+' 页'} pan={pan} bubble={bubble} loading={lite&&!images}/>
       </button>
       {warning&&<div className="guided-warning" role="status">{warning}<button onClick={retryArt}>重试</button></div>}

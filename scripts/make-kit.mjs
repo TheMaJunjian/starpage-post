@@ -59,7 +59,7 @@ const guide=name=>kit(name+'_PROMPT.txt')
 const workflows={
   comic:guide('AI'), guided:guide('GUIDED'), novel:guide('NOVEL'), preview:guide('TRAILER'),
   translate:guide('TRANSLATE'), sceneText:guide('SCENE_TEXT'), compress:guide('LITE'), listing:guide('LISTING'), update:guide('UPDATE'),
-  preparation:guide('ART_PREP'),review:guide('RELEASE'),
+  preparation:guide('ART_PREP'),review:guide('RELEASE'),reading:guide('READING'),
 }
 const utilityList=['check-comic','check-novel','mark-comic','compress-comic','release-review'].map(key=>{
   const file=key+'.mjs'
@@ -112,7 +112,7 @@ for (const chapter of template.chapters) for (const page of chapter.pages) {
   delete page.postcard
   for (const art of Object.values(page.translations??{})) delete art.postcard
 }
-const maintenance=['RELEASE_PROMPT.txt','release-review.mjs','release-review.mjs.sha256','LISTING_PROMPT.txt','UPDATE_PROMPT.txt','AGENTS.example.md']
+const maintenance=['READING_PROMPT.txt','RELEASE_PROMPT.txt','release-review.mjs','release-review.mjs.sha256','LISTING_PROMPT.txt','UPDATE_PROMPT.txt','AGENTS.example.md']
 const tools=[...maintenance,'AI_PROMPT.txt','LITE_PROMPT.txt','TRANSLATE_PROMPT.txt','comic.schema.json','check-comic.mjs','check-comic.mjs.sha256']
 writeFileSync('public/kit/manga-template.zip',zipSync({
   ...introduction,

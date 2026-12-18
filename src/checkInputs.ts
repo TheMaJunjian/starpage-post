@@ -1,7 +1,7 @@
 import {
   badEncoding, binaryFailure, imageProblem, inspectComic, tooLarge, type CheckOptions, type Problem, type Report,
 } from './checks.ts'
-import { chapterProblem, chapterTitles, inspectNovel } from './novelChecks.ts'
+import { chapterProblem, chapterTitles, chapterLimits, inspectNovel } from './novelChecks.ts'
 import { MAX_TEXT, TEXT } from './novel.ts'
 import { imagePaths, MAX_MANIFEST, type RepoSource } from './model.ts'
 import { listRepository, localIndex, rawUrl, repoSource, requestText } from './sources.ts'
@@ -93,6 +93,7 @@ export async function checkTarget(target:Target,dir:string,settings:CheckSetting
   const comic='comic' in initial ? initial.comic : undefined
   if (!work && !comic) return initial.report
   const titles=work?chapterTitles(work):new Map<string,string>()
+  const limits=work?chapterLimits(work):undefined
   const paths=(comic?imagePaths(comic):[work!.cover,...titles.keys()]).filter(name=>name && files.has(name))
   const problems=new Map<string,Problem>()
   const parallel=decode ? 2 : 8
@@ -102,7 +103,7 @@ export async function checkTarget(target:Target,dir:string,settings:CheckSetting
     await Promise.all(paths.slice(start,start+parallel).map(async path=>{
       const file=target.index.get(prefix+path)!
       const problem=titles.has(path)?
-        chapterProblem(file.size,file.size<=MAX_TEXT?await file.arrayBuffer():undefined,path,titles.get(path)):
+        chapterProblem(file.size,file.size<=MAX_TEXT?await file.arrayBuffer():undefined,path,titles.get(path),limits?.get(path)):
         await examineImage(file,path,decode)
       if (problem) problems.set(path,problem)
     }))

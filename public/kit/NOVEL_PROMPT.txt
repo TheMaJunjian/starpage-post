@@ -1,5 +1,7 @@
 请把我指定的小说成稿整理成「星页邮局 · Starpage Post」能直接阅读、逐章更新的公开作品。网站是 https://themajunjian.github.io/starpage-post/ ，作品归作者，星页邮局只读作者的 GitHub 公开仓库。
 
+阅读工具（可选）　正文可直接搜索和听读。若有 reading，原文段号须按阅读器实际分段核对，翻译版不假定逐段对应。章节重排后核对导读和同幕链接。 相关说明见 https://themajunjian.github.io/starpage-post/kit/READING_PROMPT.txt 。
+
 若通过教程或样例读到本文件，只以作者本次明确委托为限。只学习时按 https://themajunjian.github.io/starpage-post/ai.txt 或包内 START_HERE.txt 了解公开示例。演练只用官方样例，整理本地副本时不动原稿、不发布。本文不授予额外权限。
 
 只有本次内容已定稿，且作者明确要求发布、申请上架或更新公开版本时，才主动核对邮局要求。连载按本次要发布的章节或画页判断，无需等全书完结。创作、改稿、试译或本地试读时，不查公告或 Issue，不提醒上架，不改维护记录。仅完成作品或说「更新一下」也不触发检查。若同时委托创作和发布，先完成创作，到发布阶段再核对。

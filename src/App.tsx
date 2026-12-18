@@ -11,15 +11,19 @@ import { trailerPitch } from './trailer.ts'
 import { Footer, Header, Shelf, type View } from './Shelf.tsx'
 import { SupportPanel } from './SupportPanel.tsx'
 import { ImportDialog } from './ImportDialog.tsx'
-import { Reader } from './Reader.tsx'
 import { TrailerPage } from './TrailerPage.tsx'
 import { Cover, IconButton, Modal, Share, Spinner } from './ui.tsx'
+import { clearVisits, forgetNotes } from './useNotebook.ts'
+import { changeFollow } from './ReaderSubscriptions.tsx'
+import './notebook.css'
 
 type ImportState = {source?: RepoSource; choices?: string[]; error?: string; local?: boolean}
 type Reading = {book: Book; pos: Position; edition: Edition}
 type Dialog = {type: 'import'; state?: ImportState} | {type: 'info'; book: Work} | {type: 'clear'} |
   {type: 'share'; url: string; novel?: boolean; pitch?: string} | {type: 'remove'; entry: Entry} | {type: 'unavailable'; entry: Entry; error: string}
 
+const Reader=lazy(()=>import('./Reader.tsx').then(m=>({default:m.Reader})))
+const BeforeReading=lazy(()=>import('./Readback.tsx'))
 const NovelReader = lazy(()=>import('./NovelReader.tsx'))
 const CoordinateTool=lazy(()=>import('./CoordinateTool.tsx'))
 const Guide = lazy(()=>import('./Guide.tsx'))
@@ -105,6 +109,8 @@ export function App() {
       d.favorites.filter(k => k !== key) : [key, ...d.favorites] }))
   }
   function remove(b: Entry) {
+    forgetNotes(b.key)
+    changeFollow(b.key)
     cache.current.get(b.key)?.release?.()
     if (b.source.kind!=='sample') cache.current.delete(b.key)
     setData(d => {
@@ -132,7 +138,9 @@ export function App() {
       src: ch.pages[page].src, chapterTitle: ch.title }}}))
   }, [])
   const recordNovel=useCallback((book:NovelBook,progress:Progress)=>{
-    setData(d=>({...d,marks:{...d.marks,[book.key]:progress}}))
+    setData(d=>({...d,
+      entries:book.source.kind==='sample'&&!d.entries.some(e=>e.key===book.key)?[describeWork(book),...d.entries]:d.entries,
+      marks:{...d.marks,[book.key]:progress}}))
   },[])
   // Opening an introduction must not mark a page as read or share a late reveal.
   function showPreview(book:Book, fromUrl=false) {
@@ -146,6 +154,8 @@ export function App() {
     window.scrollTo(0,0)
   }
   function enter(book: Work, target?: Position, fromUrl = false, language?: string) {
+    // Preserve an incoming route until the mounted reader has validated it.
+    const invite=fromUrl && location.hash.startsWith('#route=') && location.hash.length<=16000 ? location.hash : ''
     if ('novel' in book) {
       const params=new URLSearchParams(fromUrl?location.search:'')
       if (target && !fromUrl) params.set('ch',String(target.chapter+1))
@@ -156,7 +166,7 @@ export function App() {
       if (!fromUrl) {
         shelfTop.current=window.scrollY
         history.pushState({fromShelf:true,fromStore:view==='store' && listedByKey.has(book.key)},'',url)
-      } else history.replaceState(history.state,'',url)
+      } else history.replaceState(history.state,'',url+invite)
       setStory({book,initial})
       window.scrollTo(0,0)
       return
@@ -175,17 +185,27 @@ export function App() {
     if (!fromUrl) {
       shelfTop.current = window.scrollY
       history.pushState({fromShelf: true, fromStore:view==='store' && !preview && listedByKey.has(book.key)}, '', url)
-    } else history.replaceState(query.get('quality')==='lite'?{...history.state,lite:true}:history.state, '', url)
+    } else {
+      const lite=query.get('quality')
+      const ref=query.get('liteRef')
+      const pinned=book.source.kind==='github'&&/^[a-f0-9]{40}$/.test(book.source.ref)
+      const liteRef=pinned&&lite==='lite'&&ref&&/^[a-f0-9]{40}$/.test(ref)?ref:undefined
+      const fixed=liteRef||(pinned&&lite==='original'?'original':undefined)
+      const link=fixed?readerLink(book.source,pos,location.href,edition,lite==='lite',fixed):url
+      history.replaceState(lite==='lite'||lite==='original'?{...history.state,lite:lite==='lite',liteRef}:history.state,'',link+invite)
+    }
     setReading({book, pos, edition})
     record(book, pos, edition)
   }
-  function move(pos: Position, changed?: Edition) {
+  function move(pos: Position, changed?: Edition, temporary=false) {
     if (!reading) return
     const {book} = reading
     const edition = changed ?? reading.edition
     setReading({book, pos, edition})
+    if(temporary)return
     record(book, pos, edition)
-    history.replaceState(history.state, '', readerLink(book.source, pos, location.href, edition))
+    const fixed=history.state?.lite===false?'original':history.state?.liteRef
+    history.replaceState(history.state, '', readerLink(book.source,pos,location.href,edition,!!(fixed&&history.state?.lite),fixed))
   }
   function leave() {
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => {})
@@ -310,6 +330,7 @@ export function App() {
         <Guide add={addLocal} read={open} preview={b=>enter(b)} check={()=>go('check')}/>
       </Suspense> :
         <Shelf key={view+storeKey} data={data} cache={cache.current} view={view} layout={prefs.layout}
+          active={showHome} openChapter={(entry,chapter)=>void open(entry.source,{target:{chapter,page:0}})}
           storeFilters={storeFilters} setStoreFilters={setStoreFilters}
           quality={prefs.quality} setQuality={quality=>setPrefs({...prefs,quality})}
           setLayout={layout => setPrefs({...prefs, layout})} go={go} read={open} add={add}
@@ -317,8 +338,10 @@ export function App() {
           details={(entry: Entry) => void open(entry.source, {info: true})} />}
       <Footer go={go}/>
     </div>}
-    {reading && <Reader key={reading.book.key} {...reading} backToStore={history.state?.fromStore} prefs={prefs} setPrefs={setPrefs} leave={leave}
-      move={move} saved={data.favorites.includes(reading.book.key)} favorite={() => favorite(reading.book.key)}/>}
+    {reading && <Suspense fallback={<div className="shell" role="status"><Spinner/> 正在展开漫画…</div>}>
+      <Reader key={reading.book.key} {...reading} backToStore={history.state?.fromStore} prefs={prefs} setPrefs={setPrefs} leave={leave}
+        move={move} saved={data.favorites.includes(reading.book.key)} favorite={() => favorite(reading.book.key)}/>
+    </Suspense>}
     {story && <Suspense fallback={<div className="shell" role="status"><Spinner/> 正在展开书页…</div>}>
       <NovelReader key={story.book.key} {...story} dark={prefs.dark} leave={leave} record={recordNovel}
         saved={data.favorites.includes(story.book.key)} favorite={()=>favorite(story.book.key)}/>
@@ -332,10 +355,10 @@ export function App() {
       if (location.search.includes('repo=')) {history.replaceState(null, '', homeLink('shelf'));setView('shelf')}
     }} variant="pending"><p><Spinner/>连接 GitHub 仓库…</p></Modal>}
     {dialog?.type === 'clear' && <Modal title="清空阅读历史？" close={dismiss}>
-      <p>所有漫画、小说和预告的阅读进度都会重置，书架和收藏会保留。</p>
+      <p>所有作品的阅读进度、前情回看与已读范围都会重置。书架、收藏、书签、路线和订阅会保留。</p>
       <div className="modal-actions">
         <button className="secondary" onClick={dismiss}>取消</button>
-        <button className="primary" onClick={() => {setData({...data, marks:{}}); dismiss()}}>确认清空</button>
+        <button className="primary" onClick={() => {clearVisits();setData({...data, marks:{}}); dismiss()}}>确认清空</button>
       </div>
     </Modal>}
     {dialog?.type === 'share' && <Share close={dismiss} url={dialog.url} first={dialog.url} pitch={dialog.pitch} novel={dialog.novel}/>}
@@ -347,7 +370,7 @@ export function App() {
       </div>
     </Modal>}
     {dialog?.type === 'remove' && <Modal title="从书架移除？" close={dismiss}>
-      <p>将清除《{dialog.entry.title}》在本机的书架记录、收藏和进度。原文件不会改变。</p>
+      <p>将清除《{dialog.entry.title}》在本机的书架记录、收藏、进度、书签、路线和订阅。原文件不会改变。</p>
       <div className="modal-actions">
         <button className="secondary" onClick={dismiss}>取消</button>
         <button className="primary" onClick={() => remove(dialog.entry)}>移除作品</button>
@@ -373,6 +396,9 @@ export function App() {
         </div>
       </div>
       {info.description && <p className="description">{info.description}</p>}
+      {mark&&details.source.kind!=='local'&&<Suspense fallback={null}>
+        <BeforeReading book={details} prefs={prefs}/>
+      </Suspense>}
       {languages.length > 0 && <div className="info-languages">
         <span><Languages size={16}/>翻译</span>
         {languages.map(l => <button key={l.code} lang={l.code} dir="auto"

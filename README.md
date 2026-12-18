@@ -40,6 +40,16 @@
 
 书城展示已收录的公开作品。读者可以按题材、作品形式和翻译语言筛选，或根据自己在本机的阅读和收藏记录找相似作品。个人书架只显示自己收藏、读过或导入的作品。分享阅读链接不会自动上架。
 
+## 阅读时能做什么
+
+点顶部的「阅读工具」或按 B，可以临时夹页、回看刚读过的内容、加书签、编排选读路线、订阅更新。有文字时可以搜索或听读。漫画支持按住放大和左右合看。个人足迹保存在本浏览器。
+
+试试[《风的来信》中的信封](https://themajunjian.github.io/starpage-post/?sample=wind&ch=1&page=2)。打开「阅读工具 → 此处导读」，可以跟着小满的视线看向灯塔，或跳到[小说同一段](https://themajunjian.github.io/starpage-post/?sample=wind-text&ch=1&p=9)。
+
+[全部阅读工具与可选导读](docs/reading.md) · [作者 AI 盘点教程](https://themajunjian.github.io/starpage-post/kit/READING_PROMPT.txt) · [复制给 AI](https://themajunjian.github.io/starpage-post/?view=guide#ai)
+
+旧作品无需改动。作者需要时可以让 AI 复用现有资料，确认后再添加导读或复杂画格。作者端也能按所选范围另存 CBZ、EPUB 和 TXT。
+
 有省流版的作品支持在阅读设置中切换画质。创作者可用[压缩工具](https://themajunjian.github.io/starpage-post/kit/compress-comic.mjs)在本机准备 WebP 图片，正文和译图由作者仓库提供。书城可在作者授权后存放封面展示副本。
 
 [![风的来信 · 星页邮局原创示例，点击试读](public/samples/wind/banner.webp)](https://themajunjian.github.io/starpage-post/?sample=wind)

@@ -1,7 +1,7 @@
 import { readFileSync, statSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { MAX_TEXT, TEXT } from '../src/novel.ts'
-import { inspectNovel, chapterProblem, chapterTitles } from '../src/novelChecks.ts'
+import { inspectNovel, chapterProblem, chapterTitles, chapterLimits } from '../src/novelChecks.ts'
 import { inferComic, parseVolumes, serialize, MAX_MANIFEST } from '../src/model.ts'
 import {
   badEncoding, inspectComic, tooLarge,
@@ -40,12 +40,13 @@ export function inspectDirectory(root, options={}) {
     const parsed=inspectNovel({...optionsForCheck,text,inspect:undefined})
     if (!parsed.novel) return parsed
     const titles=chapterTitles(parsed.novel)
+    const limits=chapterLimits(parsed.novel)
     optionsForCheck.inspect=path=>{
       if (!TEXT.test(path)) return examine(path,join(root,path))
       try {
         const file=join(root,path)
         const size=statSync(file).size
-        return chapterProblem(size,size>MAX_TEXT?undefined:readFileSync(file),path,titles.get(path))
+        return chapterProblem(size,size>MAX_TEXT?undefined:readFileSync(file),path,titles.get(path),limits.get(path),options.paragraphs)
       } catch { return {code:'unreadable_text',message:'无法读取正文文件。'} }
     }
   }

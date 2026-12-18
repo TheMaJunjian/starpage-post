@@ -7,6 +7,9 @@ import { inspectLetter } from './letter.ts'
 import { INBOX_ID, mayExposeDetails } from './postman.ts'
 import { PROJECT } from './sources.ts'
 import './feedback.css'
+import { listedByKey } from './library.ts'
+import type { LiteImages } from './lite.ts'
+import { bakedRevision, checkRevision } from './revision.ts'
 
 type Availability = 'checking'|'open'|'closed'|'unknown'
 function useIssues(repo?:string) {
@@ -86,9 +89,9 @@ function Review({to,draft,edit,warn}:{to:Destination;draft:Draft;edit:()=>void;w
   </>
 }
 
-type Props={book:Book;pos:Position;edition:Edition;lite:boolean;proof:boolean;close:()=>void}
+type Props={book:Book;pos:Position;edition:Edition;lite:boolean;images?:LiteImages;proof:boolean;close:()=>void}
 
-export default function FeedbackDialog({book,pos,edition,lite,proof,close}:Props) {
+export default function FeedbackDialog({book,pos,edition,lite,images,proof,close}:Props) {
   const {comic}=book
   const page=comic.chapters[pos.chapter].pages[pos.page]
   const [topic,choose]=useState<Topic>(comic.feedback===false?'阅读器故障':topics[0])
@@ -99,7 +102,24 @@ export default function FeedbackDialog({book,pos,edition,lite,proof,close}:Props
   const section=useRef<HTMLDivElement>(null)
   const to=destination(book,topic,proof)!
   const reader=topic==='阅读器故障'
-  const draft=feedbackDraft({book,pos:reportPosition(page,pos,panel),edition,lite,proof,topic,detail,message})
+  const [revision,lock]=useState(()=>proof?undefined:bakedRevision(book,lite))
+  const [busy,setBusy]=useState(false)
+  const [error,setError]=useState('')
+  const job=useRef<AbortController|null>(null)
+  useEffect(()=>()=>job.current?.abort(),[])
+  async function check(){
+    const controller=job.current=new AbortController()
+    setBusy(true);setError('')
+    try{
+      if(lite&&!images)throw Error('省流版清单尚未载入。')
+      const ref=history.state?.liteRef
+      const config=typeof ref==='string'&&/^[a-f0-9]{40}$/.test(ref)?{ref}:listedByKey.get(book.key)?.lite??{}
+      const value=await checkRevision(book,config,lite?images:undefined,controller.signal)
+      if(!controller.signal.aborted)lock(value)
+    }catch{if(!controller.signal.aborted)setError('未能核对版本，可能是清单已变化或网络不可用。仍可使用当前链接。')}
+    finally{if(!controller.signal.aborted)setBusy(false)}
+  }
+  const draft=feedbackDraft({book,pos:reportPosition(page,pos,panel),edition,lite,proof,topic,detail,message,revision})
   const target=draft.recipient?'星页公开收件箱':reader?'星页邮局':book.source.kind==='sample'?'星页邮局 · 样例作者':'作品作者'
   const title=step==='demo'?'免登录演练':step==='review'?'预览反馈':'读者反馈'
   useLayoutEffect(()=>{
@@ -139,7 +159,15 @@ export default function FeedbackDialog({book,pos,edition,lite,proof,close}:Props
         </label>
         {draft.recipient?<p className="feedback-hint">星页公开收件箱 · 登录 GitHub 后提交。预览不发送，请勿填写隐私。</p>:
           <p className="feedback-hint">给{target} · {to.kind==='github'?'公开 Issue':to.kind==='form'?'作者表单':to.kind==='email'?'作者邮箱':'仅复制'}。请勿填写隐私信息。预览不会发送内容。</p>}
-        <button className="primary" disabled={!message.trim()} onClick={()=>show('review')}>预览反馈<ArrowRight size={16}/></button>
+        {draft.version?<p className="feedback-hint">
+          <a className="link" href={draft.version} target="_blank" rel="noreferrer">查看核对快照 · {revision?.sha.slice(0,8)}</a>
+          {revision?.lite?' · 省流 '+revision.lite.slice(0,8):''}　仅核对清单，若画面已变化请
+          <button className="link" onClick={()=>lock(undefined)}>移除快照</button>
+        </p>:book.source.kind==='github'&&!proof&&!book.inferred&&<div>
+          <button className="link" disabled={busy} onClick={()=>void check()}>{busy?'正在核对版本…':'核对并附上版本'}</button>
+          <p className="feedback-hint">{error||'可选。只向 GitHub 查询公开提交和清单，便于比对更新前后。不会发送草稿。'}</p>
+        </div>}
+        <button className="primary" disabled={!message.trim()||busy} onClick={()=>show('review')}>预览反馈<ArrowRight size={16}/></button>
         {draft.recipient&&<button className="link feedback-edit" disabled={!message.trim()} onClick={()=>show('demo')}>
           <Mail size={16}/>免登录演练（仅本机）
         </button>}

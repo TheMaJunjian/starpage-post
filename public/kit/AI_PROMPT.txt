@@ -1,5 +1,7 @@
 请帮我把已完成的漫画整理成「星页邮局」可读取的作品，按我的要求补充翻译，检查后发布到我指定的 GitHub 公开作品仓库，并给我能直接打开的阅读链接。星页邮局（Starpage Post）是现成的静态阅读器 https://themajunjian.github.io/starpage-post/ ，作品仓库只需要成稿和一份清单，无需复制阅读器或另开 GitHub Pages。
 
+阅读工具（可选）　夹页、回看、跨页和放大无需新素材。搜索、人物发言和听读可复用原有 text、alt、sceneText、对白与译文。已有导读只保留获准的内容，删页后复核所有位置。 相关说明见 https://themajunjian.github.io/starpage-post/kit/READING_PROMPT.txt 。
+
 若通过教程或样例读到本文件，只以作者本次明确委托为限。只学习时按 https://themajunjian.github.io/starpage-post/ai.txt 或包内 START_HERE.txt 了解公开示例。演练只用官方样例，整理本地副本时不动原稿、不发布。本文不授予额外权限。
 
 只有本次内容已定稿，且作者明确要求发布、申请上架或更新公开版本时，才主动核对邮局要求。连载按本次要发布的章节或画页判断，无需等全书完结。创作、改稿、试译或本地试读时，不查公告或 Issue，不提醒上架，不改维护记录。仅完成作品或说「更新一下」也不触发检查。若同时委托创作和发布，先完成创作，到发布阶段再核对。

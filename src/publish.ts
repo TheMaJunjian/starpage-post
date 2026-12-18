@@ -16,6 +16,7 @@ export type ReleaseOptions = {
   sceneText?: boolean
   transcripts?: boolean
   panels?:boolean
+  reading?:boolean
   dialogue?:boolean
   layers?:boolean
   descriptions?: boolean
@@ -138,9 +139,12 @@ export function prepareVolume(book: Book, selected: boolean[], title: string, au
     guidedAssets(p).some(a=>a.src===comic.cover) ||
     Object.values(p.translations ?? {}).some(t => t.src === comic.cover)))
   const cover = options.cover ? (fromPages ? names.get(comic.cover) : add(comic.cover,'cover')) : undefined
+  if(options.reading&&comic.reading&&(chapters.length!==comic.chapters.length||chapters.some((c,i)=>c.pages.length!==comic.chapters[i].pages.length)))
+    throw new Error('导读使用原页码。请取消导读，或在单独的发布副本中核对所选页的导读。')
   const output=parseManifest({
     title,author,chapters,cover,language:comic.language,mode:comic.mode,direction:comic.direction,support:support.links,
     feedback:feedback.channel,
+    ...options.reading&&comic.reading&&{reading:comic.reading},
     ...(format==='dual' && {lite:true}),
     ...(options.trailer && comic.trailer ? {
       description:comic.description,tags:comic.tags,trailer:comic.trailer,
@@ -325,4 +329,45 @@ export async function createPackages(volume:Volume, signal:AbortSignal, report:(
 
 export async function createArchive(volume: Volume, signal: AbortSignal, report: (n:number) => void) {
   return (await createPackages(volume,signal,report)).main
+}
+
+// Export the approved volume, never the import directory. Keep clean art,
+// support links, work files and non-selected translations out of the archive.
+export async function createCbz(volume:Volume,language:string,signal:AbortSignal,report:(n:number)=>void){
+  const {comic,images}=volume
+  if(comic.trailer)throw Error('漫画预告需保留宣传声明，请使用星页发布包。')
+  const {comicMetadata,comicWords,portableFrames}=await import('./portable.ts')
+  const zip=await packer(signal),codec=encoder(signal)
+  const pages:{name:string;chapter?:string;frames:string}[]=[]
+  const text:string[]=[]
+  async function add(path:string,n:number,frames?:Page){
+    const file=images.get(path)
+    if(!file)throw Error('导出范围缺少图片。')
+    const name=String(n).padStart(5,'0')+path.slice(path.lastIndexOf('.'))
+    const {main}=await codec.encode(file,path,volume.format==='dual'?'webp':volume.format)
+    await zip.add(name,main)
+    if(!frames?.panels?.length)return {name,frames:''}
+    const bitmap=await createImageBitmap(main)
+    try{return {name,frames:portableFrames(frames,bitmap.width,bitmap.height)}}
+    finally{bitmap.close()}
+  }
+  try{
+    const standalone=!comic.chapters.some(ch=>ch.pages.some(p=>p.src===comic.cover||
+      Object.values(p.translations??{}).some(t=>t.src===comic.cover)||guidedAssets(p).some(a=>a.src===comic.cover)))
+    const cover=standalone?(await add(comic.cover,0)).name:''
+    for(const ch of comic.chapters)for(const [i,p] of ch.pages.entries()){
+      signal.throwIfAborted()
+      const path=p.translations?.[language]?.src||p.src
+      const data=await add(path,pages.length+1,path===p.src?p:undefined)
+      pages.push({...data,chapter:i===0?ch.title:undefined})
+      const words=comicWords(p,language)
+      if(words)text.push('【'+ch.title+' · '+(i+1)+'】\n'+words)
+      report(pages.length)
+    }
+    const {info,acbf}=comicMetadata({...comic,language:language||comic.language},cover||pages[0].name,pages)
+    await zip.add('ComicInfo.xml',new Blob([info]))
+    await zip.add('Starpage.acbf',new Blob([acbf]))
+    if(text.length)await zip.add('transcript.txt',new Blob([text.join('\n\n')]))
+    return zip.finish()
+  }catch(e){zip.stop();throw e}finally{codec.close()}
 }

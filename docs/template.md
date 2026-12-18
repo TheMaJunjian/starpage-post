@@ -4,6 +4,8 @@
 
 这是 [星页邮局](https://themajunjian.github.io/starpage-post/) 的可运行样例《风的来信》。解压后直接选择「打开仓库 → 本地文件夹」，打开含有 `comic.json` 的这一层文件夹。
 
+在第一话第二页点「阅读工具 → 此处导读」可细看信封或查看同一幕的小说。样例中 `reading` 的位置和内容只用于《风的来信》。整理自己的作品时先移除样例导读。按需参考 [AI 盘点教程](https://themajunjian.github.io/starpage-post/kit/READING_PROMPT.txt)和[详细格式](https://github.com/TheMaJunjian/starpage-post/blob/main/docs/reading.md)。
+
 在线演示开放了部分画面的「漫画明信片」。本模板已清除所有摘图设置。若同意读者截取某几页并分享署名卡片，请分别指定原图页码和译图页码，或参考[授权字段示例](https://github.com/TheMaJunjian/starpage-post/blob/main/docs/format.md#漫画明信片)。不填写则关闭。
 
 ## 先检查样例

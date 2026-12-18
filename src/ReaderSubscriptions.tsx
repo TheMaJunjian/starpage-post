@@ -1,0 +1,96 @@
+import { useEffect, useState } from 'react'
+import { Bell, BellRing, RotateCw } from 'lucide-react'
+import { readSaved,sampleByKey,writeSaved } from './library.ts'
+import { parseManifest,type Entry } from './model.ts'
+import { parseNovel,type Work } from './novel.ts'
+import { rawUrl,requestText } from './sources.ts'
+import { additions,baseline,canFollow,watched,type Baseline,type ListingContent } from './subscriptions.ts'
+
+const list=()=>watched(readSaved('subscriptions'))
+export function changeFollow(key:string,baseline?:Baseline) {
+  const rest=list().filter(s=>s.key!==key)
+  if(baseline)rest.unshift({key,baseline})
+  return rest.length<=100&&writeSaved('subscriptions',rest)
+}
+export function Follow({book}:{book:Work}) {
+  const [active,set]=useState(()=>list().some(s=>s.key===book.key))
+  const [error,fail]=useState(false)
+  if(!canFollow(book))return null
+  return <>
+    <button className="nt-item" aria-pressed={active} onClick={()=>{
+      const ok=changeFollow(book.key,active?undefined:baseline(book))
+      fail(!ok)
+      if(ok)set(!active)
+    }}>{active?<BellRing/>:<Bell/>}<span>{active?'已订阅更新':'订阅更新'}<small>{active?'点击取消订阅':'进书架时查新章'}</small></span></button>
+    {error&&<p role="alert">订阅未保存，请检查本机存储或 100 部订阅上限。</p>}
+  </>
+}
+async function current(entry:Entry,signal:AbortSignal):Promise<ListingContent>{
+  const s=entry.source
+  if(s.kind==='sample'){
+    const work=sampleByKey.get(entry.key)
+    if(work)return work
+  }else if(s.kind==='github'&&!s.file){
+    const raw=await requestText(rawUrl(s,s.novel?'novel.json':'comic.json'),signal)
+    if(raw){
+      const data=JSON.parse(raw.replace(/^\uFEFF/,''))
+      return s.novel?{novel:parseNovel(data,{reading:true})}:{comic:parseManifest(data,{reading:true})}
+    }
+  }
+  throw Error('无法核对目录')
+}
+type Result={fresh?:number[]|null; title?:string; next?:Baseline; error?:boolean}
+export function ReaderSubscriptions({books,open}:{books:Entry[];open:(entry:Entry,chapter:number)=>void}){
+  const [n,bump]=useState(0)
+  const [statuses,set]=useState<Record<string,Result>>({})
+  const [failed,fail]=useState(false)
+  const subs=list().flatMap(w=>{
+    const book=books.find(b=>b.key===w.key)
+    return book?[{book,before:w.baseline}]:[]
+  })
+  const signature=subs.map(s=>s.book.key).join('\n')
+  useEffect(()=>{
+    const abort=new AbortController()
+    const pending=[...subs]
+    set({})
+    async function worker(){
+      while(pending.length&&!abort.signal.aborted){
+        const {book,before}=pending.shift()!
+        let res:Result
+        try{
+          const work=await current(book,abort.signal)
+          const fresh=additions(before,work)
+          const title=fresh?.length?('novel'in work?work.novel:work.comic).chapters[fresh[0]].title:undefined
+          res={fresh,title,next:baseline(work)}
+        }catch{res={error:true}}
+        if(!abort.signal.aborted)set(s=>({...s,[book.key]:res}))
+      }
+    }
+    void worker();void worker()
+    return ()=>abort.abort()
+  },[signature,n])
+  if(!subs.length)return null
+  const rows=subs.map(it=>({...it,res:statuses[it.book.key]}))
+  const news=rows.filter(r=>r.res?.fresh?.length||r.res?.fresh===null)
+  const pending=rows.filter(r=>!r.res).length
+  const errors=rows.filter(r=>r.res?.error).length
+  function change(key:string,next?:Baseline){
+    const ok=changeFollow(key,next)
+    fail(!ok)
+    if(ok)set(s=>({...s,[key]:{fresh:[],next}}))
+  }
+  return <details className="nt-subscriptions">
+    <summary><Bell size={17}/><strong>我的订阅 · {subs.length}</strong>
+      <span role="status">{news.length?news.length+' 部有新章':pending?'正在核对…':errors?'未能全部核对':'暂无新章'}{errors?' · '+errors+' 部未核对':''}</span></summary>
+    <div className="nt-sub-info"><p>打开书架时只核对订阅作品的目录，不下载正文。记录保存在本机。</p>
+      <button className="link" disabled={pending>0} onClick={()=>bump(n+1)}><RotateCw size={15}/>重新检查</button></div>
+    {rows.map(({book,res})=><div key={book.key} className="nt-sub-row">
+      <strong>{book.title}</strong>
+      {!res?'核对中…':res.error?'核对失败，保留原记录':res.fresh===null?'有新章，顺序变化请查看目录':
+        res.fresh?.length?<button className="link" onClick={()=>open(book,res.fresh![0])}>新增 {res.fresh.length} {book.novel?'章':'话'} · {res.title} · 去阅读</button>:'暂无新章'}
+      {res?.next&&(res.fresh===null||!!res.fresh?.length)&&<button className="link" onClick={()=>change(book.key,res.next)}>标为已知</button>}
+      <button className="link" onClick={()=>change(book.key)}>取消订阅</button>
+    </div>)}
+    {failed&&<p role="alert">浏览器未能保存变更。</p>}
+  </details>
+}

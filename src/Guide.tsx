@@ -229,6 +229,15 @@ export default function Guide({add, read, check, preview}: {preview:(work:Work)=
             <a className="link" href="./samples/ferry/comic.json" target="_blank" rel="noreferrer">示例清单<ArrowUpRight size={15}/></a>
             <a className="link" href={PROJECT_URL+'/blob/main/docs/dialogue.md'} target="_blank" rel="noreferrer">旁读格式说明<ArrowUpRight size={15}/></a>
           </div>
+          <div className="pace-examples">
+            <h4>同一封信，换一种读法</h4>
+            <p>打开《风的来信》，点顶部的「阅读工具」和「此处导读」。可以细看信封，也可以跳到小说写这封信的那一段。普通作品无需另做标注。</p>
+            <div className="guide-buttons">
+              <a className="secondary" href="?sample=wind&ch=1&page=2">看漫画原页</a>
+              <a className="secondary" href="?sample=wind-text&ch=1&p=9">读小说同一幕</a>
+              <a className="link" href="./kit/READING_PROMPT.txt" target="_blank" rel="noreferrer">AI 导读教程<ArrowUpRight size={15}/></a>
+            </div>
+          </div>
           <details className="guide-support" ref={artBox}>
             <summary>开画前可选 · 让创作 AI 保留素材<ChevronDown size={17}/></summary>
             <p>这份提示词只帮助创作者提前保留需要的本地素材。已经定稿的作品可以直接使用上方的发布提示词。</p>

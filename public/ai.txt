@@ -31,6 +31,7 @@
 - 已确认漫画，读 https://themajunjian.github.io/starpage-post/kit/AI_PROMPT.txt 。作者希望互动或已有互动数据时再读上述互动漫画教程。只在本地整理时，把专用发布提示词当作格式参考，只执行授权步骤。
 - 已确认小说，读 https://themajunjian.github.io/starpage-post/kit/NOVEL_PROMPT.txt 。
 - 已确认漫画预告，读 https://themajunjian.github.io/starpage-post/kit/TRAILER_PROMPT.txt 。
+- 阅读工具会复用已有原图、正文、对白与译文。作者需要盘点或导读时，读 https://themajunjian.github.io/starpage-post/kit/READING_PROMPT.txt 。经授权使用本地检查器的 --reading-plan 列出可复用位置。无需给普通发布新增标注。不要把索引或未获准公开的材料放进作品仓库。
 - 招牌、菜单等画内文字的点按翻译，读 https://themajunjian.github.io/starpage-post/kit/SCENE_TEXT_PROMPT.txt 。正在创作时只按需保留已有文字和位置。定稿后按授权标注、翻译与检查。
 - 已获准的漫画翻译，读 https://themajunjian.github.io/starpage-post/kit/TRANSLATE_PROMPT.txt 。
 - 压缩、双画质及省流核验，读 https://themajunjian.github.io/starpage-post/kit/LITE_PROMPT.txt 。仅处理获准的阅读副本。

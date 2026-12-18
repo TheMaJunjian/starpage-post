@@ -4,6 +4,17 @@
 
 [打开网页检查工具](https://themajunjian.github.io/starpage-post/?view=check) · [下载独立脚本](https://themajunjian.github.io/starpage-post/kit/check-comic.mjs) · [SHA-256](https://themajunjian.github.io/starpage-post/kit/check-comic.mjs.sha256) · [完整发布提示词](../public/kit/AI_PROMPT.txt) · [清单格式](format.md)
 
+## 选查可复用的资料
+
+`--reading-plan` 自动输出 JSON，增加 `readingPlan`。按书种列出现有文字、画格、台词、译文或实际段数。只盘点，不生成剧情或改文件。参见[导读说明](reading.md)。
+
+```sh
+node check-comic.mjs 作品目录 --reading-plan
+node check-novel.mjs 小说目录 --reading-plan
+```
+
+普通检查也会核对可选的导读位置、跳转方向、不规则画格与挖空区域。整本小说段号要用本机目录或读取到相关正文的验收流程核对。外部作品的实际对应关系、分支是否符合原意、是否剧透和允许公开的范围都需要作者确认。没有这些资料时不用添加。
+
 ## 增量对比和线上验收
 
 [给 AI 的完整操作说明](https://themajunjian.github.io/starpage-post/kit/RELEASE_PROMPT.txt) · [独立工具](https://themajunjian.github.io/starpage-post/kit/release-review.mjs) · [SHA-256](https://themajunjian.github.io/starpage-post/kit/release-review.mjs.sha256)

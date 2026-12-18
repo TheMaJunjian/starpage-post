@@ -2,6 +2,7 @@ import { basename, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { contactOptions } from '../src/feedbackChannel.ts'
 import { serialize } from '../src/model.ts'
+import { readingPlan } from '../src/readingPlan.ts'
 import { locationOf, requiredLanguages } from '../src/checks.ts'
 import { inspectDirectory } from './inspect-directory.mjs'
 export { inventory } from './image-files.mjs'
@@ -27,6 +28,7 @@ node check-comic.mjs <作品目录> [选项]
 node check-novel.mjs <小说目录> [选项]
   --novel                 指定 novel.json，核对 UTF-8 正文与逐章译文
   --json                  输出 JSON 报告，供 AI 或脚本解析
+  --reading-plan          加入可复用资料与位置索引，自动使用 JSON，不含正文
   --strict                任何提醒也会导致检查不通过
   --release               检查独立发布目录，拒绝清单外的文件及多余字段
   --require-trailer       要求漫画预告资料，防止误发成普通漫画
@@ -40,7 +42,8 @@ node check-novel.mjs <小说目录> [选项]
 退出码 0 通过，1 清单或素材有问题，2 参数或读取错误。`
 
 export function run(args) {
-  const json=args.includes('--json')
+  const plan=args.includes('--reading-plan')
+  const json=args.includes('--json')||plan
   try {
     if (args.includes('--help') || args.includes('-h')) { console.log(help); return 0 }
     const options={novel:basename(process.argv[1]||'')==='check-novel.mjs',infer:false,strict:false,release:false,required:[]}
@@ -52,7 +55,7 @@ export function run(args) {
       else if (arg==='--strict') options.strict=true
       else if (arg==='--release') options.release=true
       else if (arg==='--require-trailer') options.requireTrailer=true
-      else if (arg==='--json') continue
+      else if (arg==='--json'||arg==='--reading-plan') continue
       else if (['--require-lang','--require-text','--require-images','--require-scene'].includes(arg)) {
         const kind=arg==='--require-lang'?'any':arg==='--require-text'?'text':arg==='--require-scene'?'scene':'images'
         const values=requiredLanguages(args[++i]||'',kind)
@@ -64,7 +67,9 @@ export function run(args) {
     if (options.infer && (options.novel || json || options.required.length || options.strict || options.release || options.requireTrailer)) {
       throw new Error('--infer 只输出推断的清单，请将它单独运行。')
     }
-    const {report,comic}=inspectDirectory(resolve(dir||'.'),options)
+    const paragraphs=plan?new Map():undefined
+    const {report,comic,novel}=inspectDirectory(resolve(dir||'.'),{...options,paragraphs})
+    if(plan&&(comic||novel))report.readingPlan=readingPlan(comic||novel,paragraphs)
     const s=report.summary
     if (json) console.log(JSON.stringify(report,null,2))
     else if (options.infer && report.ok) process.stdout.write(serialize(comic))
@@ -72,6 +77,7 @@ export function run(args) {
       if (report.novel) console.log((report.ok?'✓ 通过':'✗ 未通过')+'  '+(s.title||'novel.json')+' · '+s.chapters+' 章 · '+s.checkedFiles+' 个文件')
       else console.log(`${report.ok?'✓ 通过':'✗ 未通过'}  ${s.title||'comic.json'} · ${s.chapters} 话 · ${s.pages} 页 · ${s.checkedFiles} 个文件`)
       if (report.trailer) console.log('  漫画预告 · '+report.trailer+' · 需人工复核授权、外链、画面和译文是否剧透。')
+      if (report.reading) console.log('  导读 · '+Object.values(report.reading).reduce((sum,n)=>sum+n,0)+' 项。请试读每个指向与揭晓位置，同幕对应关系需另行核实。')
       if (report.feedbackChannel) console.log('  读者反馈 · '+contactOptions[report.feedbackChannel]+' · 核对接收方式与公开授权，无需发送测试消息。')
       if (report.supportProviders) console.log('  支持作者 · '+report.supportProviders.join('、')+' · 只检查地址格式，请自行核对收款人。')
       if (report.sceneText) {

@@ -1,4 +1,6 @@
 星页邮局 · 给创作者 AI 的画内文字翻译说明
+
+阅读工具（可选）　画内文字会被搜索和听读复用。核对复杂画格中的文字中心点是否落在实际可见区域，避免把后文带到前一格。 相关说明见 https://themajunjian.github.io/starpage-post/kit/READING_PROMPT.txt 。
 https://themajunjian.github.io/starpage-post/kit/SCENE_TEXT_PROMPT.txt
 
 先看作者本次委托，只处理指定作品、画页和语言。教程与样例不授予读写文件、联网处理私稿、发布或上架的权限。

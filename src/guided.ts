@@ -1,9 +1,10 @@
 import { isObject, label, picture } from './manifest.ts'
+import { containsPoint, readShape } from './panelShape.ts'
 import type { Page, Position } from './model.ts'
 
 export type Point = [number,number]
 export type Rect = [number,number,number,number]
-export type ArtPanel = { id:string; rect:Rect }
+export type ArtPanel = { id:string; rect:Rect; outline?:Point[]; holes?:Point[][] }
 export const sceneKinds={sign:'招牌',menu:'菜单',notice:'告示',screen:'屏幕',letter:'信件',ticket:'票据',sound:'拟声词',other:'画内文字'} as const
 export type SceneText = ArtPanel & {text:string;kind?:keyof typeof sceneKinds}
 export type Line = {
@@ -48,7 +49,7 @@ function point(raw:unknown,where:string):Point {
   }
   return [raw[0],raw[1]]
 }
-function box(raw:unknown,where:string,bleed=false):Rect {
+export function box(raw:unknown,where:string,bleed=false):Rect {
   if (!Array.isArray(raw)||raw.length!==4||!raw.every(number)) throw new Error(where+' 应为 [左,上,宽,高] 四个数字。')
   const [x,y,w,h]=raw
   if (w<=0 || h<=0 || (bleed ?
@@ -77,8 +78,11 @@ export function readGuides(page:Record<string,unknown>,field:string,reading=fals
   if (page.panels!==undefined) {
     const ids=new Set<string>()
     result.panels=items(page.panels,field+'.panels',128,(entry,where)=>{
-      const p=row(entry,['id','rect'],where)
-      return {id:distinct(p.id,where,ids),rect:box(p.rect,where+'.rect')}
+      const p=row(entry,['id','rect','outline','holes'],where)
+      const panel:ArtPanel={id:distinct(p.id,where,ids),rect:box(p.rect,where+'.rect')}
+      try {Object.assign(panel,readShape(p,panel.rect,where))}
+      catch(e){if(!reading)throw e}
+      return panel
     })
   }
   if (page.dialogue===undefined) return result
@@ -229,7 +233,7 @@ export function sceneRegions(page:Page,pos:Position) {
   const [x,y,w,h]=panel.rect
   return regions.filter(({rect:[left,top,width,height]})=>{
     const cx=left+width/2,cy=top+height/2
-    return cx>=x&&cx<x+w&&cy>=y&&cy<y+h
+    return cx<x+w&&cy<y+h&&containsPoint(panel,[cx,cy])
   })
 }
 export function stepsFor(page:Page,focus:Focus) {

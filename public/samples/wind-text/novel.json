@@ -10,6 +10,12 @@
   ],
   "cover": "cover.webp",
   "description": "海岛邮差小满收到了一封十年后寄来的信。信上是她自己的字迹，只有一个请求，今晚，请点亮灯塔。",
+  "reading": [
+    { "kind": "companion", "at": { "ch": 1, "p": 9 }, "title": "致十年前的我", "to": "?sample=wind&ch=1&page=2" },
+    { "kind": "character", "at": { "ch": 1, "p": 11 }, "title": "小满", "text": "从小学三年级起，她就把“我”字的最后一撇写得很长。" },
+    { "kind": "note", "at": { "ch": 1, "p": 13 }, "title": "信上的称呼", "text": "收信人写的是“致十年前的我”，这句请求却直接叫出了小满的名字。" },
+    { "kind": "echo", "at": { "ch": 3, "p": 11 }, "title": "信纸右下角的橘子汁", "to": { "ch": 1, "p": 8 } }
+  ],
   "chapters": [
     {
       "id": "letter",

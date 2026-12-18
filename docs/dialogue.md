@@ -1,5 +1,7 @@
 # 漫画的逐格、旁读与换画
 
+**矩形画格可以继续使用。** 复杂轮廓可选填 `panels[].outline` 和 `holes`。人物发言、搜索、点句听读会复用现有对白。原位旁注、口述、前文呼应与分支等见[阅读工具及格式说明](https://github.com/TheMaJunjian/starpage-post/blob/main/docs/reading.md)。
+
 [试读《明早的船》](https://themajunjian.github.io/starpage-post/?sample=ferry&ch=1&page=1) · [看发布清单](../public/samples/ferry/comic.json) · [下载完整教学包](https://themajunjian.github.io/starpage-post/kit/dialogue-template.zip) · [发布前检查](https://themajunjian.github.io/starpage-post/?view=check&release=1)
 
 这些是 [comic.json v1](format.md) 中**可选的页面字段**。原有漫画无须修改。按作者确定的阅读顺序处理已定稿内容。不用新画、拆图或增加图层就能继续发布。需要给创作工具的素材说明时另见[开画前指南](art-prep.md)。

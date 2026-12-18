@@ -22,7 +22,15 @@ export function useQuality(book:Book, prefs:Preferences, setPrefs:(p:Preferences
   const retry=()=>{setError('');setAttempt(n=>n+1)}
   const choose=useCallback((value:boolean)=>{
     if (lite===value) return
-    if (!proof) history.replaceState({...history.state,lite:value},'')
+    if (!proof) {
+      const url=new URL(location.href)
+      if(book.source.kind==='github'&&/^[a-f0-9]{40}$/.test(book.source.ref)){
+        url.searchParams.set('quality',value?'lite':'original')
+        if(value&&/^[a-f0-9]{40}$/.test(history.state?.liteRef))url.searchParams.set('liteRef',history.state.liteRef)
+        else url.searchParams.delete('liteRef')
+      }
+      history.replaceState({...history.state,lite:value},'',url.href.replaceAll('%2F','/'))
+    }
     else setLocal(undefined)
     setLite(value)
     setError('')
@@ -31,7 +39,9 @@ export function useQuality(book:Book, prefs:Preferences, setPrefs:(p:Preferences
   useEffect(()=>{
     if (proof || !lite || images) return
     const request=new AbortController()
-    loadLite(book.source,book.comic,listing?.lite??{},request.signal).then(result=>{
+    const fixed=history.state?.liteRef
+    const pinned=book.source.kind==='github'&&/^[a-f0-9]{40}$/.test(book.source.ref)&&typeof fixed==='string'&&/^[a-f0-9]{40}$/.test(fixed)
+    loadLite(book.source,book.comic,pinned?{ref:fixed}:listing?.lite??{},request.signal).then(result=>{
       if (!request.signal.aborted) setImages(result)
     }).catch(e=>{
       if (!request.signal.aborted) setError(message(e))

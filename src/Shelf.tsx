@@ -7,6 +7,7 @@ import { browse, defaults, formats, genreTags, matches, matchesFormat, personalB
 import { releaseLabels, releaseText, type FilmStatus } from './trailer.ts'
 import { languageName } from './editions.ts'
 import type { Work } from './novel.ts'
+import { ReaderSubscriptions } from './ReaderSubscriptions.tsx'
 import { type Entry, type Progress, type Source } from './model.ts'
 import { PROJECT_URL } from './sources.ts'
 import { Cover, GitHub, IconButton } from './ui.tsx'
@@ -136,6 +137,8 @@ function Hero({ data, read, favorite, quality, setQuality, cache, format }: Comm
 }
 
 type ShelfProps = Common & {
+  active:boolean
+  openChapter:(entry:Entry,chapter:number)=>void
   view: View
   storeFilters: Filters
   setStoreFilters: (next: Filters) => void
@@ -323,6 +326,7 @@ export function Shelf(props: ShelfProps) {
           </div>
           <p>收藏、读过和导入的作品只在本机显示。</p>
         </div>}
+      {!store&&!isHistory&&props.active&&<ReaderSubscriptions books={personalList} open={props.openChapter}/>}
       {list.length ? <div className={'book-list '+layout}>
         {list.map((row,i)=><BookCard key={row.book.key} row={row} props={props} eager={i<5}/>)}
       </div>:<div className="empty">

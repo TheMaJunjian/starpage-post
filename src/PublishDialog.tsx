@@ -12,6 +12,7 @@ import { contactOptions, readFeedback, type Contact } from './feedbackChannel.ts
 import { supportFromFields, type SupportLinks } from './support.ts'
 import { trailerLabel } from './trailer.ts'
 import './publish.css'
+import { createCbz } from './publish.ts'
 
 function Review({volume}: {volume:Volume}) {
   const {comic, data, images, format, bytes} = volume
@@ -46,6 +47,7 @@ function Review({volume}: {volume:Volume}) {
     <p>{languages.map(l=>[l.name,l.textCount ? l.textCount+' 页译文':'',l.imageCount ? l.imageCount+' 页译图':'',l.sceneCount?l.sceneCount+' 处画内译文':''].filter(Boolean).join(' ')).join('，') || '未包含译文或译图'}</p>
     {scenes>0&&<p>包含 {scenes} 处画内文字的原文与位置。</p>}
     {panels>0&&<p>包含 {panels} 个画格的位置与阅读顺序。</p>}
+    {comic.reading&&<p>将公开 {comic.reading.length} 条导读，含其中所有文字与去向。请核对这些资料的公开范围。</p>}
     {guided.length>0&&<p>包含 {guided.length} 页旁读、{guided.reduce((n,p)=>n+(p.dialogue?.lines.length||0),0)} 句原文和 {guided.reduce((n,p)=>n+(p.dialogue?.layers?.length||0),0)} 个图层。请确认所有独立素材都允许公开下载。</p>}
     {!!cards.length && <p>允许制作漫画明信片的页码按发布包重新编号。{cards.join('，')}。</p>}
     <p>作品反馈 · {comic.feedback===false?'已关闭':!comic.feedback?'公开 Issue 草稿（默认作品仓库）':
@@ -98,6 +100,8 @@ export function PublishDialog({book, close}: {book: Book; close: () => void}) {
   const [volume,setVolume] = useState<Volume>()
   const [error, setError] = useState('')
   const [progress, setProgress] = useState('')
+  const [edition,selectEdition]=useState('')
+  const [portable,done]=useState('')
   const [finished, setFinished] = useState<{main:Blob;lite?:Blob}>()
   const fileName=title.trim().replace(/[<>:"/\\|?*\r\n]/g,'-').slice(0,75)
   const task = useRef<AbortController | null>(null)
@@ -124,6 +128,7 @@ export function PublishDialog({book, close}: {book: Book; close: () => void}) {
       dialogue:list.filter(p=>p.dialogue).length,layers:list.some(p=>p.dialogue?.layers)}
   },[comic,selected,ranges])
   const all = selected.every(Boolean)
+  const fullSelection=all&&selection.pages===comic.chapters.reduce((n,ch)=>n+ch.pages.length,0)
   const busy = !!progress
 
   function translate(code:string, key:keyof TranslationSelection, value:boolean) {
@@ -146,11 +151,12 @@ export function PublishDialog({book, close}: {book: Book; close: () => void}) {
   }
   const sharing=Object.values(options.postcards??{}).some(fields=>Object.values(fields).some(value=>value.trim()))
   function review() {
+    selectEdition('');done('')
     setError('')
     if (support.problem) {setError(support.problem.message);return}
     if (feedback.problem) {setError(feedback.problem);return}
     try { setVolume(prepareVolume(book, selected, title, author, {
-      ...options,ranges,support:support.links,feedback:feedback.channel??'issues',
+      ...options,reading:fullSelection&&options.reading,ranges,support:support.links,feedback:feedback.channel??'issues',
     })) }
     catch (e) { setError(message(e)) }
   }
@@ -170,6 +176,17 @@ export function PublishDialog({book, close}: {book: Book; close: () => void}) {
     } finally {
       if (!aborter.signal.aborted) setProgress('')
     }
+  }
+  async function cbz(bundle:Volume){
+    const controller=task.current=new AbortController()
+    setError('');done('');setProgress('正在准备漫画…')
+    try{
+      const file=await createCbz(bundle,edition,controller.signal,n=>setProgress('正在整理第 '+n+' 页'))
+      if(controller.signal.aborted)return
+      const name=fileName+(edition?'-'+edition:'')+'.cbz'
+      downloadBlob(file,name);done('已生成 '+name+' · '+byteLabel(file.size))
+    }catch(e){if(!controller.signal.aborted)setError(message(e))}
+    finally{if(!controller.signal.aborted)setProgress('')}
   }
 
   return <Modal title={finished?'发布包已生成':volume?'核对发布内容':'导出发布包'} close={close} variant="publish-dialog">
@@ -196,6 +213,18 @@ export function PublishDialog({book, close}: {book: Book; close: () => void}) {
       </div>
     </> : volume ? <>
       <Review volume={volume}/>
+      {!volume.comic.trailer&&<details className="nt-convert">
+        <summary>另存为 CBZ 漫画</summary>
+        <p>只导出已选的整页和文字。保留原图画格顺序（ACBF）和所选文字稿，译图缺页时用原图。动态气泡、视差、打赏和反馈入口不随包导出。仅供本地下载。</p>
+        <div className="nt-buttons">
+          {availableLanguages(volume.comic).length>0&&<select aria-label="CBZ 语言" value={edition} disabled={busy} onChange={e=>{selectEdition(e.target.value);done('')}}>
+            <option value="">原版</option>
+            {availableLanguages(volume.comic).map(t=><option value={t.code} key={t.code}>{t.name}</option>)}
+          </select>}
+          <button className="secondary" disabled={busy} onClick={()=>void cbz(volume)}><Download size={16}/>下载 CBZ</button>
+        </div>
+        {portable&&<p role="status">{portable}</p>}
+      </details>}
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="modal-actions">
         <button className="secondary" onClick={()=>{setError('');setVolume(undefined)}} disabled={busy}>上一步</button>
@@ -265,6 +294,9 @@ export function PublishDialog({book, close}: {book: Book; close: () => void}) {
         </div>
         <p className="hint">读者可点招牌、菜单等查看原文。勾选原文与位置后，可再选要公开的画内译文。</p>
       </>}
+      {comic.reading&&<><h3>作品导读</h3><label><input type="checkbox" disabled={!fullSelection} checked={fullSelection&&!!options.reading}
+        onChange={e=>setOptions({...options,reading:e.target.checked})}/>公开清单内的全部 {comic.reading.length} 条导读</label>
+        <p className="hint">仅完整导出时可选。请核对旁注、角色、幕后和跳转等全部信息。如引用格或句，还需选中相应画格或对白。</p></>}
       {(selection.panels || selection.dialogue>0) && <>
         <h3>分格与旁读（可选）</h3>
         <div className="release-extras">

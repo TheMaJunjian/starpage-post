@@ -176,6 +176,8 @@
 }
 .spotlight-stage .guided-view { touch-action:pan-y pinch-zoom; }
 .spotlight-mask, .spotlight-fog { position:absolute; display:block; inset:0; pointer-events:none; }
+.guided-art, .spotlight-contours { position:absolute; display:block; inset:0; width:100%; height:100%; }
+.spotlight-contours { fill:none; stroke:var(--focus-accent); overflow:visible; }
 .spotlight-fog { background:var(--bar); background:color-mix(in srgb,var(--bar) 92%,var(--tools)); }
 .spotlight-fog canvas {
   width:100%; height:100%; display:block; opacity:.48;

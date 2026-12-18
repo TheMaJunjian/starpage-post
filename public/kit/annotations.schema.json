@@ -34,7 +34,7 @@
           "scenePositions": {
             "description": "仅按已有画内文字 id 调整选区，原文和各语种译文保留。省略未改的编号。",
             "type": "array", "minItems": 1, "maxItems": 128,
-            "items": {"$ref": "comic.schema.json#/$defs/panel"}
+            "items": {"allOf": [{"$ref": "comic.schema.json#/$defs/panel"}, {"properties":{"outline":false,"holes":false}}]}
           },
           "positions": {
             "description": "按已有台词编号校正画格关联或位置，null 表示移除相应的关联或坐标。",

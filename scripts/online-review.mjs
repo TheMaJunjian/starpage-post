@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import { metadata, novelMetadata } from '../src/catalog.ts'
 import { inspectComic, imageProblem } from '../src/checks.ts'
-import { chapterProblem, chapterTitles, inspectNovel } from '../src/novelChecks.ts'
+import { chapterProblem, chapterTitles, chapterLimits, inspectNovel } from '../src/novelChecks.ts'
 import { blocksOf, MAX_TEXT, TEXT } from '../src/novel.ts'
 import { MAX_MANIFEST, sourceKey } from '../src/model.ts'
 import { LITE_BRANCH, parseLite } from '../src/lite.ts'
@@ -107,7 +107,7 @@ function pick(work,novel,paths,all,local,target) {
   return {paths:[...selected],mode:diff?'sample+changes':'sample'}
 }
 
-async function checkFiles(selected,total,resolve,verify,titles) {
+async function checkFiles(selected,total,resolve,verify,titles,limits) {
   const report={total,checked:0,passed:0,bytes:0,unverified:total-selected.length,problems:[],omitted:0}
   const verified=new Map()
   for (const path of selected) {
@@ -117,7 +117,7 @@ async function checkFiles(selected,total,resolve,verify,titles) {
       const text=TEXT.test(name)
       const file=await request(url,text?MAX_TEXT:100*MiB,!text)
       report.bytes+=file.bytes
-      const problem=text?chapterProblem(file.bytes,file.data,path,titles.get(path)):imageProblem(name,file.bytes,file.data)
+      const problem=text?chapterProblem(file.bytes,file.data,path,titles.get(path),limits?.get(path)):imageProblem(name,file.bytes,file.data)
       if (problem) throw new Error(problem.message)
       verify(path,file)
       verified.set(path,{bytes:file.bytes,sha256:file.sha256})
@@ -204,7 +204,7 @@ export async function inspectPublished(options,prepared) {
       throw new Error('阅读链接的段落超出本章范围。')
     }
     if (local&&local.get(path)?.sha256!==asset.sha256) throw new Error('公开文件与本地发布副本的 SHA-256 不一致。')
-  },titles)
+  },titles,novel?chapterLimits(work):undefined)
   result.files=files
   if (target) {
     const {reader,...position}=target

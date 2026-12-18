@@ -1,6 +1,8 @@
 import { beginCheck, type Input, type Problem, type Report } from './checks.ts'
 import { isObject, message } from './model.ts'
 import { blocksOf, decodeText, MAX_TEXT, parseNovel, type Novel } from './novel.ts'
+import { destinations } from './readingGuide.ts'
+import { guideSummary } from './readingPlan.ts'
 
 export function looksLikeNovel(text:string) {
   try {
@@ -10,11 +12,23 @@ export function looksLikeNovel(text:string) {
   } catch {return false}
 }
 
-export function chapterProblem(size:number,bytes?:ArrayBuffer,file='',title=''):Problem|undefined {
+export function chapterLimits(novel:Novel){
+  const limits=new Map<string,number>()
+  for(const item of novel.reading??[])for(const a of destinations(item)){
+    const path=novel.chapters[a.ch-1].src
+    limits.set(path,Math.max(limits.get(path)??0,a.p??0))
+  }
+  return limits
+}
+export function chapterProblem(size:number,bytes?:ArrayBuffer,file='',title='',last=0,counts?:Map<string,number>):Problem|undefined {
   if (!size) return {code:'empty_text',message:'正文是空文件。请补充这一章。'}
   if (size>MAX_TEXT) return {code:'text_too_large',message:'章节超过 2 MiB，请拆分成多个章节。'}
   if (!bytes) return
-  try {blocksOf(decodeText(bytes),file,title)}
+  try {
+    const count=blocksOf(decodeText(bytes),file,title).length
+    counts?.set(file,count)
+    if(last>count)return {code:'reading_paragraph',message:'reading 引用了第 '+last+' 段，按阅读器分段本章仅有 '+count+' 段。'}
+  }
   catch (e) {return {code:'invalid_text',message:message(e)}}
 }
 export function chapterTitles(novel:Novel) {
@@ -27,7 +41,7 @@ export function chapterTitles(novel:Novel) {
 }
 function extraFields(data:unknown) {
   const extra=(obj:unknown,fields:string[])=>isObject(obj) && Object.keys(obj).some(k=>!fields.includes(k))
-  if (!isObject(data) || !Array.isArray(data.chapters) || extra(data,['version','title','author','description','language','tags','status','cover','chapters','support'])) return true
+  if (!isObject(data) || !Array.isArray(data.chapters) || extra(data,['version','title','author','description','language','tags','status','cover','chapters','support','reading'])) return true
   for (const ch of data.chapters) {
     if (extra(ch,['id','title','src','translations'])) return true
     if (isObject(ch?.translations) && Object.values(ch.translations).some(t=>extra(t,['title','src']))) return true
@@ -45,6 +59,7 @@ export function inspectNovel(input:Input):{report:Report;novel?:Novel} {
   if (input.requireTrailer) bad({code:'missing_trailer',message:'小说不能用作漫画预告，请关闭预告要求或选择正确的目录。'})
   const s=report.summary
   s.title=novel.title
+  if(novel.reading)report.reading=guideSummary(novel.reading)
   s.chapters=novel.chapters.length
   s.images=novel.cover?1:0
   const norm=(path:string)=>path.normalize('NFC').toLowerCase()

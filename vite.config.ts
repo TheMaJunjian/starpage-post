@@ -17,6 +17,7 @@ export default defineConfig({
   plugins: [react()],
   worker: {format:'es'},
   define: {
+    __STAR_RELEASE__: JSON.stringify(process.env.GITHUB_SHA||''),
     __UPDATES__: JSON.stringify(JSON.parse(readFileSync('public/updates.json','utf8'))),
     __LISTING_PROMPT__: JSON.stringify(readFileSync('public/kit/LISTING_PROMPT.txt','utf8')),
     __UPDATE_PROMPT__: JSON.stringify(readFileSync('public/kit/UPDATE_PROMPT.txt','utf8')),

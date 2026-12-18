@@ -17,6 +17,15 @@ const make=(book,overrides={})=>feedbackDraft({book,pos,edition:{language:'',ima
   topic:'画面问题',message:'右上角的手是不是画反了？',detail:'窗边',...overrides})
 const github={kind:'github',repo:PROJECT}
 
+test('a verified revision preserves the inbox recipient and cannot substitute an arbitrary fixed link',()=>{
+  const sha='a'.repeat(40),lite='b'.repeat(40)
+  const draft=make(dragon,{revision:{sha,lite}})
+  assert.ok(draft.body.includes('liteRef='+lite))
+  assert.equal(inspectLetter(dragon,draft.body)?.recipient,DRAGON)
+  assert.equal(inspectLetter(dragon,draft.body.replace('liteRef='+lite,'liteRef='+'c'.repeat(40))),undefined)
+  assert.equal(inspectLetter(dragon,draft.body.replace('ref='+sha,'ref=untrusted')),undefined)
+})
+
 test('only the two works use the public inbox, independent of subscriptions, lite assets and creator overrides',()=>{
   for (const work of [ferry,sample('ferry-pages'),dragon,{...dragon,source:repoSource(DRAGON.toLowerCase(),'main')}]) {
     for (const topic of topics) {
