@@ -1,6 +1,6 @@
 import { PROJECT, PUBLIC_URL, repoSource } from '../src/sources.ts'
 import { catalogEntry } from './catalog.mjs'
-import { assets, publicBytes, repoInfo, revision, today } from './listing-check.mjs'
+import { assets, listingReader, publicBytes, repoInfo, revision, today } from './listing-check.mjs'
 
 // Check the actual public GitHub API, Git object hashes and media paths.
 // This path has no request writer and can never register a teaching sample.
@@ -19,4 +19,4 @@ export async function rehearse(read=publicBytes) {
     console.log('Checked '+kind+' '+checked+'/'+total+' files')
   }
 }
-if (import.meta.main) await rehearse()
+if (import.meta.main) await rehearse(listingReader(process.env.LISTING_TOKEN))

@@ -82,7 +82,7 @@ https://github.com/OWNER/REPO/blob/main/books/river/novel.json
 
 - 自动登记表为 [catalog/automatic.json](../catalog/automatic.json)，人工书目为 [catalog/works.json](../catalog/works.json)。两者构建成同一份 `catalog.json`。自动条目的 `community.issue` 是来源帖编号。发布只保存作品摘要、公开仓库定位和必要的核验记录，不拉取作者代码执行。提交人身份不决定署名。
 - [自动上架工作流](../.github/workflows/auto-list.yml) 串行处理投稿。只读检查和登记分开。写入前复核当前清单、来源版本、申请状态和分支，使用旧文件 SHA 防止并发覆盖。写权限只交给登记步骤，固定写本项目的登记表。随后直接复用 [Pages 工作流](../.github/workflows/pages.yml) 构建最新主分支，独立的回执步骤只在来源帖回应。
-- 规则变更时，工作流用官方样例只读演练。也可以在项目根目录运行 `node scripts/listing-rehearsal.mjs`。本地 `node --test tests/auto-listing.test.mjs` 不访问网络。若主分支的保护规则不允许工作流写入，请保留原帖并走人工通道，不向站点注入个人令牌。
+- 规则变更时，工作流用官方样例只读演练。GitHub Actions 的临时凭据只用于向 GitHub API 查询仓库、分支和文件目录及本项目的获准操作。作品清单、图片、音频、章节与正式书目均匿名读取，不向网页或作者仓库提供凭据。也可以在项目根目录运行 `node scripts/listing-rehearsal.mjs`。本地 `node --test tests/auto-listing.test.mjs` 不访问网络。若主分支的保护规则不允许工作流写入，请保留原帖并走人工通道，不向站点注入个人令牌。
 - 收到明确撤回并核对申请权后，移除对应的 `entries` 或人工书目，按下文清理单独授权的登记。将例如 `{"repo":"OWNER/REPO","path":"books/wind","novel":true}` 加入登记表的 `withdrawn`。漫画与预告省略 novel，根目录填空字符串。同仓库其他目录仍能提交，更换分支不会绕过撤回。重新收录需先核实恢复意愿。临时故障不要写入撤回表。
 - `blocked` 支持按指定的 `issue:编号`、`repo:仓库编号`、`owner:账号编号` 或仓库全名限制自动登记。仅在明确的处置范围内使用，不因连接失败设置。希望将某个自动条目设为推荐时，核实后将该条目的 work 移入人工目录，保留原上架日期，在同一次变更中移除对应自动登记。
 

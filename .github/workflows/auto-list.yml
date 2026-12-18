@@ -34,6 +34,8 @@ jobs:
           node-version: 24
           package-manager-cache: false
       - run: node scripts/listing-rehearsal.mjs
+        env:
+          LISTING_TOKEN: ${{ github.token }}
 
   screen:
     if: >-
@@ -63,6 +65,8 @@ jobs:
           package-manager-cache: false
       - id: check
         run: node --max-old-space-size=512 scripts/listing-actions.mjs screen
+        env:
+          LISTING_TOKEN: ${{ github.token }}
 
   register:
     needs: screen

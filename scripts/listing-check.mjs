@@ -59,8 +59,22 @@ export function parseApplication(issue) {
   return source
 }
 
-// Fixed GitHub origins. No client credential, cookie, checkout, command,
-// workflow artifact or redirect from an applicant repository is used.
+// A runner shares the anonymous API IP quota with other jobs. Its ephemeral
+// token is only for these GitHub REST metadata GETs, never for an asset URL,
+// the application site, a redirect, or any code from the applicant.
+export function listingReader(token,send=fetch) {
+  return (url,max)=>publicBytes(url,max,(address,options)=>{
+    const target=new URL(address)
+    if(target.origin==='https://api.github.com'&&token){
+      requireThat(/^\/repos\/[\w-]+\/[\w.-]+(?:\/branches\/[\w.-]+|\/git\/trees\/[a-f0-9]{40})?$/.test(target.pathname)&&
+        (!target.search||target.search==='?recursive=1'),'address')
+      return send(address,{...options,method:'GET',headers:{...options.headers,Authorization:'Bearer '+token}})
+    }
+    return send(address,options)
+  })
+}
+
+// Public assets and the published catalog must always work anonymously.
 export async function publicBytes(url,max,send=fetch) {
   const target=new URL(url)
   const catalog=target.origin+target.pathname===PUBLIC_URL+'catalog.json'
@@ -70,7 +84,9 @@ export async function publicBytes(url,max,send=fetch) {
     headers:{'user-agent':'Starpage-Post-Listing'}})
   if (!response.ok||Number(response.headers.get('content-length'))>max) {
     await response.body?.cancel()
-    throw new Review(response.status===404?'address':response.ok?'review':'network')
+    const error=new Review(response.status===404?'address':response.ok?'review':'network')
+    error.httpStatus=response.status
+    throw error
   }
   const parts=[]
   let size=0

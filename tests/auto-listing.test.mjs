@@ -12,7 +12,7 @@ import { INBOX_ID } from '../src/postman.ts'
 import { assetsOf, manifestName } from '../scripts/release-files.mjs'
 import { automaticPath, buildCatalog } from '../scripts/catalog.mjs'
 import { prepareUpdates } from '../scripts/updates.mjs'
-import { append, blobSha, checkListing, parseApplication, publicBytes, today } from '../scripts/listing-check.mjs'
+import { append, blobSha, checkListing, parseApplication, listingReader, publicBytes, today } from '../scripts/listing-check.mjs'
 import { client, register, screen, trusted, matches, acknowledge } from '../scripts/listing-actions.mjs'
 
 const load=name=>readFileSync(name,'utf8')
@@ -276,6 +276,27 @@ test('deployment failures and unavailable or mismatched live data never close th
     assert.doesNotMatch(calls.at(-1).body.body,/核实上架|@|ignored title/)
   }
 })
+test('the Actions reader authenticates GitHub metadata only, never the applicant files or the live catalog',async()=>{
+  const seen=[]
+  const read=listingReader('test-only',async(url,options)=>{
+    seen.push(url)
+    const metadata=new URL(url).origin==='https://api.github.com'
+    assert.equal(options.credentials,'omit')
+    assert.equal(options.redirect,'error')
+    assert.equal(options.headers.Authorization,metadata?'Bearer test-only':undefined)
+    if(metadata)assert.equal(options.method,'GET')
+    return new Response('ok')
+  })
+  for(const url of [root+'studio/books',root+'studio/books/branches/main',
+    root+'studio/books/git/trees/'+revision+'?recursive=1',PUBLIC_URL+'catalog.json',
+    'https://raw.githubusercontent.com/studio/books/main/comic.json']) {
+    assert.equal((await read(url,80)).toString(),'ok')
+  }
+  for(const url of [root+'studio/books/issues','https://api.github.com/user',root+'studio/books?redirect=1',
+    'https://api.github.com.invalid/repos/studio/books']) await assert.rejects(read(url,80),/address/)
+  assert.equal(seen.length,5)
+})
+
 test('anonymous public reads are limited in size, reject redirects and never send a platform token',async()=>{
   for (const address of ['http://api.github.com/unsafe','https://github.com/fake','https://elsewhere.invalid',
     PUBLIC_URL+'index.html',PUBLIC_URL+'catalog.json/extra','https://raw.githubusercontent.com.bad.test','https://user@api.github.com/repos/a/b']) {
@@ -337,7 +358,7 @@ test('default branch, grammar, prompt and offline handoff agree on one machine-r
   assert.equal(automation.issue.titlePrefix,autoTitle)
   assert.deepEqual(parseApplication({...f.issue,body:automation.issue.bodyTemplate.replace('{manifest}',manifestLink(f.s))}),f.s)
   assert.ok(load('.github/ISSUE_TEMPLATE/auto-list.yml').includes('label: 公开清单'))
-  for(const file of ['public/kit/LISTING_PROMPT.txt','public/llms.txt','README.md','docs/catalog.md','docs/ai.md']){
+  for(const file of ['public/kit/LISTING_PROMPT.txt','public/ai.txt','public/llms.txt','README.md','docs/catalog.md','docs/ai.md']){
     assert.ok(load(file).includes(publishRequest),file)
   }
   for (const id of ['manga','novel','trailer','printed','dialogue']) {

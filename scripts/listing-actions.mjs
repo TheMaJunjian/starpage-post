@@ -5,7 +5,7 @@ import { PROJECT, PUBLIC_URL, PROJECT_URL, repoSource, rawUrl, readerLink } from
 import { MAX_MANIFEST, sourceKey } from '../src/model.ts'
 import { automaticPath, readAutomatic, catalogEntry } from './catalog.mjs'
 import { append, blobSha, checkListing, optedIn, parseApplication, reason, reasons,
-  publicBytes, repoInfo, requireThat, revision } from './listing-check.mjs'
+  listingReader, publicBytes, repoInfo, requireThat, revision } from './listing-check.mjs'
 
 const site='https://api.github.com/repos/'+PROJECT
 const positive=n=>Number.isSafeInteger(n)&&n>0
@@ -144,10 +144,11 @@ async function main() {
   const step=process.argv[2]
   if (!trusted(env,event)) return output({status:'ignored'})
   const {issue}=event
-  if (step==='screen') return output(await screen(issue))
+  const read=listingReader(env.LISTING_TOKEN)
+  if (step==='screen') return output(await screen(issue,readAutomatic(),read))
   const api=client(env.LISTING_TOKEN,issue.number)
   if (step==='register') {
-    try {return output(await register(issue,env.CANDIDATE,env.EXPECTED_HEAD,api))}
+    try {return output(await register(issue,env.CANDIDATE,env.EXPECTED_HEAD,api,read))}
     catch(e) {return output({status:reason(e)})}
   }
   requireThat(step==='receipt')
