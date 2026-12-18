@@ -48,6 +48,8 @@
 
 点顶部的「阅读工具」或按 B，可以临时夹页、回看刚读过的内容、加书签、编排选读路线、订阅更新。有文字时可以搜索或听读。漫画支持按住放大和左右合看。个人足迹保存在本浏览器。
 
+试试[《明早的船》](https://themajunjian.github.io/starpage-post/?sample=ferry&ch=1&page=1&focus=page)的「阅读工具 → 听读与口述 → 连续朗读」。漫画带有署名时，可让不同人物和旁白使用不同的设备声音，支持[选声、试听和报名字设置](docs/reading.md#分角色朗读)。
+
 试试[《风的来信》中的信封](https://themajunjian.github.io/starpage-post/?sample=wind&ch=1&page=2)。打开「阅读工具 → 此处导读」，可以跟着小满的视线看向灯塔，或跳到[小说同一段](https://themajunjian.github.io/starpage-post/?sample=wind-text&ch=1&p=9)。
 
 [全部阅读工具与可选导读](docs/reading.md) · [作者 AI 盘点教程](https://themajunjian.github.io/starpage-post/kit/READING_PROMPT.txt) · [复制给 AI](https://themajunjian.github.io/starpage-post/?view=guide#ai)

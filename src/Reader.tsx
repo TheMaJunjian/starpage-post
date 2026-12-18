@@ -390,7 +390,7 @@ export function Reader({book, pos, edition, prefs, setPrefs, move:advance, leave
   function keyDown(e: KeyboardEvent) {
     if (panel || e.metaKey || e.altKey || e.ctrlKey || e.defaultPrevented) return
     const target = e.target as HTMLElement
-    if (target.tagName === 'INPUT' || target.tagName === 'SELECT' || target.tagName === 'TEXTAREA') return
+    if (target.closest('.voice-dialog,input,select,textarea')) return
     if (target.closest('.caption-body,.guided-list') && ['PageUp','PageDown','ArrowUp','ArrowDown','Home','End',' '].includes(e.key)) return
     if (target.closest('button,a') && (e.key === 'Enter' || e.key === ' ')) return
     const view = viewport.current!
@@ -513,7 +513,7 @@ export function Reader({book, pos, edition, prefs, setPrefs, move:advance, leave
     </div>}
     </div>
 
-    {guided ? <GuidedStage paused={!!panel} alreadyRead={cue=>hasRead(notes.data,book,{...at,focus:'transcript',cue})} regions={regions} showScene={showScene} key={c+':'+p+':'+focus} book={book} pos={pos} edition={edition}
+    {guided ? <GuidedStage notes={notes} paused={!!panel} alreadyRead={cue=>hasRead(notes.data,book,{...at,focus:'transcript',cue})} regions={regions} showScene={showScene} key={c+':'+p+':'+focus} book={book} pos={pos} edition={edition}
       solid={prefs.veil==='solid'} rtl={rtl} prevPage={!!prev} nextLabel={!next?trailer?'预告结束':'阅读完成':next.chapter===c?'下一页':extraChapter(book.comic.chapters[next.chapter].title)?'读番外':entry.volumes?'下一卷':'下一话'}
       original={original} images={images} lite={lite} retry={quality.retry} qualityError={quality.error}
       turn={turn} changeFocus={changeFocus} seek={cue=>move({chapter:c,page:p,focus,cue,pace:pos.pace})}

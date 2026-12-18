@@ -6,7 +6,7 @@
 
 ## 选查可复用的资料
 
-`--reading-plan` 自动输出 JSON，增加 `readingPlan`。按书种列出现有文字、画格、台词、译文或实际段数。只盘点，不生成剧情或改文件。参见[导读说明](reading.md)。
+`--reading-plan` 自动输出 JSON，增加 `readingPlan`。按书种列出现有文字、画格、台词、译文或实际段数。漫画的 `capabilities.counts.roleVoices` 统计可供[分角色朗读](reading.md#分角色朗读)的原文页数，`totals.voicedSpeakers` 统计有非停顿台词的不同署名数。它们不代表设备有多少音色。只盘点，不生成剧情或改文件。参见[导读说明](reading.md)。
 
 ```sh
 node check-comic.mjs 作品目录 --reading-plan

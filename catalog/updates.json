@@ -2,6 +2,16 @@
   "version": 1,
   "updates": [
     {
+      "id": "2026-12-role-voices",
+      "date": "2026-12-18",
+      "scope": "comic",
+      "level": "info",
+      "title": "署名台词可以分角色朗读",
+      "summary": "阅读器复用文字稿和动态对白的 speaker，读者可按人物选用设备音色。已有作品无需修改、制作配音、更新省流版或重新上架。",
+      "steps": [],
+      "guide": "reading"
+    },
+    {
       "id": "2026-12-printed-comics",
       "date": "2026-12-18",
       "scope": "comic",

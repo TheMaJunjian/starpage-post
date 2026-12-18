@@ -2,7 +2,8 @@ import { useEffect, useId, useMemo, useRef } from 'react'
 import { Play, Repeat1, Square, Volume2 } from 'lucide-react'
 import { contours } from './panelShape.ts'
 import { dots, itemRegions, itemText, kindLabel, readingSteps, type Region } from './transcript.ts'
-import { useVoice } from './useVoice.ts'
+import { RoleVoices, useReaderVoice } from './RoleVoices.tsx'
+import type { Notes } from './useNotebook.ts'
 import type { Book, Edition, Position } from './model.ts'
 
 // Independent cutouts form a union, even if two text boxes overlap.
@@ -22,9 +23,9 @@ export function InkHighlight({areas}:{areas:Region[]}){
   </svg>
 }
 
-export function PrintedRail({book,pos,edition,seek,paused,alreadyRead}:{alreadyRead?:(id:string)=>boolean;book:Book;pos:Position;edition:Edition;seek:(id:string)=>void;paused?:boolean}){
+export function PrintedRail({book,notes,pos,edition,seek,paused,alreadyRead}:{alreadyRead?:(id:string)=>boolean;book:Book;notes:Notes;pos:Position;edition:Edition;seek:(id:string)=>void;paused?:boolean}){
   const page=book.comic.chapters[pos.chapter].pages[pos.page]
-  const {play,stop,available,playing,error}=useVoice()
+  const {play,stop,available,playing,error,names}=useReaderVoice(book,notes)
   const voiceStep=useRef<string|undefined>(undefined)
   const language=edition.language
   const sequence=useMemo(()=>{
@@ -36,7 +37,7 @@ export function PrintedRail({book,pos,edition,seek,paused,alreadyRead}:{alreadyR
       const original=itemText(page,row)||description
       const text=translation||original||'…'
       const ms=!description&&(row.kind==='pause'||dots(text))?row.ms??850:undefined
-      return {row,translation,original,text,ms,speaker:row.speaker,lang:translation?language:book.comic.language,
+      return {row,translation,original,text,ms,speaker:row.speaker,lang:translation?language:book.comic.language||'zh-CN',
         role:row.speaker||(description?'动作':silent?'无对白':kindLabel[row.kind])}
     })
   },[book,page,pos.chapter,pos.page,language])
@@ -62,6 +63,8 @@ export function PrintedRail({book,pos,edition,seek,paused,alreadyRead}:{alreadyR
   return <aside className="guided-rail ink-rail" aria-label="原图逐句字幕">
     <div className="guided-summary">
       <span>{panel>=0?'第 '+(panel+1)+' 格 · ':''}{index+1} / {sequence.length}</span>
+      {names&&!paused&&<RoleVoices names={names} notes={notes} compact stop={stop} lang={lang}
+        visible={[sequence[index],...previous.map(i=>sequence[i])]}/>}
       <span>{!boxes.length?'仅字幕':row.regions||row.sceneId?'原字高亮':'画格高亮'}</span>
     </div>
     <div className="ink-current" key={row.id} aria-live="polite" tabIndex={0}>

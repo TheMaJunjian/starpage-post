@@ -53,7 +53,7 @@ export function useNotebook(book:Work,enabled=true) {
       else if(d.pins.length<500)d.pins.unshift(s)
     })
   }
-  return {data,visit,save,togglePin,hold,held,clip,route,setRoute,invite,setInvite,branches,setBranches,unavailable}
+  return {data,visit,save,togglePin,hold,held,clip,route,setRoute,invite,setInvite,branches,setBranches,unavailable,persistent}
 }
 export type Notes=ReturnType<typeof useNotebook>
 

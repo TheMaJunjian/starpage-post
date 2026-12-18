@@ -86,6 +86,9 @@ const rehearsals={
 }
 const index=json({
   version:1,start:PUBLIC_URL+'ai.txt',defaultTask:'learn',workflows,
+  roleVoices:{optional:true,sources:['transcript[].speaker','dialogue.lines[].speaker'],
+    engine:'device',audioFilesRequired:false,reader:PUBLIC_URL+'?sample=ferry&ch=1&page=1&focus=page',
+    counts:['readingPlan.capabilities.counts.roleVoices','readingPlan.totals.voicedSpeakers']},
   rehearsal:{requiresAuthorRequest:true,cwd:'directory containing START_HERE.txt',runtime:'node',expect:{ok:true,errors:0,warnings:0}},
   releaseExercise:{
     requiresAuthorRequest:true,example:'guided',network:false,

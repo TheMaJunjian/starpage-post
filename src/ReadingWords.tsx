@@ -6,7 +6,8 @@ import { spotLabel, type Notebook, type Spot } from './notebook.ts'
 import { comicIndex, comicPassages, quote, searchStory, storyText, type Passage } from './readingText.ts'
 import { switchFocus } from './guided.ts'
 import { hasRead } from './notebook.ts'
-import { useVoice } from './useVoice.ts'
+import { RoleVoices, useReaderVoice } from './RoleVoices.tsx'
+import type { Notes } from './useNotebook.ts'
 import { chapterLabel } from './library.ts'
 import { Spinner } from './ui.tsx'
 
@@ -146,14 +147,14 @@ export function FindWords({book,notes,at,go,people=false}:Props&{people?:boolean
   </>
 }
 
-export function ReadAloud({book,at,go,notes}:Props){
+export function ReadAloud({book,at,go,notes}:Omit<Props,'notes'>&{notes:Notes}){
   const novel='novel'in book
   const languages=novel?novelLanguages(book.novel):availableLanguages(book.comic).map(t=>t.code)
   const [lang,setLang]=useState(at.language||'')
   const [whole,setWhole]=useState(false)
   const [rows,setRows]=useState<Passage[]>([])
   const [error,setError]=useState('')
-  const {available:speech,playing,stop,play,error:voiceError}=useVoice()
+  const {available:speech,playing,stop,play,error:voiceError,names}=useReaderVoice(book,notes)
   const [speed,setSpeed]=useState(1)
   const [repeat,setRepeat]=useState(false)
   const [limit,setLimit]=useState(40)
@@ -161,7 +162,7 @@ export function ReadAloud({book,at,go,notes}:Props){
   const guided=!!page&&at.focus!==undefined&&at.focus!=='page'
   const sentence=page?.transcript?switchFocus(page,at,'transcript'):undefined
   const pageOnly=guided&&page.text&&!page.dialogue&&!page.transcript
-  const entirePage=!!page&&hasRead(notes,book,{chapter:at.chapter,page:at.page,focus:'page'})
+  const entirePage=!!page&&hasRead(notes.data,book,{chapter:at.chapter,page:at.page,focus:'page'})
   const part=novel?book.novel.chapters[at.chapter]:undefined
   const langCode=(novel&&!part?.translations?.[lang]?'':lang)||(novel?book.novel.language:book.comic.language)||'zh-CN'
   // Paragraph numbers only identify a place in a specific text file.
@@ -193,6 +194,7 @@ export function ReadAloud({book,at,go,notes}:Props){
     {changedText&&<p className="nt-description">不同版本的分段可能不同，切换语种后从章首列出，点句子即可听读。</p>}
     {!changedText&&(guided||novel||at.cue)&&<label className="nt-check"><input type="checkbox" checked={whole} onChange={e=>setWhole(e.target.checked)}/>
       {novel?'从章首开始':'展开整页口述（含后续对白）'}</label>}
+    {names&&rows.length>0&&<RoleVoices names={names} notes={notes} lang={langCode} visible={rows.slice(0,limit)} stop={stop} speed={speed}/>}
     {speech&&rows.length>0&&<div className="nt-speech">
       {playing>=0?<button className="primary" onClick={stop}><Square size={15}/>停止朗读</button>:
         <button className="primary" onClick={()=>speak(0,true)}><Play size={15}/>连续朗读</button>}

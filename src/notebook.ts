@@ -9,7 +9,8 @@ import { availableLanguages } from './editions.ts'
 export type Spot = Position & { paragraph?:number; offset?:number; language?:string; images?:boolean; fingerprint?:number }
 export type Route = { name:string; stops:Spot[] }
 export type Stamp = {spot:Spot; times:number}
-export type Notebook = { pins:Spot[]; recent:Stamp[]; seen:Record<string,[number,number][]>; printed?:Record<string,string[]>; routes:Route[] }
+export type VoicePrefs = { enabled:boolean; names:'auto'|'always'|'never'; online:boolean; picks:Record<string,number> }
+export type Notebook = { pins:Spot[]; recent:Stamp[]; seen:Record<string,[number,number][]>; printed?:Record<string,string[]>; routes:Route[]; voices?:Record<string,VoicePrefs> }
 export const emptyNotes=():Notebook=>({pins:[],recent:[],seen:{},routes:[]})
 export const routeLimit=24
 export const keyFor=(key:string)=>'notebook:'+key
@@ -154,6 +155,16 @@ export function hasRead(data:Notebook,book:Work,s:Spot) {
 export function readNotes(book:Work,value:unknown):Notebook {
   const d=emptyNotes()
   if(!isObject(value))return d
+  // Only opt-in changes, indexed by language and opaque speaker/voice IDs.
+  // Do not persist role names, sample lines or the browser's voice inventory.
+  if('comic'in book&&isObject(value.voices))for(const [lang,v] of Object.entries(value.voices).slice(0,64)){
+    if(!/^[a-z]{2,3}(-[a-z0-9]{1,8})*$/.test(lang)||!isObject(v))continue
+    const picks:Record<string,number>={}
+    if(isObject(v.picks))for(const [id,voice] of Object.entries(v.picks).slice(0,512)){
+      if(/^(n|s\d{1,10})$/.test(id)&&typeof voice==='number'&&Number.isSafeInteger(voice)&&voice>=0)picks[id]=voice
+    }
+    ;(d.voices??={})[lang]={enabled:v.enabled!==false,online:v.online===true,names:v.names==='always'||v.names==='never'?v.names:'auto',picks}
+  }
   if(isObject(value.seen))for(const [key,ranges] of Object.entries(value.seen)){
     if(!/^\d+\.\d+\.\d+$/.test(key)||!Array.isArray(ranges))continue
     d.seen[key]=ranges.filter(r=>Array.isArray(r)&&validInt(r[0])&&validInt(r[1])&&r[0]<=r[1])

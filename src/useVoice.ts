@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { dots } from './transcript.ts'
+import type { Delivery } from './voiceRoles.ts'
 
 export type Spoken={text:string; speaker?:string; ms?:number; lang?:string}
-type Settings={series?:boolean; repeat?:boolean; rate?:number; lang?:string; onStep?:(index:number)=>void}
+type Settings={series?:boolean; repeat?:boolean; rate?:number; lang?:string; onStep?:(index:number)=>void
+  cast?:(lang:string,speaker?:string)=>Delivery|undefined}
 
 // A playback belongs to one visible reader. Invalidate the playback before
 // cancelling it because some speech engines synchronously fire an error.
@@ -47,14 +49,25 @@ export function useVoice(){
         task.timer=window.setTimeout(next,row.ms??800)
         return
       }
-      const text=remaining??((options.series&&row.speaker?row.speaker+'，':'')+row.text)
+      const lang=row.lang||options.lang||'zh-CN'
+      const part=options.cast?.(lang,row.speaker)
+      const announce=options.series&&row.speaker&&part?.announce!==false
+      const text=remaining??((announce?row.speaker+'，':'')+row.text)
       const chunk=text.match(/^[\s\S]{1,160}(?:[。！？.!?，,；]|\s|$)/u)?.[0]||Array.from(text).slice(0,140).join('')
-      const voice=task.voice=new SpeechSynthesisUtterance(chunk)
-      voice.lang=row.lang||options.lang||'zh-CN'
-      voice.rate=options.rate??1
-      voice.onend=()=>{if(chunk.length<text.length)say(i,text.slice(chunk.length));else next()}
-      voice.onerror=error
-      try{window.speechSynthesis.speak(voice)}catch{error()}
+      try{
+        const voice=task.voice=new SpeechSynthesisUtterance(chunk)
+        voice.lang=part?.voice?.lang||lang
+        if(part?.voice)voice.voice=part.voice
+        if(part)voice.pitch=part.pitch
+        voice.rate=options.rate??1
+        voice.onend=()=>{
+          if(task.voice!==voice)return
+          if(chunk.length<text.length)say(i,text.slice(chunk.length))
+          else next()
+        }
+        voice.onerror=()=>{if(task.voice===voice)error()}
+        window.speechSynthesis.speak(voice)
+      }catch{error()}
     }
     say(index)
   }

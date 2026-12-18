@@ -143,7 +143,7 @@ export default function NotebookTools(props:Props){
         {item('pins',Bookmark,data.pins.length+' 处标记')}
         {item('recap',History,'最近读过的内容')}
         {item('search',Search,'novel'in book?'查找段落':'台词与画内字')}
-        {item('listen',Volume2,'点句朗读与复读')}
+        {item('listen',Volume2,hasSpeakers?'分角色朗读与复读':'点句朗读与复读')}
         {hasSpeakers&&item('people',Users,'查看角色上次发言')}
         {characters.length>0&&item('characters',Users,'按已读位置解锁')}
         {item('routes',MapIcon,notes.invite?'有一条收到的路线':'编排与分享')}
@@ -179,7 +179,7 @@ export default function NotebookTools(props:Props){
     })}
     {section==='routes'&&<Trails {...props}/>}
     {(section==='search'||section==='people')&&<FindWords book={book} notes={data} go={go} at={at} people={section==='people'}/>}
-    {section==='listen'&&<ReadAloud book={book} go={go} at={at} notes={data}/>}
+    {section==='listen'&&<ReadAloud book={book} go={go} at={at} notes={notes}/>}
     {notes.unavailable&&<p role="alert">本机存储空间不足或不可用，改动只在本次阅读中有效。</p>}
   </Modal>
 }

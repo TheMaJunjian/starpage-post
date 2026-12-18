@@ -1,0 +1,39 @@
+.nt-dialog .voice-open {
+  width:100%; padding:10px 12px; border-radius:10px; background:var(--soft); margin-top:10px;
+  font-size:14px; font-weight:600; min-height:44px;
+}
+.nt-dialog .voice-open span { margin-left:auto; font-size:13px; font-weight:400; color:var(--muted); }
+.nt-dialog .voice-open svg:first-child { color:var(--accent); }
+.ink-rail .guided-summary .voice-open {
+  margin:0; min-height:36px; gap:4px; white-space:nowrap; font-weight:600;
+}
+.voice-dialog .modal-inside>header { margin-bottom:12px; }
+.voice-dialog .voice-toggle,.voice-names,.voice-footer {
+  display:flex; align-items:center; gap:9px; font-size:14px; min-height:42px;
+}
+.voice-toggle input { accent-color:var(--accent); width:18px; height:18px; flex:none; margin:0; }
+.voice-toggle span { margin-left:auto; color:var(--muted); font-size:13px; text-align:end; }
+.voice-dialog .voice-status { border-radius:10px; padding:10px 12px; background:var(--soft); margin:4px 0; }
+.voice-dialog p { margin:8px 0; font-size:13px; }
+.voice-names { justify-content:space-between; margin:8px 0; }
+.voice-dialog select {
+  display:block; min-height:42px; padding:5px 8px; font:inherit; font-size:16px; color:var(--ink);
+  border:1px solid var(--edge); background:var(--card); border-radius:9px; text-overflow:ellipsis;
+}
+.voice-roles { border-block:1px solid var(--line); }
+.voice-row {
+  display:grid; grid-template-columns:minmax(0,1fr) auto; gap:6px 10px; align-items:end; padding:10px 0;
+}
+.voice-row label { min-width:0; font-size:14px; font-weight:600; overflow-wrap:anywhere; }
+.voice-row select { width:100%; margin-top:5px; font-weight:400; }
+.voice-row .secondary { padding:7px 10px; min-height:42px; gap:5px; font-size:14px; }
+.voice-row small { grid-column:1/-1; color:var(--muted); }
+.voice-row .voice-remote { color:var(--accent); margin-left:8px; }
+.voice-footer { margin-top:13px; justify-content:space-between; }
+.voice-footer button { min-height:42px; }
+@media (max-width:540px) {
+  .voice-dialog .modal-inside { padding:14px 16px; }
+  .voice-row .secondary { padding-inline:8px; }
+  .voice-names select { max-width:52%; }
+  .voice-footer .primary { padding-inline:16px; }
+}

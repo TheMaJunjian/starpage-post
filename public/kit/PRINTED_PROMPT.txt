@@ -13,6 +13,7 @@ https://themajunjian.github.io/starpage-post/kit/PRINTED_PROMPT.txt
 二、获准整理时按同一份文字稿工作
 1. 保留旧清单、图片、页序、语言、反馈和省流配置。在单独副本中只修改授权字段。已排字页继续用 src 和原阅读方式。加 transcript 数组，每项一个页内稳定 id，按实际阅读顺序排列。条目共用 panelId 和可选 regions。不要同页加 dialogue、cleanSrc 或新气泡。已有真正的动态气泡、分层和换画保持原样。旧 page.text 可保留，无需抄写两份。
 2. 一条发言一项，kind 为 speech，有可靠署名才写 speaker。即使最后两句同为一人也原样保留。旁白用 narration。已有可公开动作说明用 action。有意停顿用 pause 和 ms（100 至 10000 毫秒），或保留原文纯省略号。不要把场记、私密提示词和后文梗概当场朗读。无动作文字的静默格保留 panels，不自动编剧情。
+   原图逐句和听读与口述都按 speaker 分配设备音色。保留真实署名，text 只写原句，不要再加人物前缀。读者能试听、换声或关掉分角色。不要求作者提供音色名、音频或模型。
 3. 用原图核定 panels 的顺序，整页左上为 [0,0]，右下为 [1,1]。把像素框除以整页宽高，写 rect 为 [左,上,宽,高]。逐格和整页聚焦复用 panels。缺画格时只做逐句。跨格气泡要同时调整前后画格的可见轮廓，按需使用 outline 和 holes，坐标仍相对整页，点不自交。regions 只突出已有文字，不能替代画格裁切。一个语义完整的发言跨两个气泡时只写一条，regions 放两个框。框不确定就先省略。原图始终带字，变暗、遮挡或关闭动态气泡都不能恢复被覆盖的原画。
 4. 招牌、屏幕、菜单、纸条写 sceneText，保留原文和 rect。在文字稿相应位置用 kind 为 scene 的条目以 sceneId 引用同页原字，不重复抄写，不标人物。逐句译文用 translations.en.lines 按原句 id 选填。画内译文用 translations.en.sceneText 按画内 id。没有授权就不翻译。不要用合成译图承载原图坐标。
 5. 保留或填入章节真实 title、页级 title、整数 episode。导读 reading 的 at 和 to 使用从 1 开始的 ch、page 和可选 panel 或 line，锚点按现有原作位置。用已有线索制作 echo。多处重读用作者 routes，每条提供 id、title 和 stops，可加 description 和 revealAt。所有节点及显式揭晓点都读过后才在界面显示。清单公开可直接读取，不能用来保密。

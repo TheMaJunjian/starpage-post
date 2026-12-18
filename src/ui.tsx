@@ -20,7 +20,7 @@ export function Modal({title, children, close, action, variant = ''}: {
     return () => d.close()
   }, [])
   return <dialog ref={ref} className={'modal ' + variant} aria-labelledby={id}
-    onCancel={e => { e.preventDefault(); close() }}
+    onCancel={e => { e.preventDefault(); e.stopPropagation(); close() }}
     onClick={e => { if (e.target === ref.current) close() }}>
     <div className="modal-inside">
       <header><h2 id={id}>{title}</h2>{action}<IconButton label="关闭" onClick={close}><X/></IconButton></header>

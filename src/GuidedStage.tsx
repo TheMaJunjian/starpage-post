@@ -5,6 +5,7 @@ import {
 } from 'lucide-react'
 import { pageLines } from './readingText.ts'
 import { InkHighlight, PrintedRail } from './PrintedRail.tsx'
+import type { Notes } from './useNotebook.ts'
 import { itemRegions, readingSteps, type Region } from './transcript.ts'
 import { languageName } from './editions.ts'
 import { contours, panelClip, shaped } from './panelShape.ts'
@@ -17,7 +18,7 @@ import './guided.css'
 
 type StageProps={
   book:Book; edition:Edition; pos:Position; lite:boolean; images?:LiteImages
-  solid?:boolean; rtl?:boolean; paused?:boolean; alreadyRead?:(id:string)=>boolean
+  solid?:boolean; rtl?:boolean; paused?:boolean; alreadyRead?:(id:string)=>boolean; notes:Notes
   prevPage:boolean; nextLabel:string; changeFocus:(focus:Focus)=>void
   seek:(cue?:string)=>void; turn:(direction:1|-1)=>void
   chapters:()=>void; original:()=>void; retry:()=>void; qualityError:string

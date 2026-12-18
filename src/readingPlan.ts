@@ -1,6 +1,7 @@
 import type { Comic } from './model.ts'
 import type { Novel } from './novel.ts'
 import { shaped } from './panelShape.ts'
+import { dots } from './transcript.ts'
 import { guideNames, type GuideItem } from './readingGuide.ts'
 
 export function guideSummary(items:GuideItem[]) {
@@ -26,7 +27,8 @@ export function readingPlan(work:Comic|Novel,counts?:Map<string,number>) {
       ch:i+1,paragraphs:counts?.get(part.src),translations:Object.keys(part.translations??{})
     }))}
   const summary={pages:0,text:0,dialogue:0,transcript:0,speakers:0,alt:0,sceneText:0,panels:0,outlines:0,translations:0,
-    searchable:0,wholePageOnly:0,highlight:0,localized:0,cleanSources:0,layers:0}
+    searchable:0,wholePageOnly:0,highlight:0,localized:0,cleanSources:0,layers:0,roleVoices:0}
+  const roles=new Set<string>()
   const totals={dialogueLines:0,narration:0,signedLines:0,linkedLines:0,panels:0,silentPanels:0,unassignedPanels:0,sceneRegions:0,
     textRegions:0,actions:0,pauses:0,translatable:0,authorRoutes:work.routes?.length??0,routeStops:work.routes?.reduce((n,r)=>n+r.stops.length,0)??0}
   const languages=new Map<string,{lines:number;scenes:number;pages:number}>()
@@ -58,6 +60,9 @@ export function readingPlan(work:Comic|Novel,counts?:Map<string,number>) {
     if(dialogue)summary.dialogue++
     if(transcript)summary.transcript++
     if(speakers)summary.speakers++
+    const voiced=lines.filter(l=>l.speaker&&l.text&&!dots(l.text))
+    if(voiced.length)summary.roleVoices++
+    for(const l of voiced)roles.add(l.speaker!)
     if(page.alt)summary.alt++
     if(sceneText)summary.sceneText++
     if(panels)summary.panels++
@@ -117,19 +122,20 @@ export function readingPlan(work:Comic|Novel,counts?:Map<string,number>) {
       lines:ratio(n.lines,totals.translatable),sceneText:ratio(n.scenes,totals.sceneRegions)}))
   }
   const features={
-    fullPage:summary.pages,loupe:summary.pages,searchAndListen:summary.searchable,people:summary.speakers,
+    fullPage:summary.pages,loupe:summary.pages,searchAndListen:summary.searchable,people:summary.speakers,roleVoices:summary.roleVoices,
     panelAndSpotlight:summary.panels,printedSubtitles:summary.transcript,printedHighlights:summary.highlight,
     panelSpeech:summary.localized,sceneText:summary.sceneText,dynamicBubbles:summary.dialogue,
     authorRoutes:totals.authorRoutes,translations:summary.translations,guideEntries:guide.length,
     bookmarks:summary.pages,lineBookmarks:summary.transcript+summary.dialogue,privateRoutes:summary.pages,
   }
-  return {...base,kind:work.trailer?'preview':'comic',pages,summary,totals,coverage,
+  return {...base,kind:work.trailer?'preview':'comic',pages,summary,totals:{...totals,voicedSpeakers:roles.size},coverage,
     capabilities:{available:Object.keys(features),direct:Object.entries(features).filter(([,n])=>n>0).map(([key])=>key),
       counts:features,existingSources:{text:summary.text,structured:summary.transcript+summary.dialogue,alt:summary.alt,
         panelGeometry:summary.panels,sceneText:summary.sceneText,actions:totals.actions},
       reuse:[
         {source:'src',pages:summary.pages,canUse:['fullPage','loupe','bookmarks','privateRoutes']},
         {source:'pageText',pages:summary.text,canUse:['searchAndListen'],checkBeforeReuse:['lineOrder','speakers','panelIds']},
+        {source:'speaker',pages:summary.roleVoices,canUse:['people','roleVoices'],checkBeforeReuse:['consistentSpeakerNames','deviceVoices']},
         {source:'panels',pages:summary.panels,canUse:['panelAndSpotlight'],checkBeforeReuse:['readingOrder','crossPanelBubbles']},
         {source:'transcript',pages:summary.transcript,canUse:['printedSubtitles','lineBookmarks'],checkBeforeReuse:['speakers','panelIds','regions']},
         {source:'dialogue',pages:summary.dialogue,canUse:['dynamicBubbles','lineBookmarks'],checkBeforeReuse:['unletteredSource']},
