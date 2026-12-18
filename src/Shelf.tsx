@@ -1,3 +1,4 @@
+import { comicLocation } from './comicLabels.ts'
 import { useRef, useState, type TouchEvent } from 'react'
 import { ArrowRight, BookOpen, Bookmark, ChevronLeft, ChevronRight, CirclePlus, Clapperboard, Ellipsis,
   Compass, History, LayoutGrid, LibraryBig, List, Moon, PenLine, Search, Sun, Trash2, X } from 'lucide-react'
@@ -138,7 +139,7 @@ function Hero({ data, read, favorite, quality, setQuality, cache, format }: Comm
 
 type ShelfProps = Common & {
   active:boolean
-  openChapter:(entry:Entry,chapter:number)=>void
+  openChapter:(entry:Entry,chapter:number,page?:number)=>void
   view: View
   storeFilters: Filters
   setStoreFilters: (next: Filters) => void
@@ -153,9 +154,7 @@ type ShelfProps = Common & {
 function progressText(entry:Entry,mark: Progress) {
   if (mark.finished) return entry.novel && entry.status==='ongoing'?'已追平':'已读完'
   if (entry.novel) return '第 '+(mark.chapter+1)+' 章'+(mark.percent?' · '+mark.percent+'%':'')
-  const current=entry.volumes ? (/^(?:番外|附录|特别篇)/.test(mark.chapterTitle)?'番外':'第 '+(mark.chapter+1)+' 卷')
-    : '第 '+(mark.chapter+1)+' 话'
-  return current+' · 第 '+(mark.page+1)+' 页'
+  return comicLocation(mark.chapterTitle,mark.chapter,{title:mark.pageTitle,episode:mark.episode},mark.page,'shelf')
 }
 function StoreFilters({filters,change,reset,personal}:{
   filters:Filters;change:(values:Partial<Filters>)=>void;reset:()=>void;personal:boolean

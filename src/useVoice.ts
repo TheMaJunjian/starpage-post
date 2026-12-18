@@ -1,0 +1,62 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { dots } from './transcript.ts'
+
+export type Spoken={text:string; speaker?:string; ms?:number; lang?:string}
+type Settings={series?:boolean; repeat?:boolean; rate?:number; lang?:string; onStep?:(index:number)=>void}
+
+// A playback belongs to one visible reader. Invalidate the playback before
+// cancelling it because some speech engines synchronously fire an error.
+export function useVoice(){
+  const available=typeof window.speechSynthesis!=='undefined'&&typeof SpeechSynthesisUtterance!=='undefined'
+  const [playing,status]=useState(-1)
+  const [error,fail]=useState('')
+  const active=useRef<{timer?:number;voice?:SpeechSynthesisUtterance}|undefined>(undefined)
+  const cancel=useCallback(()=>{
+    const current=active.current
+    active.current=undefined
+    if(current){
+      window.clearTimeout(current.timer)
+      if(current.voice)window.speechSynthesis.cancel()
+    }
+  },[])
+  const stop=useCallback(()=>{cancel();status(-1)},[cancel])
+  useEffect(()=>cancel,[cancel])
+  function play(rows:Spoken[],index:number,options:Settings={}){
+    stop();fail('')
+    if(!available||!rows[index])return
+    const task:NonNullable<typeof active.current>={}
+    active.current=task
+    function error(){
+      if(active.current!==task)return
+      active.current=undefined;status(-1)
+      fail('语音播放失败，请检查设备是否支持当前语言。')
+    }
+    function say(i:number,remaining?:string){
+      if(active.current!==task)return
+      const row=rows[i]
+      if(!row){active.current=undefined;status(-1);return}
+      if(remaining===undefined){status(i);options.onStep?.(i)}
+      const next=()=>{
+        if(active.current!==task)return
+        task.voice=undefined
+        if(options.series)say(i+1)
+        else if(options.repeat)say(i)
+        else {active.current=undefined;status(-1)}
+      }
+      if(row.ms||dots(row.text)){
+        task.timer=window.setTimeout(next,row.ms??800)
+        return
+      }
+      const text=remaining??((options.series&&row.speaker?row.speaker+'，':'')+row.text)
+      const chunk=text.match(/^[\s\S]{1,160}(?:[。！？.!?，,；]|\s|$)/u)?.[0]||Array.from(text).slice(0,140).join('')
+      const voice=task.voice=new SpeechSynthesisUtterance(chunk)
+      voice.lang=row.lang||options.lang||'zh-CN'
+      voice.rate=options.rate??1
+      voice.onend=()=>{if(chunk.length<text.length)say(i,text.slice(chunk.length));else next()}
+      voice.onerror=error
+      try{window.speechSynthesis.speak(voice)}catch{error()}
+    }
+    say(index)
+  }
+  return {available,playing,play,stop,error}
+}

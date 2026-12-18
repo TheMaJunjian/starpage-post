@@ -173,7 +173,7 @@ export async function inspectPublished(options,prepared) {
   const inspected=(novel?inspectNovel:inspectComic)({scope:'manifest',text,strict:options.strict,requireTrailer:options.trailer})
   const {report}=inspected
   Object.assign(result.manifest,{sha256:remote.sha256,ok:report.ok,issues:report.issues,omitted:report.omitted})
-  Object.assign(result,{summary:report.summary,languages:report.languages,guided:report.guided,sceneText:report.sceneText})
+  Object.assign(result,{summary:report.summary,languages:report.languages,guided:report.guided,sceneText:report.sceneText,printed:report.printed})
   if (!report.ok) return result
   const work=inspected.novel??inspected.comic
   result.format=formatOf(work,novel)

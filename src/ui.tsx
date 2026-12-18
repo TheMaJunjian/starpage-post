@@ -78,7 +78,7 @@ export function CopyButton({text, label = '复制链接', className = 'primary',
     <span aria-live="polite">{copied ? '已复制' : error ? '请手动复制' : label}</span>
   </button>
 }
-export function Share({url, first, close, pitch, novel, postcard}: {novel?:boolean; postcard?:()=>void; url: string; first: string; close: () => void; pitch?:string}) {
+export function Share({url, first, close, pitch, novel, postcard, locationLabel}: {locationLabel?:string; novel?:boolean; postcard?:()=>void; url: string; first: string; close: () => void; pitch?:string}) {
   const [start, setStart] = useState(false)
   const input = useRef<HTMLInputElement>(null)
   const text = useRef<HTMLTextAreaElement>(null)
@@ -92,6 +92,7 @@ export function Share({url, first, close, pitch, novel, postcard}: {novel?:boole
     <label className="field">阅读链接
       <input ref={input} type="text" readOnly value={value} onFocus={e => e.target.select()} />
     </label>
+    {!!locationLabel&&!start&&!pitch&&<p className="hint share-place">{locationLabel}</p>}
     <p className="hint">{pitch?'对方会先看到电影简介。链接不包含你的阅读进度。':'收到链接的人可以直接打开阅读，无需登录。'}</p>
     {postcard && !start && <button className="postcard-entry secondary" onClick={postcard}>
       <ImagePlus size={18}/>制作漫画明信片
@@ -101,7 +102,7 @@ export function Share({url, first, close, pitch, novel, postcard}: {novel?:boole
     </label>}
     <div className="modal-actions">
       {typeof navigator.share === 'function' && <button className="secondary" onClick={() =>
-        navigator.share({url:value,...(pitch && {text:pitch})}).catch(() => input.current?.select())}>系统分享</button>}
+        navigator.share({url:value,...(pitch?{text:pitch}:!start&&locationLabel?{text:locationLabel}:{})}).catch(() => input.current?.select())}>系统分享</button>}
       <CopyButton text={value} className={pitch?'secondary':'primary'} onFail={() => input.current?.select()}/>
       {pitch && <CopyButton text={invitation} label="复制推荐语" onFail={()=>text.current?.select()}/>}
     </div>

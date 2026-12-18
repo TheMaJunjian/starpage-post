@@ -48,7 +48,7 @@ function anchor(raw:unknown,chapters:Chapter[]|Part[],where:string):Anchor {
   }
   if(a.line!==undefined){
     const line=words(a.line,where+'.line',48)
-    if(!item.dialogue?.lines.some(l=>l.id===line))throw new Error(where+'.line 找不到对应的台词。')
+    if(!(item.transcript??item.dialogue?.lines)?.some(l=>l.id===line))throw new Error(where+'.line 找不到对应的台词。')
     return {ch,page,line}
   }
   return {ch,page}
@@ -60,7 +60,10 @@ function later(a:Anchor,b:Anchor,chapters:Chapter[]|Part[]){
   if(a.page!==b.page)return a.page>b.page
   const page=(chapters[a.ch-1] as Chapter).pages[a.page-1]
   if(a.panel&&b.panel)return page.panels!.findIndex(p=>p.id===a.panel)>page.panels!.findIndex(p=>p.id===b.panel)
-  if(a.line&&b.line)return page.dialogue!.lines.findIndex(l=>l.id===a.line)>page.dialogue!.lines.findIndex(l=>l.id===b.line)
+  if(a.line&&b.line){
+    const lines=page.transcript??page.dialogue!.lines
+    return lines.findIndex(l=>l.id===a.line)>lines.findIndex(l=>l.id===b.line)
+  }
   return false
 }
 function otherVersion(raw:unknown,toNovel:boolean,where:string) {
@@ -151,4 +154,30 @@ export function guideFields(value:unknown,chapters:Chapter[]|Part[],lenient=fals
 }
 export function destinations(item:GuideItem){
   return 'to' in item&&item.to&&typeof item.to!=='string'?[item.at,item.to]:[item.at]
+}
+export type AuthorRoute={id:string; title:string; description?:string; revealAt?:Anchor; stops:{at:Anchor;title?:string}[]}
+export function routeFields(raw:unknown,chapters:Chapter[],reading=false):{routes?:AuthorRoute[]} {
+  if(raw===undefined)return {}
+  if(!Array.isArray(raw)||!raw.length||raw.length>128){
+    if(reading)return {}
+    throw Error('routes 应为 1 至 128 条作者选读路线。')
+  }
+  const used=new Set<string>(),routes:AuthorRoute[]=[]
+  for(const [i,v] of raw.entries())try{
+    const field='routes['+i+']'
+    const item=check(v,['id','title','description','revealAt','stops'],field)
+    const id=words(item.id,field+'.id',48)
+    if(!/^[a-zA-Z0-9][a-zA-Z0-9_-]*$/.test(id)||used.has(id))throw Error(field+'.id 请使用不重复的字母、数字、短横线或下划线编号。')
+    if(!Array.isArray(item.stops)||item.stops.length<2||item.stops.length>64)throw Error(field+'.stops 请提供 2 至 64 个位置。')
+    const stops=item.stops.map((row,i)=>{
+      const key=field+'.stops['+i+']'
+      const s=check(row,['at','title'],key)
+      return {at:anchor(s.at,chapters,key+'.at'),...s.title!==undefined&&{title:words(s.title,key+'.title')}}
+    })
+    routes.push({id,title:words(item.title,field+'.title'),stops,
+      ...item.description!==undefined&&{description:words(item.description,field+'.description',1000)},
+      ...item.revealAt!==undefined&&{revealAt:anchor(item.revealAt,chapters,field+'.revealAt')}})
+    used.add(id)
+  }catch(e){if(!reading)throw e}
+  return routes.length?{routes}:{}
 }

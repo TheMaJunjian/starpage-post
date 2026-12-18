@@ -9,13 +9,18 @@ https://themajunjian.github.io/starpage-post/kit/READING_PROMPT.txt
   node tools/check-comic.mjs release --reading-plan --json
   node tools/check-novel.mjs release --reading-plan --json
 - readingPlan 中 ch、page、p 从 1 开始，review.index 是 reading 数组的零基下标。漫画 pages 给出每页有无 text、alt、已有画格与台词 id、具名台词数量、画内字 id、译文语种。summary 按页计数。小说 chapters 给出阅读器分段数和现有语种。不要把索引当作完整剧情或作者意图。没有 readingPlan 时先检查原清单能否解析。
+- 漫画用 totals 核对实际条数、画格、定位框、画内字和路线站点，coverage 查看署名、关联和翻译的分母与比例。已有导读数量看 guide，availableKinds 只表示支持范围。capabilities.direct 表示已有资料可用，capabilities.reuse 提供已有资料到功能的对应关系。逐页看 optionalInputs 与 reviewFlags。imageText 为 unverified 表示仍需对照成稿。未署名、未关联、未标注、真正无对白要分开。
+- 如作者要求核对指定页的口述顺序，在本机运行 node tools/check-comic.mjs release --reading-preview 1:2 --json 。英文用 1:2:en。输出含正文，请勿上传。普通盘点无需加此参数。
 - 返回三列，分别是已经能用的功能、作者点选后可以复用的资料、需要本人判断的地方。没有选择时保留原样。不能把资料缺少列为常规上架问题。
 
 二、复用一次，供多处阅读
 - 夹页、局部放大、前情回看、书签、跨页、选读路线、漫画反馈版本核对、书架查新均由星页处理。请勿把读者私有记录写入作品。
-- 页级 text、alt、sceneText、dialogue.lines 的 text 与 speaker、现成译文、小说正文可供搜索、认人和点句听读。原作没有署名时不要猜人物。只有经明确委托才可从图中识读已有文字，逐项标疑字、列出原页、交作者核对。不得将未核文本公开。已有清晰的稿件优先于识别。
+- 成稿已带字且有剧本时，优先读 https://themajunjian.github.io/starpage-post/kit/PRINTED_PROMPT.txt 。同页 transcript 与动态 dialogue 互斥。用稳定 id、真实 speaker、台词原文、panelId、可选多个 regions、已有译文和场景说明排列动作、旁白与停顿。画内字以 sceneId 引用。不得按交替发言猜人。无需无字图。整页聚焦和逐格共用 panels，未标格时需补坐标。人物搜索、书签、已读筛选复用这些资料。
+- 页级 text、alt、sceneText、transcript、dialogue.lines 的 text 与 speaker、现成译文、小说正文可供搜索、认人和点句听读。原作没有署名时不要猜人物。只有经明确委托才可从图中识读已有文字，逐项标疑字、列出原页、交作者核对。不得将未核文本公开。已有清晰的稿件优先于识别。
 - 需要不规则画格时才在已确认的 panels 项中加 outline 和可选 holes。rect 保留，所有点用整页左上角为原点的 0 到 1 坐标，每环 3 至 64 点，不重复首尾，最多 8 个互不接触的孔。不要推断被气泡遮住的画面。没有授权时保留矩形。
 - 仅在作者需要时另存 CBZ、EPUB 或 TXT。逐项核对实际入选页面、语种和公开范围，另存不等于公开发布。保留星页原清单，通用格式无法复现全部互动。
+
+- 真实章节名写 chapter.title，页名和原话号选填 title、episode。漫画作者选读可用顶层 routes，每部最多 128 条。每条用 id、title、可选 description、revealAt 和 2 至 64 个含 at 的 stops。仅当全部节点和显式揭晓点均读过时才显示。作者应先确认整份清单可公开。不要把读者私人路线附在作品中。
 
 三、可选导读
 确认作者需要后，先在本地列出候选及依据。保留现有编排和可用标注。不得为凑功能而虚构人物、相认、呼应、注释、幕后或结局。跨版本对照只用两部已公开或已获准同时公开的版本。作者确认内容、触发位置、去向、公开范围后，才在单独的发布副本顶层添加 reading 数组。无需使用所有种类。任何写进清单的文字都可以被公众直接看到，藏起来的提示不能保密。

@@ -29,6 +29,7 @@ export type Report = {
   }
   languages: Stats[]; issues: Finding[]; omitted: number
   sceneText?: {pages:number; regions:number; languages:{code:string; translated:number; missing:number}[]}
+  printed?: {pages:number; entries:number; regions:number; routes:number}
   guided?: {panels:number; dialoguePages:number; lines:number; frames:number; layers:number}
   postcards?: {original:number;translations:number}
   feedbackChannel?: Contact
@@ -145,11 +146,11 @@ function explainInvalid(data: unknown, reason: unknown, add: Add) {
 function extraFields(data:unknown) {
   const unexpected=(obj:unknown, fields:string[])=>isObject(obj) && Object.keys(obj).some(key=>!fields.includes(key))
   if (!isObject(data) || !Array.isArray(data.chapters)) return true
-  if (unexpected(data,['version','title','author','description','language','tags','cover','direction','mode','chapters','support','trailer','lite','feedback','reading'])) return true
+  if (unexpected(data,['version','title','author','description','language','tags','cover','direction','mode','chapters','support','trailer','lite','feedback','reading','routes'])) return true
   for (const ch of data.chapters) {
     if (unexpected(ch,['title','pages'])) return true
     for (const page of ch.pages) {
-      if (unexpected(page,['src','text','alt','translations','postcard','panels','dialogue','sceneText'])) return true
+      if (unexpected(page,['src','text','alt','translations','postcard','panels','dialogue','sceneText','episode','title','transcript'])) return true
       if (isObject(page?.translations) && Object.values(page.translations).some(t=>unexpected(t,['text','src','alt','postcard','lines','sceneText']))) return true
     }
   }
@@ -279,11 +280,19 @@ export function inspectComic(input: Input): {report: Report; comic?: Comic} {
     const original = rawChapters[i].pages[j]
     all.push({...here,item})
     s.pages++
-    if (item.text || item.dialogue) s.transcripts++
+    if (item.text || item.dialogue || item.transcript) s.transcripts++
     if (item.sceneText) {
       const summary=report.sceneText??={pages:0,regions:0,languages:[]}
       summary.pages++
       summary.regions+=item.sceneText.length
+    }
+    if(item.transcript||book.routes){
+      const stats=report.printed??={pages:0,entries:0,regions:0,routes:book.routes?.length??0}
+      if(item.transcript){
+        stats.pages++
+        stats.entries+=item.transcript.length
+        stats.regions+=item.transcript.reduce((n,t)=>n+(t.regions?.length??0),0)
+      }
     }
     if (item.panels || item.dialogue) {
       const summary=report.guided??={panels:0,dialoguePages:0,lines:0,frames:0,layers:0}

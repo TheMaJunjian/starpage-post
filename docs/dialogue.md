@@ -12,6 +12,16 @@
 
 只有原页图片时，可以在顶部切换翻页和条漫。提供画格后才有「逐格」，提供对白后才有「旁读」。整页的对白都关联到画格且顺序一致时，才会出现「逐句跟读」。不用为显示更多按钮改稿。
 
+## 已排好字的漫画
+
+只有带字成稿和剧本时，试读[原图逐句](https://themajunjian.github.io/starpage-post/?sample=printed&ch=1&page=2&focus=transcript&cue=mine&lang=en&images=0)。在原页上使用 [transcript](printed.md)，不绘制气泡，不需要 cleanSrc。缺少 panels 也能点句听读。若要按格阅读，再提供明确的画格。
+
+在本地标注工具打开作品目录或单张合成图，点「原字定位」。无文字稿时可粘贴本页数组。选择一句，调整所属画格并拖一个或多个原字框。轮廓从 JSON 导入，重标外框时会按比例缩放。画内文字位置由「画内字」校正。可先试读，再下载标注。已有文字稿的模板只包含 `textPositions` 中的 id、panelId 和 regions，保留原词、署名及顺序。`null` 表示解除画格关联或移除该句的定位框。无稿时才可用 `transcript` 新增整份文字稿。一个标注计划允许不同页用不同方式。
+
+```json
+{"chapter":1,"page":1,"src":"ch01/001.webp","textPositions":[{"id":"surprise","panelId":"letter","regions":[{"rect":[0.631,0.644,0.142,0.09]}]}]}
+```
+
 ## 整页聚焦
 
 [从《明早的船》第一格开始](https://themajunjian.github.io/starpage-post/?sample=ferry&ch=1&page=1&focus=spotlight&cue=dusk) · [试读第二格的英文译文](https://themajunjian.github.io/starpage-post/?sample=ferry&ch=1&page=1&focus=spotlight&cue=hesitate&lang=en&images=0)
@@ -23,7 +33,7 @@
 - **看译文**　按原页上的画格定位。只显示明确关联到本格的逐句译文，以及中心在本格内的画内文字。独立译图和整页译文请退出聚焦后查看。
 - **分享进度**　分享当前阅读位置时，`focus=spotlight` 表示整页聚焦，`cue` 是原画格编号。保留已定位到该格的 `line` 和 `phase`，切回逐句跟读可继续原句。
 
-功能直接读取页面的 `panels`，画格顺序与「逐格」相同。没有画格时正常看整页。雾层在读者的设备上生成，原图和省流版均可用。创作者无须提供新图片、蒙版或动画，也不用更改清单。遮罩只影响显示，原页仍会完整下载，不能用它隐藏未获准公开的内容。
+功能直接读取页面的 `panels`，画格顺序与「逐格」相同。没有画格时正常看整页。雾层在读者的设备上生成，原图和省流版均可用。已有画格的作品无须提供新图片、蒙版或动画。没有 panels 的页面要先补充原作画格位置和顺序才能聚焦。遮罩只影响显示，原页仍会完整下载，不能用它隐藏未获准公开的内容。
 
 ## 首句前、末句后看原画
 

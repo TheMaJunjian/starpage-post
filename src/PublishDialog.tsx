@@ -47,6 +47,8 @@ function Review({volume}: {volume:Volume}) {
     <p>{languages.map(l=>[l.name,l.textCount ? l.textCount+' 页译文':'',l.imageCount ? l.imageCount+' 页译图':'',l.sceneCount?l.sceneCount+' 处画内译文':''].filter(Boolean).join(' ')).join('，') || '未包含译文或译图'}</p>
     {scenes>0&&<p>包含 {scenes} 处画内文字的原文与位置。</p>}
     {panels>0&&<p>包含 {panels} 个画格的位置与阅读顺序。</p>}
+    {comic.routes&&<p>含 {comic.routes.length} 条作者路线。公开清单中的路线名和节点可被直接获取。</p>}
+    {pages.some(p=>p.transcript)&&<p>含 {pages.reduce((n,p)=>n+(p.transcript?.length??0),0)} 条文字稿，含署名、口述和原字位置。请核对这些内容。</p>}
     {comic.reading&&<p>将公开 {comic.reading.length} 条导读，含其中所有文字与去向。请核对这些资料的公开范围。</p>}
     {guided.length>0&&<p>包含 {guided.length} 页旁读、{guided.reduce((n,p)=>n+(p.dialogue?.lines.length||0),0)} 句原文和 {guided.reduce((n,p)=>n+(p.dialogue?.layers?.length||0),0)} 个图层。请确认所有独立素材都允许公开下载。</p>}
     {!!cards.length && <p>允许制作漫画明信片的页码按发布包重新编号。{cards.join('，')}。</p>}
@@ -125,6 +127,7 @@ export function PublishDialog({book, close}: {book: Book; close: () => void}) {
     const list=chapters.flatMap(ch=>ch.pages)
     return {pages,errors,languages:availableLanguages({...comic,chapters}),panels:list.some(p=>p.panels),
       scenes:list.reduce((n,p)=>n+(p.sceneText?.length||0),0),
+      printed:list.filter(p=>p.transcript).length,pageNames:list.some(p=>p.title||p.episode!==undefined),
       dialogue:list.filter(p=>p.dialogue).length,layers:list.some(p=>p.dialogue?.layers)}
   },[comic,selected,ranges])
   const all = selected.every(Boolean)
@@ -156,7 +159,7 @@ export function PublishDialog({book, close}: {book: Book; close: () => void}) {
     if (support.problem) {setError(support.problem.message);return}
     if (feedback.problem) {setError(feedback.problem);return}
     try { setVolume(prepareVolume(book, selected, title, author, {
-      ...options,reading:fullSelection&&options.reading,ranges,support:support.links,feedback:feedback.channel??'issues',
+      ...options,routes:fullSelection&&options.routes,reading:fullSelection&&options.reading,ranges,support:support.links,feedback:feedback.channel??'issues',
     })) }
     catch (e) { setError(message(e)) }
   }
@@ -297,20 +300,28 @@ export function PublishDialog({book, close}: {book: Book; close: () => void}) {
       {comic.reading&&<><h3>作品导读</h3><label><input type="checkbox" disabled={!fullSelection} checked={fullSelection&&!!options.reading}
         onChange={e=>setOptions({...options,reading:e.target.checked})}/>公开清单内的全部 {comic.reading.length} 条导读</label>
         <p className="hint">仅完整导出时可选。请核对旁注、角色、幕后和跳转等全部信息。如引用格或句，还需选中相应画格或对白。</p></>}
-      {(selection.panels || selection.dialogue>0) && <>
+      {comic.routes&&<><h3>作者选读路线</h3><label><input type="checkbox" disabled={!fullSelection} checked={fullSelection&&!!options.routes}
+        onChange={e=>setOptions({...options,routes:e.target.checked})}/>公开全部 {comic.routes.length} 条作者路线及节点</label>
+        <p className="hint">仅完整导出时可选。引用的画格和句子请一同勾选。未读保护仅影响阅读界面。</p></>}
+      {(selection.panels || selection.dialogue>0 || selection.printed>0) && <>
         <h3>分格与旁读（可选）</h3>
         <div className="release-extras">
           {selection.panels && <label><input type="checkbox" checked={!!options.panels}
             onChange={e=>setOptions({...options,panels:e.target.checked})}/>画格范围与顺序</label>}
+          {selection.printed>0 && <label><input type="checkbox" checked={!!options.printed}
+            onChange={e=>setOptions({...options,printed:e.target.checked})}/>带字原图文字稿和原字位置（{selection.printed} 页）</label>}
           {selection.dialogue>0 && <label><input type="checkbox" checked={!!options.dialogue}
             onChange={e=>setOptions({...options,dialogue:e.target.checked,layers:false})}/>旁读对白与换画（{selection.dialogue} 页）</label>}
           {selection.layers && options.dialogue && <label><input type="checkbox" checked={!!options.layers}
             onChange={e=>setOptions({...options,layers:e.target.checked})}/>独立背景和图层</label>}
         </div>
+        {selection.printed>0 && <p className="hint">文字稿含说话人、台词和动作说明。要保留每句的画格关联，请同时勾选画格。只选逐句译文会合成整页译文。</p>}
         {selection.dialogue>0 && <p className="hint">旁读会公开所选页的无字底图、逐句原文、角色、动作图和已勾选语言的逐句译文。图层需另选。只发整页时请确认原图能独立阅读。若勾选的语言只有逐句译文，将按顺序合为整页译文。</p>}
       </>}
       <h3>附加资料</h3>
       <div className="release-extras">
+        {selection.pageNames&&<label><input type="checkbox" checked={!!options.pageNames}
+          onChange={e=>setOptions({...options,pageNames:e.target.checked})}/>页面标题和原作话号</label>}
         {extras.filter(([key])=>!comic.trailer || key!=='intro').map(([key,label])=><label key={key}>
           <input type="checkbox" checked={!!options[key]} onChange={e=>setOptions({...options,[key]:e.target.checked})}/>{label}
         </label>)}

@@ -2,6 +2,19 @@
   "version": 1,
   "updates": [
     {
+      "id": "2026-12-printed-comics",
+      "date": "2026-12-18",
+      "scope": "comic",
+      "level": "optional",
+      "title": "带字成稿可复用剧本，支持原图逐句与作者选读",
+      "summary": "新增可选文字稿、原字高亮、作者路线、原作话号和卷末加页提醒。已有漫画无需修改、重画、重压图片或重新上架。",
+      "steps": [
+        "如需使用，请让作者 AI 先读 PRINTED_PROMPT.txt，用同版工具在本机盘点。合成图可加 transcript，无需无字底稿。",
+        "按授权核对署名、原字框、画格、译文、口述顺序和路线公开范围。纯图与原有动态气泡仍可照常使用。"
+      ],
+      "guide": "printed"
+    },
+    {
       "id": "2026-12-reading-tools",
       "date": "2026-12-18",
       "scope": "all",

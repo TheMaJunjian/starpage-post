@@ -10,6 +10,8 @@
 
 作者只需说明本次要做什么。让 AI 用官方样例演练，或交给它已确认的成稿准备本地副本。等你明确要求发布时，才进入公开流程。漫画、小说和电影漫画预告共用上面的入口。各样例压缩包从 `START_HERE.txt` 开始。
 
+[带字成稿与剧本教学](docs/printed.md) · [原图逐句试读](https://themajunjian.github.io/starpage-post/?sample=printed&ch=1&page=2&focus=transcript&cue=mine&lang=en&images=0) · [把这段交给创作者 AI](https://themajunjian.github.io/starpage-post/kit/PRINTED_PROMPT.txt) · [离线包](https://themajunjian.github.io/starpage-post/kit/printed-template.zip)
+
 [试读《明早的船》](https://themajunjian.github.io/starpage-post/?sample=ferry&ch=1&page=1) · [逐格与逐句旁读](docs/dialogue.md) · [标注画格与气泡](https://themajunjian.github.io/starpage-post/?view=coordinates) · [下载教学包](https://themajunjian.github.io/starpage-post/kit/dialogue-template.zip) · [可选的素材保留指南](docs/art-prep.md)
 
 漫画可以按原页发布，或用坐标标出画格。给已有台词关联画格后，读者可以[从第二句开始跟读](https://themajunjian.github.io/starpage-post/?sample=ferry&ch=1&page=1&focus=linked&cue=why)，切到逐格再回来仍是同一句。独立图层与视差按需启用，已有漫画无须修改。[开发计划](docs/roadmap.md)
@@ -41,6 +43,8 @@
 书城展示已收录的公开作品。读者可以按题材、作品形式和翻译语言筛选，或根据自己在本机的阅读和收藏记录找相似作品。个人书架只显示自己收藏、读过或导入的作品。分享阅读链接不会自动上架。
 
 ## 阅读时能做什么
+
+已有带字成稿可选 `transcript`，用一次剧本整理完成原字高亮、独立字幕、逐句译文、口述和人物检索。无需新图片或无字底图。逐格和聚焦共用 `panels`。搜索结果可翻批、选人物、卷章及页码。漫画还可选作者重读路线和现有卷末加页提醒。详见[本次发布说明](docs/roadmap.md)。
 
 点顶部的「阅读工具」或按 B，可以临时夹页、回看刚读过的内容、加书签、编排选读路线、订阅更新。有文字时可以搜索或听读。漫画支持按住放大和左右合看。个人足迹保存在本浏览器。
 

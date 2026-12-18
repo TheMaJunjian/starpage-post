@@ -1,7 +1,7 @@
 import { encode } from 'uqr'
 import type { Box } from './crop.ts'
 
-export type Credit={title:string;author:string;chapter:number;page:number;url:string}
+export type Credit={title:string;author:string;chapter:number;page:number;location?:string;url:string}
 const ink='#14294a', red='#ae4527', cream='#fffaf0'
 const font='"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif'
 
@@ -98,7 +98,7 @@ export function drawCard(canvas:HTMLCanvasElement,page:HTMLCanvasElement,boxes:B
   for (const line of byline) {ctx.fillText(line,edge,y+22);y+=45}
   ctx.fillStyle='#4c5f77'
   ctx.font='500 30px '+font
-  ctx.fillText('第 '+credit.chapter+' 话   ·   第 '+credit.page+' 页',edge,y+32,textWidth)
+  ctx.fillText(credit.location||'第 '+credit.chapter+' 话   ·   第 '+credit.page+' 页',edge,y+32,textWidth)
 
   const sx=width-edge-stamp,sy=artEnd+76+Math.round((footerHeight-stamp-48)/2)
   ctx.fillStyle='#fff'

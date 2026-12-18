@@ -1,15 +1,23 @@
+import {digest} from './lite.ts'
+import {comicLocation} from './comicLabels.ts'
 import {fingerprint} from './notebook.ts'
 import {isObject,type Book} from './model.ts'
 import type {Work} from './novel.ts'
 
-export type Baseline={kind:'comic'|'novel'; ids:number[]}
+export type Baseline={kind:'comic'|'novel'; ids:number[];pages?:{counts:number[];hash:string}}
 export type Watch={key:string; baseline:Baseline}
 export const canFollow=(book:Work)=>book.source.kind!=='local'&&!book.inferred
+function validPages(value:unknown,length:number) {
+  return value===undefined||isObject(value)&&Array.isArray(value.counts)&&value.counts.length===length&&
+    value.counts.every(n=>typeof n==='number'&&Number.isInteger(n)&&n>0&&n<=20000)&&
+    typeof value.hash==='string'&&/^[0-9a-f]{64}$/.test(value.hash)
+}
 export function watched(value:unknown):Watch[]{
   if(!Array.isArray(value))return []
   return value.filter(v=>isObject(v)&&typeof v.key==='string'&&isObject(v.baseline)&&
     (v.baseline.kind==='comic'||v.baseline.kind==='novel')&&Array.isArray(v.baseline.ids)&&
-    v.baseline.ids.length<=20000&&v.baseline.ids.every(Number.isSafeInteger)).slice(0,100)
+    v.baseline.ids.length<=20000&&v.baseline.ids.every(Number.isSafeInteger)&&
+    validPages(v.baseline.pages,v.baseline.ids.length)).slice(0,100)
 }
 export type ListingContent=Pick<Book,'comic'>|{novel:Extract<Work,{novel:unknown}>['novel']}
 export function baseline(book:ListingContent):Baseline{
@@ -31,4 +39,34 @@ export function additions(before:Baseline,book:ListingContent){
     else indices.push(i)
   })
   return indices.length===growth?indices:null
+}
+// Hash chapter boundaries and all ordered *original* paths. No pictures, dialogue,
+// chapter titles or translation data are fetched or stored for this comparison.
+function prefixHash(book:Pick<Book,'comic'>,counts:number[]) {
+  return digest(JSON.stringify(counts.map((n,i)=>book.comic.chapters[i].pages.slice(0,n).map(p=>p.src))))
+}
+export async function withPages(book:ListingContent):Promise<Baseline> {
+  const next=baseline(book)
+  if ('novel' in book) return next
+  const counts=book.comic.chapters.map(ch=>ch.pages.length)
+  return {...next,pages:{counts,hash:await prefixHash(book,counts)}}
+}
+type Append={chapter:number;page:number;count:number;title:string}
+export async function appendedPages(before:Baseline,book:ListingContent):Promise<Append[]|null>{
+  if (!before.pages) return []
+  if ('novel' in book||before.kind!=='comic') return null
+  const {counts,hash}=before.pages
+  const chapters=book.comic.chapters
+  if (chapters.length<counts.length||counts.some((n,i)=>chapters[i].pages.length<n)||await prefixHash(book,counts)!==hash) return null
+  const paths=new Map<string,number>()
+  for (const ch of chapters) for (const {src} of ch.pages) paths.set(src,(paths.get(src)??0)+1)
+  const extra:Append[]=[]
+  for (const [chapter,page] of counts.entries()) {
+    const {pages,title}=chapters[chapter]
+    if (pages.length===page) continue
+    // Reused files might be a moved or repeated page. Let the reader check.
+    if (pages.slice(page).some(p=>paths.get(p.src)!==1)) return null
+    extra.push({chapter,page,count:pages.length-page,title:comicLocation(title,chapter,pages[page],page)})
+  }
+  return extra
 }

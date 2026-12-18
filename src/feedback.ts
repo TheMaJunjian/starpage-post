@@ -1,3 +1,4 @@
+import { chapterPrefix, comicLocation, extraChapter } from './comicLabels.ts'
 import { focusOf, switchFocus } from './guided.ts'
 import type { Book, Edition, Page, Position } from './model.ts'
 import { LETTER, letterRecipient, registrations } from './postman.ts'
@@ -40,7 +41,7 @@ export function reportPosition(page:Page,pos:Position,panel:string):Position {
 const clean=(s:string)=>s.replace(/\r\n?/g,'\n').replace(/[\u0000-\u0008\u000b-\u001f\u007f\u202a-\u202e\u2066-\u2069]|\p{Surrogate}/gu,'').trim()
 const inline=(s:string)=>clean(s).replace(/\s+/g,' ')
 const literal=(s:string)=>s.split('\n').map(l=>'    '+l).join('\n')
-const modes={page:'整页',panels:'逐格',spotlight:'整页聚焦',linked:'逐句跟读',dialogue:'旁读'}
+const modes={transcript:'原图逐句',page:'整页',panels:'逐格',spotlight:'整页聚焦',linked:'逐句跟读',dialogue:'旁读'}
 
 export type FeedbackInput = {
   book:Book; pos:Position; edition:Edition; lite:boolean; proof?:boolean
@@ -54,13 +55,12 @@ export function feedbackDraft({book,pos,edition,lite,proof,topic,detail,message,
   const focus=focusOf(page,pos)
   const anchor=switchFocus(page,pos,'page')
   const panel=page.panels?.findIndex(p=>p.id===anchor.cue)??-1
-  const line=page.dialogue?.lines.findIndex(l=>l.id===anchor.line)??-1
+  const line=(page.transcript??page.dialogue?.lines)?.findIndex(l=>l.id===anchor.line)??-1
   const anonymous=book.inferred && (proof||source.kind==='local')
   const title=anonymous?'本地漫画':inline(comic.title)
   const chapterTitle=anonymous?'':inline(chapter.title)
-  const prefix=chapterTitle.match(/^(?:第\s*[\d一二三四五六七八九十百千零两〇.]{1,12}\s*[话回卷章集]|番外(?:\s*[\d一二三四五六七八九十]{1,5})?|序章|ch(?:apter)?[\s._-]*\d{1,8})/i)?.[0]
-  const part=prefix??'第 '+(pos.chapter+1)+' 话'
-  const subtitle=chapterTitle.slice(prefix?.length??0).trim().replace(/^[：:·\s-]+/,'')
+  const part=chapterPrefix(chapterTitle,pos.chapter)
+  const subtitle=chapterTitle.slice(chapterTitle.startsWith(part)?part.length:0).trim().replace(/^[：:·\s-]+/,'')
   const where=part+' · 第 '+(pos.page+1)+' 页'+(panel>=0?' · 第 '+(panel+1)+' 格':'')
   const short=Array.from(title.replaceAll('@','＠')).slice(0,55)
   const recipient=letterRecipient(book,topic,proof,routes)
@@ -70,6 +70,7 @@ export function feedbackDraft({book,pos,edition,lite,proof,topic,detail,message,
   const info=[
     '作品　《'+title+'》',
     '位置　'+where+(subtitle?' · '+subtitle:''),
+    !anonymous&&(page.episode!==undefined||page.title||extraChapter(chapter.title))&&'原作　'+inline(comicLocation(chapterTitle,pos.chapter,page,pos.page)),
     panel>=0&&'画格　'+anchor.cue,
     line>=0&&'关联对白　第 '+(line+1)+' 句 · '+anchor.line,
     inline(detail)&&'补充位置　'+inline(detail),

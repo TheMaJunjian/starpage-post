@@ -3,6 +3,9 @@ import {
   ArrowLeftRight, Bookmark, ChevronLeft, ChevronRight, Eye, EyeOff, ImageOff, Layers,
   List, RotateCcw, X,
 } from 'lucide-react'
+import { pageLines } from './readingText.ts'
+import { InkHighlight, PrintedRail } from './PrintedRail.tsx'
+import { itemRegions, readingSteps, type Region } from './transcript.ts'
 import { languageName } from './editions.ts'
 import { contours, panelClip, shaped } from './panelShape.ts'
 import { artPoint, entire, focusOf, linkedSteps, sceneAt, stepsFor, type ArtPanel, type Focus, type Line, type PictureMode, type Point, type Rect } from './guided.ts'
@@ -14,7 +17,7 @@ import './guided.css'
 
 type StageProps={
   book:Book; edition:Edition; pos:Position; lite:boolean; images?:LiteImages
-  solid?:boolean; rtl?:boolean
+  solid?:boolean; rtl?:boolean; paused?:boolean; alreadyRead?:(id:string)=>boolean
   prevPage:boolean; nextLabel:string; changeFocus:(focus:Focus)=>void
   seek:(cue?:string)=>void; turn:(direction:1|-1)=>void
   chapters:()=>void; original:()=>void; retry:()=>void; qualityError:string
@@ -110,7 +113,8 @@ function SpotlightMask({panels,current,solid,image}:Spotlight&{image:RefObject<H
   </span>
 }
 
-function Art({src,layers,rect,url,problem,alt,pan,bubble,loading,background,regions,spotlight,mask}:{
+function Art({src,layers,rect,url,problem,alt,pan,bubble,loading,background,regions,spotlight,mask,areas}:{
+  areas?:Region[]
   spotlight?:Spotlight
   mask?:ArtPanel
   regions?:Page['sceneText']
@@ -136,6 +140,7 @@ function Art({src,layers,rect,url,problem,alt,pan,bubble,loading,background,regi
       {layers.map(l=><img className="guided-layer" key={l.id} alt="" draggable={false} referrerPolicy="no-referrer"
         style={layerStyle(l.rect??entire,-(l.shift??0)*pan,rect)}
         src={url(l.src)} onLoad={()=>setLoaded(set=>new Set(set).add(l.src))} onError={()=>problem(l.src)}/>)}
+      {areas&&ready&&<InkHighlight areas={areas}/>}
       {spotlight&&ready&&<SpotlightMask {...spotlight} image={image}/>}
       {regions&&ready&&<SceneZones regions={regions} style={{...frameStyle(base),clipPath:spotlight&&panelClip(spotlight.current,'page')}}/>}
       </span>
@@ -183,7 +188,7 @@ function Artwork({book,page,pos,edition,images,lite,original,qualityError,retry,
   const canDrag=mode==='layers'&&!warning&&dialogue?.layers?.some(l=>l.shift)
   // Keep the browser from treating a panel swipe as a fling and consuming
   // the next tap. Preserve vertical scrolling and multi-finger gestures.
-  const handlesSwipe=!!canDrag||!!spotlight
+  const handlesSwipe=!!canDrag||!!spotlight||focus==='transcript'
   useEffect(()=>{
     const node=view.current
     if (!node || !handlesSwipe) return
@@ -201,12 +206,13 @@ function Artwork({book,page,pos,edition,images,lite,original,qualityError,retry,
   const crop=panel&&(scene.src===page.src||dialogue?.sheet)
   const mask=focus==='panels'?page.panels?.[step-1]:crop?panel:undefined
   const rect=mask?.rect??entire
+  const printed=focus==='transcript'?readingSteps(page)[step-1]:undefined
   const bubble=line&&!hidden&&!plain ? {line:crop?croppedLine(line,rect):line,text:translated||line.text,lang:translated?edition.language:book.comic.language}:undefined
   return <div className="guided-canvas">
     {error?<div className="sheet-error" role="alert"><ImageOff size={32}/><strong>{error}</strong>
       <button onClick={retryArt}>重试</button>{lite&&<button onClick={original}>切换到原图</button>}</div>:<>
       <button ref={view} className={'guided-view'+(canDrag?' depth':'')}
-        aria-label={(spotlight?'点当前格':'点画面')+advance+(bubble?'，'+bubble.text:'')} aria-description={page.alt}
+        aria-label={(spotlight?'点当前格':'点画面')+advance+(bubble?'，'+bubble.text:'')} aria-description={printed||mask||spotlight?undefined:page.alt}
         onPointerDown={e=>{
           if (!e.isPrimary || e.button!==0) return
           moved.current=false
@@ -225,7 +231,7 @@ function Artwork({book,page,pos,edition,images,lite,original,qualityError,retry,
         onPointerUp={e=>{
           const start=drag.current
           drag.current=undefined
-          if (!spotlight||!start||start.id!==e.pointerId||(window.visualViewport?.scale??1)>1.05) return
+          if ((!spotlight&&!printed)||!start||start.id!==e.pointerId||(window.visualViewport?.scale??1)>1.05) return
           const dx=e.clientX-start.x
           if (Math.abs(dx)>Math.max(50,Math.abs(e.clientY-start.y)*1.6)) {
             moved.current=true
@@ -242,8 +248,9 @@ function Artwork({book,page,pos,edition,images,lite,original,qualityError,retry,
           else turn(1)
         }}>
         <Art key={JSON.stringify([scene.src,scene.layers.map(l=>l.id),lite,attempt])} {...scene} rect={rect} url={url} problem={problem}
+          areas={printed?itemRegions(page,printed):undefined}
           mask={mask} spotlight={spotlight} regions={scene.src===page.src&&!scene.layers.length&&!canDrag?regions:undefined}
-          background={!!(canDrag&&dialogue?.background)} alt={page.alt||'第 '+(pos.page+1)+' 页'} pan={pan} bubble={bubble} loading={lite&&!images}/>
+          background={!!(canDrag&&dialogue?.background)} alt={!printed&&!mask&&!spotlight&&page.alt||'第 '+(pos.page+1)+' 页'} pan={pan} bubble={bubble} loading={lite&&!images}/>
       </button>
       {warning&&<div className="guided-warning" role="status">{warning}<button onClick={retryArt}>重试</button></div>}
     </>}
@@ -271,17 +278,27 @@ function Pictures({page,mode,choose,pan,setPan}:{
   </div>
 }
 
+function translatedPanel(page:Page,pos:Position,language:string) {
+  if(!language||!pos.cue||!page.transcript)return []
+  return pageLines(page,pos,language,true).filter(r=>r.kind!=='停顿')
+}
+function previousChapter(book:Book,pos:Position){
+  const title=book.comic.chapters[pos.chapter-1]?.title??''
+  return /^第[^卷]{1,16}卷/.test(title)?'上一卷':/^(番外|附录|特别篇)/.test(title)?'上一章':'上一话'
+}
 function SpotlightStage(props:StageProps) {
   const {pos,book,turn,prevPage,nextLabel,changeFocus,chapters}=props
   const page=book.comic.chapters[pos.chapter].pages[pos.page]
   const panels=page.panels!
   const step=Math.max(0,panels.findIndex(item=>item.id===pos.cue))+1
-  const back=step>1?'上一格':pos.page?'上一页':'上一话'
+  const back=step>1?'上一格':pos.page?'上一页':previousChapter(book,pos)
   const advance=step<panels.length?'下一格':nextLabel
   const language=props.edition.language
   const translation=page.translations?.[language]
-  const lines=page.dialogue?.lines.filter(line=>line.panelId===panels[step-1].id&&translation?.lines?.[line.id])
-  const caption=language&&(!translation?.sceneText||translation.lines||translation.text||translation.src)
+  const lines=page.transcript?translatedPanel(page,pos,language):page.dialogue?.lines.flatMap(line=>
+    line.panelId===panels[step-1].id&&translation?.lines&&Object.hasOwn(translation.lines,line.id)
+      ?[{speaker:line.speaker,text:translation.lines[line.id]}]:[])
+  const caption=language&&(lines?.length||!translation?.sceneText||translation.lines||translation.text||translation.src)
   return <>
     <div className={'stage spotlight-stage'+(caption?' has-caption':'')}>
       <Artwork {...props} page={page} step={step} mode="story" pan={0} setPan={()=>{}} hidden advance={advance}/>
@@ -289,8 +306,8 @@ function SpotlightStage(props:StageProps) {
         <div className="caption-body" key={language+':'+step} tabIndex={0} aria-live="polite">
           <div className="caption-label">{languageName(language)} · 第 {step} 格</div>
           {lines?.length?<div className="caption-text">
-            {lines.map(line=><p key={line.id} lang={language} dir="auto">
-              {line.speaker&&<bdi lang={book.comic.language}>{line.speaker}　</bdi>}{translation!.lines![line.id]}
+            {lines.map((line,i)=><p key={i} lang={language} dir="auto">
+              {line.speaker&&<bdi lang={book.comic.language}>{line.speaker}　</bdi>}{line.text}
             </p>)}
           </div>:<p className="caption-hint">{!translation?'本页暂无翻译。':linkedSteps(page)&&translation.lines?'这一格没有对白。':'本格没有单独译文。退出聚焦可看整页翻译。'}</p>}
         </div>
@@ -312,7 +329,33 @@ function SpotlightStage(props:StageProps) {
 }
 
 export function GuidedStage(props:StageProps) {
+  if(props.pos.focus==='transcript')return <PrintedStage {...props}/>
   return props.pos.focus==='spotlight'?<SpotlightStage {...props}/>:<SequenceStage {...props}/>
+}
+
+function PrintedStage(props:StageProps){
+  const {book,pos,turn,chapters,prevPage,nextLabel,changeFocus}=props
+  const page=book.comic.chapters[pos.chapter].pages[pos.page]
+  const steps=readingSteps(page)
+  const index=Math.max(0,steps.findIndex(s=>s.id===pos.cue))
+  const advance=index===steps.length-1?nextLabel:'下一句'
+  return <>
+    <div className="stage guided-stage ink-stage">
+      <section className="guided-visual" aria-label="带字原图">
+        <Artwork {...props} page={page} step={index+1} mode="story" pan={0} setPan={()=>{}} hidden advance={advance}/>
+      </section>
+      <PrintedRail {...props}/>
+    </div>
+    <footer className="reader-bar guided-bar ink-bar">
+      <button className="toc" aria-label="目录" onClick={chapters}><List size={20}/><span>目录</span></button>
+      <nav aria-label="原图逐句进度">
+        <button disabled={!index&&!prevPage} onClick={()=>turn(-1)}><ChevronLeft size={18}/>{index?'上一句':pos.page?'上一页':previousChapter(book,pos)}</button>
+        <button className="ink-exit" onClick={()=>changeFocus('page')}>回到整页</button>
+        <button className="next-cue" onClick={()=>turn(1)}>{advance}<ChevronRight size={18}/></button>
+      </nav>
+      <span className="guided-pages">第 {pos.page+1} 页 · 原图逐句</span>
+    </footer>
+  </>
 }
 
 function SequenceStage(props:StageProps) {
@@ -337,6 +380,7 @@ function SequenceStage(props:StageProps) {
   const list=useRef<HTMLDivElement>(null)
   const translation=page.translations?.[edition.language]
   const lines=translation?.lines
+  const captions=focus==='panels'?translatedPanel(page,pos,edition.language):[]
   const unit=linked?sequence?.[step-1]:undefined
   const current=linked?unit?.line:d?.lines[step-1]
   const panelId=unit?.panelId||current?.panelId
@@ -344,7 +388,7 @@ function SequenceStage(props:StageProps) {
   const newPanel=linked&&step&&sequence?.[step]?.panelId!==panelId
   const wasPanel=linked&&step>1&&sequence?.[step-2]?.panelId!==panelId
   const label=linked?'逐句跟读':d?'旁读':'逐格'
-  const backLabel=pos.page===0?'上一话':'上一页'
+  const backLabel=pos.page===0?previousChapter(book,pos):'上一页'
   const first=point?!point.previous:!step
   const done=point?!point.next:step===units.length
   const pause=opening?'开场原画':phase==='after'?'收尾原画':undefined
@@ -385,7 +429,11 @@ function SequenceStage(props:StageProps) {
           {d?done?<span>本页完</span>:<button onClick={()=>setAll(v=>!v)} aria-pressed={all}>{all?'逐句揭晓':'展开全文'}</button>:
             <button onClick={()=>seek()}><RotateCcw size={14}/>全页预览</button>}
         </div>
-        {edition.language&&(!d||!lines)&&(!translation?.sceneText||translation.text||translation.src||lines)&&<button className="guided-translation-hint" onClick={()=>changeFocus('page')}>
+        {captions.length?<div className="panel-subtitle" aria-label="本格译文" key={pos.cue} tabIndex={0} aria-live="polite">
+          {captions.map((r,i)=><p key={i} lang={edition.language} dir="auto">
+            <strong>{r.speaker||r.kind}</strong> {r.text}
+          </p>)}
+        </div>:edition.language&&(!d||!lines)&&(!translation?.sceneText||translation.text||translation.src||lines)&&<button className="guided-translation-hint" onClick={()=>changeFocus('page')}>
           {translation?'当前显示原作，切到整页看翻译':'本页暂无译文，显示原作'}</button>}
         <div className={'guided-list'+(!d?' panel-list':'')} ref={list}>
           {d?(linked?sequence!:d.lines.map(line=>({id:line.id,line,panelId:line.panelId}))).map(({id,line:l,panelId:inPanel},i)=>{
@@ -418,7 +466,7 @@ function SequenceStage(props:StageProps) {
       <nav aria-label={label+'进度'}>
         <button disabled={first&&!prevPage} onClick={()=>turn(-1)}><ChevronLeft size={18}/>{previous}</button>
         {pause||lastLine?<span className="art-state">{pause||'最后一句'}</span>:d?<button className="bubble-switch" onClick={()=>setHide(hidden?undefined:pos.cue)} disabled={!current}>
-          {hidden||!step?<EyeOff size={17}/>:<Eye size={17}/>}{!step?linked?'整页':'无字原画':!current?'无对白':hidden?'显示气泡':'收起气泡'}</button>:
+          {hidden||!step?<EyeOff size={17}/>:<Eye size={17}/>}{!step?linked?'整页':d.cleanSrc?'无字原画':'旁读底图':!current?'无对白':hidden?'显示气泡':'收起气泡'}</button>:
           <span>{step || '全页'} / {units.length}</span>}
         <button className="next-cue" onClick={()=>turn(1)}>{action}<ChevronRight size={18}/></button>
       </nav>

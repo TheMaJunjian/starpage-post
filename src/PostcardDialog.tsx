@@ -162,7 +162,7 @@ export default function PostcardDialog({image,credit,lite,close,back}:CardProps)
         <button className="primary crop-mobile" onClick={()=>setPreview(true)}>预览明信片<ChevronRight size={17}/></button>
       </section>
       <section className="postcard-result">
-        <header><strong>明信片预览</strong><small>第 {credit.chapter} 话 · 第 {credit.page} 页{lite?' · 省流版':''}</small></header>
+        <header><strong>明信片预览</strong><small>{credit.location||'第 '+credit.chapter+' 话 · 第 '+credit.page+' 页'}{lite?' · 省流版':''}</small></header>
         <div className="card-desk">
           <canvas ref={postcard} role="img" aria-label={credit.title+'，'+credit.author+'，'+boxes.length+' 格明信片'}/>
         </div>

@@ -9,7 +9,7 @@ import { CopyButton, Modal } from './ui.tsx'
 import { FindWords, ReadAloud } from './ReadingWords.tsx'
 import { Follow } from './ReaderSubscriptions.tsx'
 import { ReadingCompanion } from './ReadingCompanion.tsx'
-import { anchorSpot, knownCharacters } from './guideAccess.ts'
+import { anchorSpot, knownCharacters, unlockedRoutes } from './guideAccess.ts'
 import { guideNames, type GuideItem } from './readingGuide.ts'
 import type { Navigation } from './NoteBar.tsx'
 import { novelLink, readerLink } from './sources.ts'
@@ -30,9 +30,34 @@ function Recap({book,go,notes,at,thumbnail}:Props){
     }}/>
     {notes.data.recent.length>0&&<button className="link nt-clear" onClick={()=>{
       if(!confirm){warn(true);return}
-      notes.save(d=>{d.recent=[];d.seen={}});warn(false)
+      notes.save(d=>{d.recent=[];d.seen={};delete d.printed})
+      notes.setRoute(undefined);warn(false)
     }}>{confirm?'确认清除本书足迹和已读范围':'清除本书足迹'}</button>}
   </>
+}
+function AuthorTrails({book,notes,at,go}:Omit<Navigation,'close'>) {
+  const [selected,set]=useState('')
+  const routes=unlockedRoutes(book,notes.data)
+  if(!routes.length)return null
+  const r=routes.find(t=>t.id===selected)
+  const stops=r?.stops.map(s=>anchorSpot(book,s.at,at))??[]
+  return <section className="nt-official">
+    <h3>作者选读</h3>
+    <p className="nt-description">只显示已读过全部节点并达到揭晓位置的路线。</p>
+    <div className="nt-names">
+      {routes.map(t=><button key={t.id} className="secondary" aria-pressed={r===t} onClick={()=>set(t.id)}>{t.title}</button>)}
+    </div>
+    {r&&<>
+      <h3>{r.title} · {stops.length} 站</h3>
+      {r.description&&<p className="nt-description">{r.description}</p>}
+      {stops.map((s,i)=><div key={i} className="nt-pin">
+        <button className="nt-jump" onClick={()=>{
+          notes.setRoute({route:{name:r.title,stops},index:i});go(s)
+        }}>{i+1} · {r.stops[i].title} {spotLabel(book,s)}</button>
+      </div>)}
+    </>}
+    <h3>我的路线</h3>
+  </section>
 }
 function Trails({book,notes,at,go}:Navigation){
   const {data,save,invite}=notes
@@ -55,6 +80,7 @@ function Trails({book,notes,at,go}:Navigation){
     if(route){notes.setRoute({route:{name:route.name,stops:[...route.stops]},index:i});go(route.stops[i])}
   }
   return <>
+    <AuthorTrails book={book} notes={notes} at={at} go={go}/>
     <p className="nt-description">把这本书里的精彩位置串起来。每条最多 {routeLimit} 站，按自己的顺序阅读。</p>
     {(invite||data.routes.length>0)&&<div className="nt-names">
       {invite&&<button className="secondary" aria-pressed={index<0} onClick={()=>select(-1)}>收到的路线</button>}
@@ -98,7 +124,7 @@ export default function NotebookTools(props:Props){
   const pinned=data.pins.some(s=>spotId(s)===spotId(at))
   const item=(id:Section,Icon:LucideIcon,hint:string)=><button className="nt-item" onClick={()=>set(id)}>
     <Icon/><span>{names[id]}<small>{hint}</small></span></button>
-  const hasSpeakers=!('novel'in book)&&book.comic.chapters.some(ch=>ch.pages.some(p=>p.dialogue?.lines.some(l=>l.speaker)))
+  const hasSpeakers=!('novel'in book)&&book.comic.chapters.some(ch=>ch.pages.some(p=>(p.transcript??p.dialogue?.lines)?.some(l=>l.speaker)))
   return <Modal key={section} title={names[section]} close={close} variant="nt-dialog"
     action={section!=='home'?<button className="link nt-back" onClick={()=>set('home')}><ArrowLeft size={16}/>工具</button>:undefined}>
     {section==='home'&&<>
@@ -153,7 +179,7 @@ export default function NotebookTools(props:Props){
     })}
     {section==='routes'&&<Trails {...props}/>}
     {(section==='search'||section==='people')&&<FindWords book={book} notes={data} go={go} at={at} people={section==='people'}/>}
-    {section==='listen'&&<ReadAloud book={book} go={go} at={at}/>}
+    {section==='listen'&&<ReadAloud book={book} go={go} at={at} notes={data}/>}
     {notes.unavailable&&<p role="alert">本机存储空间不足或不可用，改动只在本次阅读中有效。</p>}
   </Modal>
 }

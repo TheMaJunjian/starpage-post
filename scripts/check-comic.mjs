@@ -2,6 +2,7 @@ import { basename, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { contactOptions } from '../src/feedbackChannel.ts'
 import { serialize } from '../src/model.ts'
+import { comicPassages } from '../src/readingText.ts'
 import { readingPlan } from '../src/readingPlan.ts'
 import { locationOf, requiredLanguages } from '../src/checks.ts'
 import { inspectDirectory } from './inspect-directory.mjs'
@@ -28,7 +29,8 @@ node check-comic.mjs <作品目录> [选项]
 node check-novel.mjs <小说目录> [选项]
   --novel                 指定 novel.json，核对 UTF-8 正文与逐章译文
   --json                  输出 JSON 报告，供 AI 或脚本解析
-  --reading-plan          加入可复用资料与位置索引，自动使用 JSON，不含正文
+  --reading-plan          盘点已有资料、覆盖率和待确认位置，不含正文
+  --reading-preview 1:2   本地预览第 1 章第 2 页的口述顺序，可加 :en。输出含正文，勿上传
   --strict                任何提醒也会导致检查不通过
   --release               检查独立发布目录，拒绝清单外的文件及多余字段
   --require-trailer       要求漫画预告资料，防止误发成普通漫画
@@ -43,7 +45,8 @@ node check-novel.mjs <小说目录> [选项]
 
 export function run(args) {
   const plan=args.includes('--reading-plan')
-  const json=args.includes('--json')||plan
+  const json=args.includes('--json')||plan||args.includes('--reading-preview')
+  let preview
   try {
     if (args.includes('--help') || args.includes('-h')) { console.log(help); return 0 }
     const options={novel:basename(process.argv[1]||'')==='check-novel.mjs',infer:false,strict:false,release:false,required:[]}
@@ -56,6 +59,10 @@ export function run(args) {
       else if (arg==='--release') options.release=true
       else if (arg==='--require-trailer') options.requireTrailer=true
       else if (arg==='--json'||arg==='--reading-plan') continue
+      else if (arg==='--reading-preview'){
+        preview=/^([1-9]\d{0,4}):([1-9]\d{0,4})(?::([a-zA-Z0-9-]{2,63}))?$/.exec(args[++i]||'')
+        if(!preview)throw Error('请用 --reading-preview 1:2 或 1:2:en 指定章、页及可选语种。')
+      }
       else if (['--require-lang','--require-text','--require-images','--require-scene'].includes(arg)) {
         const kind=arg==='--require-lang'?'any':arg==='--require-text'?'text':arg==='--require-scene'?'scene':'images'
         const values=requiredLanguages(args[++i]||'',kind)
@@ -70,6 +77,17 @@ export function run(args) {
     const paragraphs=plan?new Map():undefined
     const {report,comic,novel}=inspectDirectory(resolve(dir||'.'),{...options,paragraphs})
     if(plan&&(comic||novel))report.readingPlan=readingPlan(comic||novel,paragraphs)
+    if(preview&&novel)throw Error('逐页口述预览只适用于漫画。')
+    if(preview&&comic){
+      const chapter=Number(preview[1])-1,page=Number(preview[2])-1,lang=preview[3]||''
+      const item=comic.chapters[chapter]?.pages[page]
+      if(!item)throw Error('指定的口述预览位置超出章节页数。')
+      if(lang&&!Object.hasOwn(item.translations??{},lang))throw Error('该页没有指定语种。')
+      const lines=comicPassages({comic},{chapter,page,focus:'page'},lang,true)
+      report.readingPreview={ch:chapter+1,page:page+1,language:lang||'original',containsText:true,
+        steps:lines.map((row,i)=>({step:i+1,kind:row.kind,panelId:row.panelId,cue:row.at.cue,
+          sceneId:row.sceneId,speaker:row.speaker,text:row.text,pauseMs:row.ms}))}
+    }
     const s=report.summary
     if (json) console.log(JSON.stringify(report,null,2))
     else if (options.infer && report.ok) process.stdout.write(serialize(comic))
@@ -85,6 +103,7 @@ export function run(args) {
         console.log('  画内文字 · '+pages+' 页，共 '+regions+' 处。请点原图核对位置与译文。')
         for (const l of languages) console.log('  '+l.code+'  画内译文 '+l.translated+'/'+regions+' 处')
       }
+      if(report.printed)console.log('  带字原图 · '+report.printed.pages+' 页，'+report.printed.entries+' 个步骤，'+report.printed.regions+' 个定位框。用 --reading-preview 1:1 核对实际顺序。')
       if (report.guided) {
         const g=report.guided
         console.log('  分格与旁读 · '+g.panels+' 格，'+g.dialoguePages+' 页，'+g.lines+' 句，'+g.frames+' 次换画，'+g.layers+' 个图层。请核对公开范围。')

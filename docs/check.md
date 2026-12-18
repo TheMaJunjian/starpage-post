@@ -15,6 +15,21 @@ node check-novel.mjs 小说目录 --reading-plan
 
 普通检查也会核对可选的导读位置、跳转方向、不规则画格与挖空区域。整本小说段号要用本机目录或读取到相关正文的验收流程核对。外部作品的实际对应关系、分支是否符合原意、是否剧透和允许公开的范围都需要作者确认。没有这些资料时不用添加。
 
+### 漫画盘点的口径
+
+- `readingPlan.availableKinds` 是格式能力。`guide` 按类型列出作品已有的导读数量。`capabilities.available` 和 `direct` 分别表示阅读器支持的类别、此清单已有资料的类别。`counts` 按页统计，作者路线与导读按条。`existingSources` 给出原有输入，`reuse` 从原图、页文、画格、文字稿、动态对白和画内字逐项列出可复用的能力与核准项。`needsArtwork` 列出有无字、换画、视差等素材前提。`imageText: "unverified"` 表示无法从清单确认图片是否带字。
+- `summary` 按页，`totals` 按实际数量。`dialogueLines` 统计原动态对白与文字稿的 speech。可区分的 narration 单列。`signedLines` 是有署名的条数，`linkedLines` 是已指明画格的发言。`panels`、`sceneRegions`、`textRegions`、`actions`、`pauses`、`authorRoutes`、`routeStops` 分别是格、画内字、原字框、动作、停顿、路线和站点数。一个发言可有多框。
+- `silentPanels` 仅统计在给出的完整按格对应发言与旁白中没有这些内容的格。`unassignedPanels` 是不能据此判断的格。两者都不代表已识别画面。`coverage` 的署名、关联和各语种页数、可翻译文字条目与画内字分别给出分子、分母和百分比。页覆盖仅表示该语言有资料。分母为零时百分比为 null。
+- `pages[].optionalInputs` 只标可补的项目。`reviewFlags` 按章页指出可能覆盖原字、需核实底图、顺序逆转、画格关联不完整、并存页文或画内字和动作未排入等位置。供人工核准，不作为普通作品的新上架门槛。
+- 盘点不抄录剧情。明确选择 `--reading-preview` 才会在 `readingPreview.steps` 输出指定一页的实际口述文字、说话人、顺序、停顿和画格。它与「听读与口述」共用顺序，允许检查重复，不合成声音。请保留在本机。
+
+```sh
+node check-comic.mjs 作品目录 --reading-preview 1:2
+node check-comic.mjs 作品目录 --reading-preview 1:2:en --json
+```
+
+参见[带字成稿实操](printed.md)。含文字稿的页不能同时设置动态气泡。已有漫画可以继续只提供图片。导出时文字稿、原作话号和标题、画格、画内字、翻译、作者路线、导读分开选择。省略画格会去掉所属格的引用。公开引用了画内字的文字稿也需授权对应画内字。只选逐句译文时合为整页译文。作者路线仅可随完整页序导出。
+
 ## 增量对比和线上验收
 
 [给 AI 的完整操作说明](https://themajunjian.github.io/starpage-post/kit/RELEASE_PROMPT.txt) · [独立工具](https://themajunjian.github.io/starpage-post/kit/release-review.mjs) · [SHA-256](https://themajunjian.github.io/starpage-post/kit/release-review.mjs.sha256)

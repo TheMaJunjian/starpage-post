@@ -123,10 +123,7 @@ export function lengthLabel(entry:Pick<Entry,'volumes'|'extras'|'count'|'preview
   if (entry.volumes) return entry.volumes+' 卷'+(entry.extras?' + 番外':'')
   return chaptersLabel(entry.count)
 }
-export function chapterLabel(title: string, index: number) {
-  if (/^(?:第.+[话回卷章集]|正篇|番外|序章|ch(?:apter)?[\s._-]*\d)/i.test(title)) return title
-  return `第 ${index + 1} 话　${title}`
-}
+export {chapterLabel} from './comicLabels.ts'
 export function timeLabel(timestamp: number) {
   const delta = Math.max(0, Date.now() - timestamp)
   if (delta < 60_000) return '刚刚'

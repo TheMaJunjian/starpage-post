@@ -37,6 +37,12 @@
 .desk-report :is(ol,ul) { max-height:9em; overflow:auto; padding-left:22px; margin:8px 0; }
 .desk-report li small { display:block; color:var(--muted); font-size:13px; }
 .desk-report .desk-tools { margin:13px 0; gap:9px 13px; }
+.desk-words { padding:10px 14px; background:var(--soft); border-radius:12px; }
+.desk-words summary { cursor:pointer; padding:4px 0; font-size:14px; font-weight:600; }
+.desk-words label { display:flex; align-items:center; justify-content:space-between; margin:8px 0; font-size:13px; }
+.desk-report .desk-words ol { max-height:min(36dvh,320px); }
+.desk-words li { padding-bottom:6px; }
+.desk-words bdi { white-space:pre-wrap; color:var(--ink); }
 .desk-report h3 { font-size:16px; }
 .desk-report :is(.desk-caption,h3) { margin:15px 0 6px; }
 .desk-caption { justify-content:space-between; }

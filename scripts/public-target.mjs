@@ -1,3 +1,4 @@
+import { itemText, readingSteps } from '../src/transcript.ts'
 import { resolveEdition } from '../src/editions.ts'
 import { focusOf, focusPosition, sceneAt } from '../src/guided.ts'
 import { novelLink, PUBLIC_URL, readerLink } from '../src/sources.ts'
@@ -47,7 +48,12 @@ export function publicTarget(input,source,work,novel) {
   if (q.has('images')&&!['0','1'].includes(q.get('images'))) throw new Error('图片翻译开关 images 需要 0 或 1。')
   if (q.get('images')==='1'&&!translation?.src) throw new Error('链接指定的页面没有对应译图。')
   const files=new Set([page.src])
-  if (edition.images&&translation?.src) files.add(translation.src)
+  if (focus!=='transcript'&&edition.images&&translation?.src) files.add(translation.src)
+  const step=focus==='transcript'?readingSteps(page).find(s=>s.id===location.cue):undefined
+  // A partial translation is valid. Say when the selected caption falls back
+  // to the printed original without returning the text of the line.
+  const subtitle=step&&language&&step.kind!=='pause'
+    ?itemText(page,step,edition.language)?'translation':'originalFallback':undefined
   if (focus==='dialogue'||focus==='linked') {
     const step=page.dialogue.lines.findIndex(l=>l.id===location.cue)+1
     if (focus==='dialogue'||step) {
@@ -59,5 +65,5 @@ export function publicTarget(input,source,work,novel) {
   }
   const pos={chapter:ch,page:p,...location}
   const reader=readerLink(source,pos,PUBLIC_URL,edition,q.get('quality')==='lite')
-  return {reader,files:[...files],chapter:ch+1,page:p+1,language:edition.language,...location}
+  return {reader,files:[...files],chapter:ch+1,page:p+1,language:edition.language,...location,...subtitle&&{subtitle}}
 }

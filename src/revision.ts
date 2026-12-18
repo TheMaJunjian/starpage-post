@@ -7,14 +7,14 @@ declare const __STAR_RELEASE__:string
 export type Revision={sha:string;lite?:string}
 export const validSha=(s:unknown):s is string=>typeof s==='string'&&/^[a-f0-9]{40}$/.test(s)
 export function bakedRevision(book:Book,lite:boolean):Revision|undefined{
-  // The separate-page exercise and the sample WebP editions exist only in
+  // The generated exercises and the sample WebP editions exist only in
   // the Pages build, so a Git object URL cannot address them.
-  if(book.source.kind==='sample'&&!lite&&book.source.id!=='ferry-pages'&&typeof __STAR_RELEASE__!=='undefined'&&validSha(__STAR_RELEASE__))return {sha:__STAR_RELEASE__}
+  if(book.source.kind==='sample'&&!lite&&!['ferry-pages','printed'].includes(book.source.id)&&typeof __STAR_RELEASE__!=='undefined'&&validSha(__STAR_RELEASE__))return {sha:__STAR_RELEASE__}
   if(book.source.kind==='github'&&!lite&&validSha(book.source.ref))return {sha:book.source.ref}
 }
 export function snapshotLink(book:Book,pos:Position,edition:Edition,lite:boolean,v?:Revision) {
   if(!v||!validSha(v.sha)||book.source.kind==='local'||(lite?!validSha(v.lite):v.lite!==undefined))return ''
-  if(book.source.kind==='sample'&&(lite||book.source.id==='ferry-pages'))return ''
+  if(book.source.kind==='sample'&&(lite||['ferry-pages','printed'].includes(book.source.id)))return ''
   const s=book.source.kind==='github'?{...book.source,ref:v.sha}:
     {kind:'github' as const,repo:PROJECT,ref:v.sha,path:'public/samples/'+book.source.id}
   return readerLink(s,pos,PUBLIC_URL,edition,!!v.lite,v.lite??'original')

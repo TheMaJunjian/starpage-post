@@ -98,7 +98,7 @@ export default function Guide({add, read, check, preview}: {preview:(work:Work)=
         supportBox.current.open=true
         supportBox.current.scrollIntoView({block:'start'})
       }
-      if (location.hash==='#dialogue'||location.hash==='#ai'||location.hash==='#scene-text') document.getElementById(location.hash.slice(1))?.scrollIntoView({block:'start'})
+      if (location.hash==='#printed'||location.hash==='#dialogue'||location.hash==='#ai'||location.hash==='#scene-text') document.getElementById(location.hash.slice(1))?.scrollIntoView({block:'start'})
       if (location.hash==='#catalog'||location.hash==='#listing') {
         const entry=document.getElementById(location.hash.slice(1))
         const section=location.hash==='#listing'?entry?.closest('.guide-step'):entry
@@ -212,6 +212,16 @@ export default function Guide({add, read, check, preview}: {preview:(work:Work)=
               </div>
             </div>
           </div>
+          <div className="pace-examples" id="printed">
+            <h4>已有带字漫画和剧本</h4>
+            <p>在《风的来信》三张成稿上试试「原图逐句」。点句听读，跟着原气泡看译文。无需无字图。节选含结局。</p>
+            <div className="guide-buttons">
+              <a className="secondary" href="?sample=printed&ch=1&page=1">整页试读</a>
+              <a className="secondary" href="?sample=printed&ch=1&page=2&focus=transcript&cue=mine&lang=en&images=0">试读原字与译文</a>
+              <a className="link" href="./kit/PRINTED_PROMPT.txt" target="_blank" rel="noreferrer">给 AI 的带字成稿教程<ArrowUpRight size={15}/></a>
+              <a className="link" href="./kit/printed-template.zip" download><Download size={15}/>下载教学包</a>
+            </div>
+          </div>
           <div className="pace-examples">
             <h4>先看原画，再点出对白</h4>
             <p>同一话，三张画、五句对白。点画面逐句读，末句后再点一下收起气泡。可在「设置 → 阅读节奏」切回快速跟读。</p>
@@ -220,7 +230,7 @@ export default function Guide({add, read, check, preview}: {preview:(work:Work)=
               <a className="secondary" href="?sample=ferry-pages&ch=1&page=1&focus=dialogue&pace=art">一格一页</a>
             </div>
           </div>
-          <p>把教程交给 AI，按成稿原有的排版整理。只有合成图也能标出画格。有无字画和原台词就能做旁读，不用额外准备开场图或收尾图。</p>
+          <p>把教程交给 AI，按成稿原有的排版整理。带字图可标出画格，搭配剧本即可原图逐句。有无字画和原台词时也可做动态旁读，不用另备开场图或收尾图。</p>
           <div className="guide-buttons">
             <GuidedCopy/>
             <a className="secondary" href="?view=coordinates"><Crosshair size={16}/>标注画格与气泡</a>

@@ -1,61 +1,130 @@
-import { focusOf, linkedSteps, panelFocus, sceneRegions } from './guided.ts'
+import { focusOf, linkedSteps, panelFocus, type Line } from './guided.ts'
+import { dots, itemText, kindLabel, readingSteps, scenePanel, type TranscriptItem } from './transcript.ts'
 import type { Book, Page } from './model.ts'
 import { blocksOf, type NovelBook } from './novel.ts'
 import type { GuideItem } from './readingGuide.ts'
 import { hasRead, type Notebook, type Spot } from './notebook.ts'
 
-export type Passage={at:Spot; text:string; original?:string; speaker?:string; language?:string; kind?:'画面'|'画内字'|'动作'|'台词'|'旁白'|'正文'}
+export type Passage={at:Spot; text:string; original?:string; speaker?:string; language?:string; panelId?:string; sceneId?:string; ms?:number; kind?:'停顿'|'画面'|'画内字'|'动作'|'台词'|'旁白'|'正文'}
 const whole=(chapter:number,page:number,language=''):Spot=>({chapter,page,focus:'page',language})
 const plain=(text:string)=>text.replace(/\*\*([^*\n]+)\*\*/g,'$1')
 export function quote(text:string,q='',max=86) {
   const i=Math.max(0,text.toLocaleLowerCase().indexOf(q.toLocaleLowerCase())-22)
   return (i?'…':'')+text.slice(i,i+max)+(text.length>i+max?'…':'')
 }
-function pageLines(p:Page,at:Spot,lang:string,onlyHere=false,actions:GuideItem[]=[],index=false):Passage[]{
-  const t=p.translations?.[lang]
+// The reader, search, history and author preview consume the same sequence.
+// Only fallback fields are deduplicated. Two distinct lines can intentionally
+// repeat even identical words from the same speaker.
+export function pageLines(p:Page,at:Spot,lang:string,onlyHere=false,actions:GuideItem[]=[],index=false):Passage[]{
+  const t=lang?p.translations?.[lang]:undefined
   const rows:Passage[]=[]
-  const f=onlyHere?focusOf(p,at):'page'
-  const full=f==='page'
+  const focus=onlyHere?focusOf(p,at):'page'
+  const full=focus==='page'
+  if(!full&&(!at.cue||at.phase))return []
   const base=whole(at.chapter,at.page,lang)
-  const push=(text:string|undefined,kind:Passage['kind'],spot=base,speaker?:string,original?:string)=>{
-    if(text?.trim())rows.push({at:spot,kind,text:text.trim(),language:lang,speaker,...lang&&original&&{original}})
-  }
+  const panelAt=(cue?:string):Spot=>cue?{...base,focus:'panels',cue}:base
   const linked=linkedSteps(p)
-  const describe=(where:Spot,panel?:string,line?:string)=>{
-    if(lang||at.phase&&!full)return
-    for(const a of actions)if(a.kind==='description'&&a.at.panel===panel&&a.at.line===line)push(a.text,'动作',where)
-  }
-  if(full){
-    push(lang?t?.alt:p.alt,'画面',base,undefined,p.alt)
-    describe(base)
-  }
-  const lines=p.dialogue?.lines
-  const texts=lang?t?.text:p.text
-  const say=(l:NonNullable<Page['dialogue']>['lines'][number])=>{
-    if(!full&&(at.phase||(panelFocus(f)?!at.cue||l.panelId!==at.cue:l.id!==at.cue)))return
-    const s:Spot={...base,focus:linked?'linked':'dialogue',cue:l.id}
-    describe(s,undefined,l.id)
-    push(lang?t?.lines?.[l.id]:l.text,l.speaker?'台词':'旁白',s,l.speaker,l.text)
-  }
-  if(p.panels)for(const panel of p.panels){
-    if(full||panelFocus(f)&&at.cue===panel.id||f==='linked'&&at.cue==='~'+panel.id)
-      describe({...base,focus:'panels',cue:panel.id},panel.id)
-    if(linked)for(const l of lines??[])if(l.panelId===panel.id)say(l)
-  }
-  if(!linked)for(const l of lines??[])say(l)
-  if(full&&texts&&(index||!lines||lang&&!t?.lines)){
-    const used=new Set(rows.map(row=>row.text))
-    for(const row of texts.split('\n'))if(!index||!used.has(row.trim()))push(row,'正文')
-  }
-  if(full||(panelFocus(f)&&at.cue)){
-    for(const r of (full?p.sceneText:sceneRegions(p,at))??[]){
-      const s=lang?t?.sceneText?.[r.id]:r.text
-      if(s&&!rows.some(l=>l.text===s))push(s,'画内字',full?base:{...at,language:lang},undefined,r.text)
+  const script=p.transcript?readingSteps(p):undefined
+  const lines=script??p.dialogue?.lines
+  const descriptions=actions.filter(a=>a.kind==='description')
+  const emitted=new Set<string>()
+  const normalize=(v:string)=>v.replace(/[\s:：]+/gu,'')
+  const canonical=new Set<string>()
+  for(const line of lines??[]){
+    const txt=script?itemText(p,line as TranscriptItem,lang):lang?t?.lines?.[line.id]:line.text
+    if(txt){
+      canonical.add(normalize(txt))
+      if(line.speaker)canonical.add(normalize(line.speaker+txt))
     }
   }
+  const clean=(v:string)=>!canonical.has(normalize(v))&&!emitted.has(normalize(v))
+  function add(s:Spot,kind:Passage['kind'],value?:string,info:Partial<Passage>={}){
+    const text=value?.trim()
+    if(!text)return
+    if(!full){
+      if(panelFocus(focus)){
+        if(info.panelId!==at.cue)return
+      }else if((s.focus!==focus&&!(s.focus==='linked'&&focus==='dialogue'))||s.cue!==at.cue){
+        if(!(at.cue?.startsWith('~')&&s.focus==='panels'&&s.cue===at.cue.slice(1)))return
+      }
+    }
+    rows.push({at:s,language:lang,kind,text,...info,...dots(text)&&{ms:info.ms??800}})
+    emitted.add(normalize(text))
+  }
+  function describe(s:Spot,panelId?:string,line?:string){
+    if(lang)return
+    for(const a of descriptions){
+      if(a.kind!=='description'||a.at.panel!==(line?undefined:panelId)||a.at.line!==line||!clean(a.text))continue
+      add(s,'动作',a.text,{panelId})
+    }
+  }
+  const pageText=lang?t?.text:p.text
+  const alt=lang?t?.alt:p.alt
+  const textRows=(pageText||'').split('\n').map(x=>x.trim()).filter(Boolean)
+  const hasScript=!!(lines&&(!lang||t?.lines||script?.some(row=>row.sceneId&&itemText(p,row,lang))))
+  // An explicit transcript is authoritative. Whole-page summaries stay
+  // searchable, but must not preface the first line with a later reveal.
+  if(full&&alt&&(!script||index)&&clean(alt)&&!textRows.includes(alt))add(base,'画面',alt,lang?{original:p.alt}:{})
+  if(full&&!script)describe(base)
+  const plainText=()=>{
+    for(const text of textRows)if(!canonical.has(normalize(text)))add(base,'正文',text)
+  }
+  if(full&&!hasScript)plainText()
+  const mentioned=new Set(script?.map(it=>it.sceneId))
+  const signs=p.sceneText?.filter(r=>!mentioned.has(r.id)).map(r=>({r,panel:scenePanel(p,r)}))
+  function signsAt(panelId?:string){
+    for(const {r,panel} of signs??[]){
+      if(panelId!==panel)continue
+      const text=lang?(t?.sceneText&&Object.hasOwn(t.sceneText,r.id)?t.sceneText[r.id]:undefined):r.text
+      if(text&&clean(text))add(panelAt(panel),'画内字',text,{panelId:panel,sceneId:r.id,...lang&&{original:r.text}})
+    }
+  }
+  const say=(l:Line|TranscriptItem)=>{
+    const record='kind'in l
+    const panelId=l.panelId
+    const s:Spot={...base,focus:record?'transcript':linked?'linked':'dialogue',cue:l.id}
+    describe(s,panelId,l.id)
+    if(record){
+      if(l.kind==='pause'){
+        if(!index&&(!lang||!!t?.lines||!!t?.sceneText)&&(!l.id.startsWith('~')||!rows.some(r=>r.panelId===panelId)))
+          add(s,'停顿','…',{panelId,ms:l.ms??850})
+        return
+      }
+      const original=itemText(p,l)
+      const text=itemText(p,l,lang)
+      add(s,kindLabel[l.kind],text,{panelId,speaker:l.speaker,sceneId:l.sceneId,...lang&&{original}})
+    }else add(s,l.speaker?'台词':'旁白',lang?t?.lines?.[l.id]:l.text,
+      {speaker:l.speaker,panelId,...lang&&{original:l.text}})
+  }
+  const described=new Set<string>()
+  // Legacy page-level text comes first. There is no evidence for interleaving
+  // it with panel actions. Numbered lines, in contrast, give us real anchors.
+  if(!!linked&&!script||script&&p.panels&&script.every((l,i)=>l.panelId&&
+    (!i||p.panels!.findIndex(p=>p.id===l.panelId)>=p.panels!.findIndex(p=>p.id===script[i-1].panelId)))){
+    for(const {id} of p.panels!){
+      describe(panelAt(id),id)
+      for(const l of lines!)if(l.panelId===id)say(l)
+      signsAt(id)
+    }
+  }else{
+    for(const l of lines??[]){
+      if(l.panelId&&!described.has(l.panelId)){
+        described.add(l.panelId)
+        describe(panelAt(l.panelId),l.panelId)
+      }
+      say(l)
+    }
+    for(const {id} of p.panels??[]){
+      if(!described.has(id))describe(panelAt(id),id)
+      signsAt(id)
+    }
+  }
+  signsAt()
+  if(full&&script)describe(base)
+  if(full&&index&&hasScript)for(const text of textRows)if(clean(text))add(base,'正文',text)
   return rows
 }
-export function comicPassages(book:Book,s:Spot,lang:string,all:boolean) {
+export function comicPassages(book:Pick<Book,'comic'>,s:Spot,lang:string,all:boolean) {
   const page=book.comic.chapters[s.chapter].pages[s.page]
   return pageLines(page,s,lang,!all,book.comic.reading?.filter(it=>it.kind==='description'&&it.at.ch===s.chapter+1&&it.at.page===s.page+1))
 }
@@ -76,31 +145,29 @@ export function comicIndex(book:Book,notes:Notebook,all:boolean,query:string,peo
     list.push(it)
     descriptions.set(key,list)
   }
-  let total=0,withText=0,truncated=false
+  let total=0,withText=0
   for(const [chapter,ch] of book.comic.chapters.entries())for(const [page,p] of ch.pages.entries()){
     total++
     const actions=descriptions.get(chapter+'/'+page)
-    if(actions||p.dialogue||p.text||p.alt||p.sceneText||Object.values(p.translations??{}).some(t=>t.lines||t.text||t.alt||t.sceneText))withText++
+    if(actions||p.transcript||p.dialogue||p.text||p.alt||p.sceneText||Object.values(p.translations??{}).some(t=>t.lines||t.text||t.alt||t.sceneText))withText++
     else if(missing.length<100)missing.push(whole(chapter,page))
     if(!people&&!query)continue
-    if(people&&!p.dialogue)continue
+    if(people&&!p.transcript&&!p.dialogue)continue
     const languages=people?['']:['',...Object.keys(p.translations??{})]
     for(const lang of languages)for(const row of pageLines(p,whole(chapter,page),lang,false,actions,true)){
       if(!all&&!hasRead(notes,book,row.at))continue
       if(people){
         if(row.speaker){
           const group=names.get(row.speaker)??[]
-          if(group.length>=150)group.shift()
           group.push(row)
           names.set(row.speaker,group)
         }
       }else if(((row.speaker||'')+' '+row.text).toLocaleLowerCase().includes(q)){
-        if(results.length<120)results.push(row)
-        else truncated=true
+        results.push(row)
       }
     }
   }
-  return {results,total,withText,missing,names,truncated}
+  return {results,total,withText,missing,names,truncated:false}
 }
 export async function storyText(book:NovelBook,c:number,language:string,signal:AbortSignal) {
   const ch=book.novel.chapters[c],t=ch.translations?.[language]
@@ -109,12 +176,12 @@ export async function storyText(book:NovelBook,c:number,language:string,signal:A
   return blocksOf(text,file,t?.title||ch.title).map(b=>/\.txt$/i.test(file)?b.text:plain(b.text))
 }
 export async function searchStory(book:NovelBook,notes:Notebook,query:string,language:string,all:boolean,signal:AbortSignal,
-  report:(n:number,total:number)=>void) {
+  report:(n:number,total:number)=>void,chapter?:number) {
   const q=query.toLocaleLowerCase(), results:Passage[]=[]
-  let failed=0,checked=0,truncated=false
+  let failed=0,checked=0
   const chapters=book.novel.chapters
   const seen=new Set(Object.keys(notes.seen).map(k=>Number(k.split('.')[0])))
-  const selected=chapters.map((_,i)=>i).filter(i=>all||seen.has(i))
+  const selected=chapters.map((_,i)=>i).filter(i=>(chapter===undefined||chapter===i)&&(all||seen.has(i)))
   for(const c of selected){
     signal.throwIfAborted()
     report(checked+failed+1,selected.length)
@@ -127,11 +194,10 @@ export async function searchStory(book:NovelBook,notes:Notebook,query:string,lan
       const at:Spot={chapter:c,page:0,paragraph,language:lang}
       if(!all&&!hasRead(notes,book,at))continue
       if(line.toLocaleLowerCase().includes(q)){
-        if(results.length>=120){truncated=true;break}
-        results.push({at,text:line,language:lang})
+        // Keep a small excerpt, never the full chapter, for paginated results.
+        results.push({at,text:quote(line,query,145),language:lang})
       }
     }
-    if(truncated)break
   }
-  return {results,checked,failed,truncated}
+  return {results,checked,failed,truncated:false}
 }

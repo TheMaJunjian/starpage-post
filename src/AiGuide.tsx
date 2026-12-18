@@ -23,12 +23,13 @@ export function AiGuide({format='comic'}:{format?:keyof typeof topics}) {
     '请读 '+start+' ，只在本机对比指定的'+name+'发布副本与上次已验证的快照。列出变化的章节、文件、上传量和待确认的移除项。缺少基准时告诉我，不改稿、不推送、不上架。',
     '请读 '+start+' ，只读抽查我指定的'+name+'公开阅读链接，对照书城资料和已有省流版。报告已验证与未验证的范围、差异和可用链接。不改仓库、不发帖、不重新发布。',
     '请读 '+start+' 和 '+PUBLIC_URL+'kit/READING_PROMPT.txt ，只在本机盘点我指定的'+name+'成稿。核验检查器后用 --reading-plan 找出能直接使用的阅读功能，列出可复用的位置和需要我决定的事项。没有资料就跳过。不写入、不改稿、不发布。',
+    '请读 '+start+' 和 '+PUBLIC_URL+'kit/PRINTED_PROMPT.txt ，只在本机盘点我指定的已定稿带字漫画、剧本和现有标注。按成稿核对真实署名、顺序和静默格，列出能直接复用、需确认及缺少的资料。不改稿、不重绘、不上传。先报告，不制作或发布副本。',
   ]
   return <section id="ai" className="ai-guide" aria-labelledby="ai-title">
     <div className="ai-top">
       <h2 id="ai-title"><MailOpen size={21} aria-hidden/>给你的 AI 一句话</h2>
       <div className="ai-options" role="group" aria-label="委托范围">
-        {tasks.map((label,i)=><button key={i} aria-pressed={task===i} onClick={()=>setTask(i)}>{label}</button>)}
+        {(format==='comic'?[...tasks,'带字成稿']:tasks).map((label,i)=><button key={i} aria-pressed={task===i} onClick={()=>setTask(i)}>{label}</button>)}
       </div>
     </div>
     <div className="ai-note">
@@ -43,9 +44,10 @@ export function AiGuide({format='comic'}:{format?:keyof typeof topics}) {
         task===1?'让能运行本地工具的 AI 用'+sample+'练习。无需提供自己的作品。':
         task===2?'告诉 AI 成稿在哪、这次处理哪些章节。你可以先试读，再决定是否发布。':
         task===3?'提供两次发布的本机位置。快照保存在发布目录外，未引用的旧文件不会自动删除。':
+        task===6?'先盘点现成剧本、原字和坐标。需要整理副本时，再告诉 AI 处理哪些页。':
         task===5?'已有图片或正文就可以阅读。AI 能找出现成的文字和坐标，帮你判断还有哪些功能可用。':
         '把已公开的阅读链接一起发给 AI。默认抽查封面和首尾正文，全量核对会下载全部文件。'}</p>
-      <a href={task===5?'./kit/READING_PROMPT.txt':task>=3?'./kit/RELEASE_PROMPT.txt':'./ai.txt'} className="link" target="_blank" rel="noreferrer">{task===5?'查看导读教程':task>=3?'查看验收教程':'查看 AI 教程'}<ArrowUpRight size={15}/></a>
+      <a href={task===6?'./kit/PRINTED_PROMPT.txt':task===5?'./kit/READING_PROMPT.txt':task>=3?'./kit/RELEASE_PROMPT.txt':'./ai.txt'} className="link" target="_blank" rel="noreferrer">{task===6?'查看带字成稿教程':task===5?'查看导读教程':task>=3?'查看验收教程':'查看 AI 教程'}<ArrowUpRight size={15}/></a>
     </footer>
   </section>
 }
@@ -59,4 +61,4 @@ export function GuidedCopy() {
   </>
 }
 
-export const reviewPrompt='请读 '+start+' 和 '+PUBLIC_URL+'kit/GUIDED_PROMPT.txt ，用我指定的原漫画目录核验 annotations.json。只预演，按话页报告关联、同名换图、缺失摘要和其他待确认项。不要覆盖原稿、推送或发布。'
+export const reviewPrompt='请读 '+start+' 和 '+PUBLIC_URL+'kit/GUIDED_PROMPT.txt ，有 transcript 或 textPositions 时再读 '+PUBLIC_URL+'kit/PRINTED_PROMPT.txt ，用我指定的原漫画目录核验 annotations.json。只预演，按话页报告关联、同名换图、缺失摘要和其他待确认项。不要覆盖原稿、推送或发布。'

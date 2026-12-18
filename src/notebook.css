@@ -121,3 +121,21 @@
   .reader .reader-tools .nt-share-open { display:none; }
   .reader .nt-grid .nt-share { display:flex; }
 }
+.nt-scope { margin:8px 0 12px; font-size:14px; color:var(--muted); }
+.nt-scope summary { cursor:pointer; padding:9px 0; }
+.nt-scope[open] { border-bottom:1px solid var(--line); padding-bottom:12px; }
+.nt-scope label,.nt-total,.nt-paging,.nt-paging label { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:7px; }
+.nt-scope label { justify-content:start; margin-bottom:7px; }
+.nt-scope select,.nt-scope input,.nt-paging select { min-width:0; border-radius:8px; padding:6px; border:1px solid var(--line); background:transparent; color:var(--ink); font-size:16px; min-height:40px; }
+.nt-scope select { max-width:calc(100% - 74px); flex:1; }
+.nt-scope input { width:26%; flex:auto; }
+.nt-total { padding:6px 0; font-size:14px; font-weight:600; scroll-margin-top:14px; }
+.nt-paging { margin:8px 0; font-size:14px; font-variant-numeric:tabular-nums; }
+.nt-paging button { border-radius:8px; padding:0 10px; min-height:40px; background:var(--soft); border:1px solid var(--line); }
+.reader-location,.share-place { overflow-wrap:anywhere; }
+.reader-location { margin:8px 0; font-size:14px; color:var(--accent); }
+.nt-official .nt-jump,.nt-names .secondary { white-space:normal; overflow-wrap:anywhere; min-width:0; max-width:100%; }
+.nt-official h3 { margin:18px 0 8px; }
+.nt-official h3:first-child { margin-top:0; }
+.nt-grid label.nt-item { cursor:pointer; }
+.nt-grid label.nt-item input { flex:none; width:18px; height:18px; accent-color:var(--accent); }

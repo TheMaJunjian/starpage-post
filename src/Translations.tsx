@@ -1,3 +1,4 @@
+import { printedText } from './transcript.ts'
 import { transcript } from './guided.ts'
 import { useRef } from 'react'
 import { Check, ChevronDown, Languages, RefreshCw, ScanText, X } from 'lucide-react'
@@ -63,8 +64,8 @@ export function Caption({edition, page, original, index, failed, translated, sel
   const lang = edition.language
   const entry = page.translations?.[lang]
   const language = languageName(lang)
-  const text=entry?.text || (entry?.lines && page.dialogue ? transcript(page.dialogue,entry.lines):'')
-  const originalText=page.text || (page.dialogue ? transcript(page.dialogue):'')
+  const text=printedText(page,edition.language)||entry?.text || (entry?.lines && page.dialogue ? transcript(page.dialogue,entry.lines):'')
+  const originalText=printedText(page)||page.text || (page.dialogue ? transcript(page.dialogue):'')
   return <aside className="caption" aria-label="逐页译文">
     <header>
       <button className="language-trigger" onClick={select} aria-label={'选择翻译语言，当前为 ' + language}>

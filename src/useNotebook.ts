@@ -67,15 +67,23 @@ export function useComicVisit(root:React.RefObject<HTMLElement|null>,notes:Notes
     // dragging the slider must never unlock an author's spoiler.
     let timer=0
     const host=root.current
+    const onScreen=(image:HTMLImageElement|null)=>{
+      if(!image?.complete||!image.naturalWidth)return false
+      const box=image.closest('.guided-frame,.sheet')?.getBoundingClientRect()
+      if(!box||!box.width||!box.height)return false
+      const view=image.closest('.viewport,.guided-canvas')?.getBoundingClientRect()
+      return Math.min(box.right,view?.right??innerWidth,innerWidth)>Math.max(box.left,view?.left??0,0)&&
+        Math.min(box.bottom,view?.bottom??innerHeight,innerHeight)>Math.max(box.top,view?.top??0,0)
+    }
     const check=()=>{
       if(document.hidden)return
       if(host?.querySelector('.guided-frame img.guided-page')&&!host.querySelector('.guided-loading,.guided-error')){
         const img=host.querySelector<HTMLImageElement>('.guided-frame img.guided-page')
-        if(img?.complete&&img.naturalWidth)visit(s)
+        if(onScreen(img??null))visit(s)
       }else for(const it of [s,second]){
         if(!it)continue
         const img=host?.querySelector<HTMLImageElement>('.sheet.ok[data-page="'+it.page+'"] img')
-        if(img?.complete&&img.naturalWidth)visit(it)
+        if(onScreen(img??null))visit(it)
       }
     }
     const schedule=()=>{
@@ -84,9 +92,10 @@ export function useComicVisit(root:React.RefObject<HTMLElement|null>,notes:Notes
     }
     schedule()
     host?.addEventListener('load',schedule,true)
+    host?.addEventListener('scroll',schedule,true)
     document.addEventListener('visibilitychange',schedule)
     return ()=>{
-      window.clearTimeout(timer);host?.removeEventListener('load',schedule,true)
+      window.clearTimeout(timer);host?.removeEventListener('load',schedule,true);host?.removeEventListener('scroll',schedule,true)
       document.removeEventListener('visibilitychange',schedule)
     }
   },[visit,root,id,other,active])

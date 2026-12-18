@@ -2,6 +2,12 @@
 
 让作者把一部定稿作品交给自己的 AI，就能在自己的仓库发布，读者从一条链接开始阅读。普通漫画、小说和电影漫画预告继续共用书城与书架。
 
+## 发布说明 · 带字成稿与长篇重读 · 2026 年 12 月 18 日
+
+- **读者**　原图逐句、字幕和原字高亮复用印好字的漫画。访问过所有画格即可解锁页文。书内搜索、人物发言可按批查看全部匹配，支持卷章页码范围与正倒序。目录和阅读记录保留卷名、番外名与可选原作话号。订阅可自选卷末加页，已读路线在作者选读中查看。
+- **作者和 AI**　新增可选的 `transcript`、`routes`、页级 `title` 和 `episode`。提供[三张带字原页的教程](printed.md)、原字位置标注、离线导入导出、盘点统计和 `--reading-preview`。请使用同一版的 [ai.json 工具及摘要](https://themajunjian.github.io/starpage-post/ai.json)。仅有成稿也能继续发布。
+- **兼容性**　清单仍为 v1。原动态图层、气泡、漫画预告、纯图片、小说与双画质保留。新增项均可选，无需迁移、重新上架或改动其他人的仓库。纯文字与坐标调整不改变省流图。未读提示只在阅读界面生效。
+
 ## 阅读工具与导读 · 2026 年 12 月 18 日
 
 [功能范围与格式](reading.md) · [给作者 AI 的操作说明](../public/kit/READING_PROMPT.txt) · [同幕试读](https://themajunjian.github.io/starpage-post/?sample=wind&ch=1&page=2)
@@ -26,7 +32,7 @@
 
 ## 继续交付 · AI 先学会，作者按需复核
 
-1. **一句话交给 AI**。[发布指南](https://themajunjian.github.io/starpage-post/?view=guide#ai)把只读学习、演练官方样例和整理本地定稿分开。四个样例包使用同一个入口。AI 能从[工具索引](https://themajunjian.github.io/starpage-post/ai.json)选择检查器并核实实际结果。
+1. **一句话交给 AI**。[发布指南](https://themajunjian.github.io/starpage-post/?view=guide#ai)把只读学习、演练官方样例和整理本地定稿分开。五个样例包使用同一个入口。AI 能从[工具索引](https://themajunjian.github.io/starpage-post/ai.json)选择检查器并核实实际结果。
 2. **整话标注**。作者和 AI 共用 [annotations.json](dialogue.md)。可跨话保存位置、核对原清单、导入再编辑、输出变动清单。只有单页合成图也能沿用单页标注。
 3. **发布前预览**。在实际阅读器试读整页、画格、旁读和译文，按需在本机预览省流画质。比较不同模式的文件大小，列出长句、尾巴和边缘等复核提示。
 4. **样例基线**。《明早的船》第一话固定原画约 167 KB，关键句换整图约 501 KB，分层约 207 KB。这组数字只衡量图片体积，不能推算创作者工时。

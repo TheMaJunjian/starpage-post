@@ -36,6 +36,18 @@
             "type": "array", "minItems": 1, "maxItems": 128,
             "items": {"allOf": [{"$ref": "comic.schema.json#/$defs/panel"}, {"properties":{"outline":false,"holes":false}}]}
           },
+          "transcript": {"$ref":"comic.schema.json#/$defs/transcript"},
+          "textPositions": {
+            "type": "array", "minItems": 1, "maxItems": 512,
+            "items": {
+              "type": "object", "additionalProperties": false, "required": ["id"],
+              "properties": {
+                "id": {"$ref":"comic.schema.json#/$defs/key"},
+                "panelId": {"anyOf":[{"type":"null"},{"$ref":"comic.schema.json#/$defs/key"}]},
+                "regions": {"anyOf":[{"type":"null"},{"$ref":"comic.schema.json#/$defs/inkRegions"}]}
+              }
+            }
+          },
           "positions": {
             "description": "按已有台词编号校正画格关联或位置，null 表示移除相应的关联或坐标。",
             "type": "array", "maxItems": 256,
@@ -53,7 +65,7 @@
           },
           "dialogue": {"$ref": "comic.schema.json#/$defs/dialogue"}
         },
-        "not": {"required": ["dialogue", "positions"]}
+        "not": {"anyOf":[{"required":["dialogue","positions"]},{"required":["dialogue","transcript"]},{"required":["dialogue","textPositions"]},{"required":["positions","transcript"]},{"required":["positions","textPositions"]},{"required":["transcript","textPositions"]}]}
       }
     }
   },

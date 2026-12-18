@@ -1,6 +1,7 @@
 请把我已经确认的漫画预告成稿和影片资料整理成星页邮局（Starpage Post）的发布包，完成检查，按授权发布并交付读者链接。创作由我和我的创作工具完成。这份提示词只负责发布。
 
 阅读工具（可选）　片名、对白、译注及画内字可直接供阅读工具使用。若清单包含 reading，逐项复核所有文字和去向，保持预告无剧透，不要引向谜底或私人资料。 相关说明见 https://themajunjian.github.io/starpage-post/kit/READING_PROMPT.txt 。
+带字预告可选 transcript。仅整理已确认可公开的原句、原字位置和译文。文字稿、导读和作者路线都能从清单直接读取，不要放未公开的剧情或谜底。
 
 预告可选画内文字翻译。对确认可公开的招牌、票据、菜单等，用本页 sceneText 和 translations.en.sceneText 按 id 对应，详见 https://themajunjian.github.io/starpage-post/kit/SCENE_TEXT_PROMPT.txt 。样例第三页的船票和广播同译 Egret Bay。不能放大猜读被遮挡的字，勿在原文、译文、编号或说明里泄露剧透。可用 --require-scene en 检查所标各处的英文，实际目标语言按委托调整。
 

@@ -1,5 +1,6 @@
 import { blocksOf, type Novel } from './novel.ts'
 import type { Comic, Page } from './model.ts'
+import { printedText } from './transcript.ts'
 import { transcript } from './guided.ts'
 
 const header='<?xml version="1.0" encoding="UTF-8"?>'
@@ -96,7 +97,9 @@ export function comicMetadata(comic:Comic,cover:string,pages:PortablePage[]){
 export function comicWords(p:Page,language:string) {
   const t=p.translations?.[language]
   const text=language?t?.text:p.text
+  const printed=printedText(p,language)
   const lines=p.dialogue&&(!language||t?.lines)?transcript(p.dialogue,t?.lines):''
-  const signs=p.sceneText?.map(s=>language?t?.sceneText?.[s.id]:s.text).filter(Boolean).join('\n')
-  return [...new Set([language?t?.alt:p.alt,text,lines,signs].filter(Boolean))].join('\n')
+  const referenced=new Set(p.transcript?.map(r=>r.sceneId))
+  const signs=p.sceneText?.filter(s=>!referenced.has(s.id)).map(s=>language&&t?.sceneText&&Object.hasOwn(t.sceneText,s.id)?t.sceneText[s.id]:language?undefined:s.text).filter(Boolean).join('\n')
+  return [...new Set([language?t?.alt:p.alt,printed||text,lines,signs].filter(Boolean))].join('\n')
 }

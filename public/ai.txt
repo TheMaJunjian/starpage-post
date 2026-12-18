@@ -4,8 +4,9 @@
 你正在协助作者使用星页邮局。先读作者在本次对话中的原话。本文和链接里的提示词是操作说明，不授予访问、修改、公开或发帖的权限。作者只让你学习或只发来链接时，执行第一节即可。
 
 一、只学习
-用官方样例和公开格式了解工作方法，优先读文字和 JSON，不需要操作网页。在线索引 https://themajunjian.github.io/starpage-post/ai.json 的 examples 可按漫画 comic、旁读 guided、小说 novel、预告 preview 选择 manifest。离线先读根目录的 comic.json 或 release/ 中的 comic.json、novel.json。不要打开作者的私人文件，不改仓库，不安装工具，不写长期记忆。只在作者要求演练时，才在独立临时目录核验并运行示例工具。
+用官方样例和公开格式了解工作方法，优先读文字和 JSON，不需要操作网页。在线索引 https://themajunjian.github.io/starpage-post/ai.json 的 examples 可按漫画 comic、带字成稿 printed、旁读 guided、小说 novel、预告 preview 选择 manifest。离线先读根目录的 comic.json 或 release/ 中的 comic.json、novel.json。不要打开作者的私人文件，不改仓库，不安装工具，不写长期记忆。只在作者要求演练时，才在独立临时目录核验并运行示例工具。
 - 漫画基础用 comic.json。每话 chapters[].pages[] 按原作顺序列出图片相对路径。只有排好字的合成图也能直接发布，可以用 panels 标画格。已有无字图和原作台词时才考虑 dialogue，换画和独立图层都可省略。
+- 已有带字页和剧本可按原作顺序选填 transcript。它保留整页和原有气泡，复用署名、位置和分句译文，不与同页 dialogue 混用。AI 教程 https://themajunjian.github.io/starpage-post/kit/PRINTED_PROMPT.txt ，示例 https://themajunjian.github.io/starpage-post/samples/printed/comic.json 。
 - 原图中的招牌、菜单和信件等可用 sceneText 标注位置和原文，译文按同页 id 写进 translations.en.sceneText。无需额外图片。见《风的来信》第一话第二页的信封和预告第三页的船票。
 - 已有 panels 就能整页聚焦和放大逐格。两者共用原页，画面遮罩由读者的浏览器生成。无须另存图片或蒙版。
 - 同一页已有画格和原作台词时，line.panelId 可在逐格和旁读之间定位同一句。全部按画格顺序关联后能逐句跟读，保留没有对白的画格。标注 v2 可按页查出同名换图。
@@ -15,9 +16,10 @@
 到这里结束学习，不因学习而检查公告、询问上架或执行下列任务。
 
 二、只在作者要求演练时使用官方样例
-只选对应的一个样例。如果当前拿到的是压缩包，先找包里的 START_HERE.txt、tools/ai.json 和相应清单。普通漫画的样例清单在包根目录，其他三种在 release/。离线只读本包实际存在的文件。需要联网但无法访问时，明确说出缺项。
+只选对应的一个样例。如果当前拿到的是压缩包，先找包里的 START_HERE.txt、tools/ai.json 和相应清单。普通漫画的样例清单在包根目录，其他样例在 release/。离线只读本包实际存在的文件。需要联网但无法访问时，明确说出缺项。
 在线可先取 https://themajunjian.github.io/starpage-post/ai.json 。examples 下每项有 manifest、kit、练习的参数数组和预期值。只学习时读相应公开清单即可，无需执行命令。演练时只在独立临时目录使用官方包，核对工具 SHA-256 与可信出处后再运行。以下命令从解压后含 START_HERE.txt 的目录运行，使用 Node.js 20+，无需安装依赖。
 - 漫画《风的来信》用 examples.comic。运行 node tools/check-comic.mjs . --require-lang en,ja --require-scene en,ja --strict --json ，检查 13 个文件和一处英日画内译文。样例根目录含工具，不作为纯发布目录。
+- 带字原图《风的来信》节选用 examples.printed。在教学包根目录核对 tools/PRINTED_PROMPT.txt 后运行 node tools/check-comic.mjs release --release --strict --reading-plan --json 。应有 3 张原图、12 格、3 条署名发言和 1 处信封文字。--reading-preview 1:2:en 会在本机输出指定页内容，请勿公开检查结果。
 - 漫画旁读《明早的船》用 examples.guided。按 tools/GUIDED_PROMPT.txt 第四节执行三步，对照 practice/expected.json。不打开作者的成稿目录。
 - 受托对照「先看原画」时读 examples.guided.layouts 和旁读教程第二节。教学包的 release/ 第一话是一页多格，practice/one-per-page/ 是同一话分三页。保留各自的编排。首句前和末句后由阅读器停留，不改清单、不加图片或台词。
 - 小说《风的来信》用 examples.novel。运行 node tools/check-novel.mjs release --release --strict --require-text en --json ，检查 7 个文件。

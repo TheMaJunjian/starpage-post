@@ -1,5 +1,9 @@
 # 把星页邮局交给你的 AI
 
+已有完整剧本和排好字的图片时，可直接复制下面一段。参阅[三页实操](printed.md)。
+
+> 请先读 https://themajunjian.github.io/starpage-post/ai.txt 和 https://themajunjian.github.io/starpage-post/kit/PRINTED_PROMPT.txt ，只在本机盘点我指定的已定稿漫画、完整剧本和标注。按原画核对顺序、真实署名、静默格、画内字、译文与呼应，保留原气泡，不重画、不重排、不猜身份。分开报告可直接使用、需整理、需确认和确实缺素材的项目。先给我核对结果，不改文件、不公开。
+
 [复制一句话](https://themajunjian.github.io/starpage-post/?view=guide#ai) · [AI 直接读的教程](https://themajunjian.github.io/starpage-post/ai.txt) · [机器可读索引](https://themajunjian.github.io/starpage-post/ai.json)
 
 先把下面一句贴到创作对话里。用同一个入口就能处理漫画、小说、电影漫画预告和翻译。AI 需要能打开链接，或者能读取你提供的样例包。
@@ -49,6 +53,7 @@
 | 作品 | 样例包 | 包中 AI 先读的专用说明 | 获准演练时的检查结果 |
 | --- | --- | --- | --- |
 | 普通漫画 | [风的来信](https://themajunjian.github.io/starpage-post/kit/manga-template.zip) | `tools/AI_PROMPT.txt` | 原页、英语、日语，共检查 13 个文件 |
+| 合成图和剧本 | [风的来信 · 节选](https://themajunjian.github.io/starpage-post/kit/printed-template.zip) | `tools/PRINTED_PROMPT.txt` | 3 页、12 格、3 条署名发言，含信封与停顿 |
 | 逐格和逐句旁读 | [明早的船](https://themajunjian.github.io/starpage-post/kit/dialogue-template.zip) | `tools/GUIDED_PROMPT.txt` | 2 话、2 页、3 格、9 句、9 张图，另有标注练习 |
 | 小说 | [风的来信](https://themajunjian.github.io/starpage-post/kit/novel-template.zip) | `tools/NOVEL_PROMPT.txt` | 中文、英文和封面，共检查 7 个文件 |
 | 电影漫画预告 | [雾里多了一站](https://themajunjian.github.io/starpage-post/kit/trailer-template.zip) | `tools/TRAILER_PROMPT.txt` | 虚构影片资料、英文和 4 张图 |

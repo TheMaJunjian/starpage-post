@@ -79,3 +79,7 @@ git -C lite-output push https://github.com/OWNER/REPO.git HEAD:refs/heads/starpa
 优先交给创作会话[完整压缩与发布提示词](https://themajunjian.github.io/starpage-post/kit/LITE_PROMPT.txt)。已有公开原图、只补充省流版时可附加下面这句话。
 
 > 先核对我授权公开的成稿目录和读者链接，按星页邮局的省流版教程在作品目录外制作 WebP 副本。检查全部图片和译图，告诉我原始及压缩字节数，给我首尾页和小字样页试读。只在我已授权的公开仓库与分支发布，只提交通过检查的索引和图片，不要改动原稿或强制推送。核对远端并交付普通阅读链接和省流阅读链接。
+
+### 原图文字稿与省流版
+
+图片文件内容、作品名和图片路径列表及顺序未变时，单独修改 `transcript`、`regions`、`reading`、`routes`、页名、文字翻译或 `panels` 不需要生成第二套省流图。保留既有 lite 配置，检查省流索引、原页比例和文字框是否仍匹配。若同名换图，需按原流程复核图片摘要和受影响文件，不要仅凭路径认定一致。

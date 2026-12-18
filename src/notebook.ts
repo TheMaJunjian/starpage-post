@@ -1,3 +1,5 @@
+import { comicLocation } from './comicLabels.ts'
+import { readingSteps } from './transcript.ts'
 import { focusOf, linkedSteps, panelFocus, switchFocus } from './guided.ts'
 import { isObject, positionFor, type Book, type Edition, type Page, type Position } from './model.ts'
 import { novelLanguages, type Place, type Work } from './novel.ts'
@@ -7,7 +9,7 @@ import { availableLanguages } from './editions.ts'
 export type Spot = Position & { paragraph?:number; offset?:number; language?:string; images?:boolean; fingerprint?:number }
 export type Route = { name:string; stops:Spot[] }
 export type Stamp = {spot:Spot; times:number}
-export type Notebook = { pins:Spot[]; recent:Stamp[]; seen:Record<string,[number,number][]>; routes:Route[] }
+export type Notebook = { pins:Spot[]; recent:Stamp[]; seen:Record<string,[number,number][]>; printed?:Record<string,string[]>; routes:Route[] }
 export const emptyNotes=():Notebook=>({pins:[],recent:[],seen:{},routes:[]})
 export const routeLimit=24
 export const keyFor=(key:string)=>'notebook:'+key
@@ -58,7 +60,7 @@ export function readSpot(book:Work,v:unknown):Spot|undefined {
     return novelSpot(book,{chapter,language,paragraph:v.paragraph,
       offset:typeof v.offset==='number'&&v.offset>=0&&v.offset<=1?v.offset:0})
   }
-  if(v.focus!=null&&(typeof v.focus!=='string'||!['page','panels','spotlight','dialogue','linked'].includes(v.focus)))return
+  if(v.focus!=null&&(typeof v.focus!=='string'||!['page','panels','spotlight','dialogue','linked','transcript'].includes(v.focus)))return
   const desired:Position={chapter,page,focus:v.focus as Position['focus'],cue:cueToken(v.cue),line:token(v.line),
     pace:v.pace==='art'?'art':undefined,phase:v.phase==='before'||v.phase==='after'?v.phase:undefined}
   const pos=positionFor(book.comic,desired)
@@ -73,9 +75,8 @@ export function spotLabel(book:Work,s:Spot) {
   const p=book.comic.chapters[s.chapter].pages[s.page]
   const link=switchFocus(p,s,'page')
   const panel=p.panels?.findIndex(x=>x.id===link.cue)??-1
-  const line=p.dialogue?.lines.findIndex(x=>x.id===link.line)??-1
-  const unit=book.comic.chapters[s.chapter].title.match(/^第\s*\d+\s*卷/)?'卷':'话'
-  return '第 '+(s.chapter+1)+' '+unit+' · '+(s.page+1)+' 页'+(panel>=0?' · '+(panel+1)+' 格':'')+
+  const line=(p.transcript??p.dialogue?.lines)?.findIndex(x=>x.id===link.line)??-1
+  return comicLocation(book.comic.chapters[s.chapter].title,s.chapter,p,s.page,true)+(panel>=0?' · '+(panel+1)+' 格':'')+
     (line>=0?' · '+(line+1)+' 句':'')+(s.phase?' · 原画':'')
 }
 
@@ -89,9 +90,9 @@ function visitedCode(page:Page,s:Spot) {
   if(f==='page')return 0
   if(!s.cue||s.phase)return -1
   if(panelFocus(f))return 1+(page.panels?.findIndex(p=>p.id===s.cue)??-2)
-  const index=page.dialogue?.lines.findIndex(l=>l.id===s.cue)??-1
+  const index=(page.transcript??page.dialogue?.lines)?.findIndex(l=>l.id===s.cue)??-1
   if(index>=0)return index+1000
-  const silent=linkedSteps(page)?.find(l=>l.id===s.cue)?.panelId
+  const silent=f==='transcript'?readingSteps(page).find(l=>l.id===s.cue)?.panelId:linkedSteps(page)?.find(l=>l.id===s.cue)?.panelId
   return 1+(page.panels?.findIndex(p=>p.id===silent)??-2)
 }
 function markRange(list:[number,number][],first:number,last:number) {
@@ -106,11 +107,19 @@ function markRange(list:[number,number][],first:number,last:number) {
 }
 export function noteVisit(data:Notebook,book:Work,spot:Spot,visible?:[number,number]) {
   const id=spotId(spot)
-  const ranges=data.seen[rangeKey(book,spot)]??=[]
+  const key=rangeKey(book,spot)
+  const ranges=data.seen[key]??=[]
   if('novel'in book)markRange(ranges,visible?.[0]??spot.paragraph!,visible?.[1]??spot.paragraph!)
   else {
-    const code=visitedCode(book.comic.chapters[spot.chapter].pages[spot.page],spot)
-    markRange(ranges,code,code)
+    const page=book.comic.chapters[spot.chapter].pages[spot.page]
+    const code=visitedCode(page,spot)
+    if (page.transcript&&code>0) {
+      // Unlike a numeric line offset, an author's stable ID survives insertions.
+      // A jump to one line is never evidence of reading its entire panel.
+      const ids=(data.printed??={})[key]??=[]
+      const id=code>=1000?'l:'+spot.cue:'p:'+page.panels![code-1].id
+      if (!ids.includes(id)) ids.push(id)
+    } else markRange(ranges,code,code)
   }
   if(data.recent[0]&&spotId(data.recent[0].spot)===id){data.recent[0].spot=spot;return}
   const found=data.recent.findIndex(it=>spotId(it.spot)===id)
@@ -119,15 +128,28 @@ export function noteVisit(data:Notebook,book:Work,spot:Spot,visible?:[number,num
   data.recent.length=Math.min(60,data.recent.length)
 }
 export function hasRead(data:Notebook,book:Work,s:Spot) {
-  const list=data.seen[rangeKey(book,s)]
+  const key=rangeKey(book,s)
+  const list=data.seen[key]
   if(!list)return false
   const contains=(code:number)=>code>=0&&list.some(([a,b])=>a<=code&&b>=code)
   if('novel'in book)return contains(s.paragraph??0)
   if(contains(0))return true
   const page=book.comic.chapters[s.chapter]?.pages[s.page]
   if(!page)return false
+  // Explicitly visiting every panel covers the page, including unassigned
+  // text. No cursor, "finished" flag, preloaded page or final cue is evidence.
+  const count=page.panels?.length
+  if(count&&list.some(([a,b])=>a<=1&&b>=count))return true
   const code=visitedCode(page,s)
-  return contains(code)
+  const seen=page.transcript?data.printed?.[key]:undefined
+  const panelSeen=(i:number)=>contains(i+1)||!!seen?.includes('p:'+page.panels![i].id)
+  if(seen&&count&&page.panels!.every((_,i)=>panelSeen(i)))return true
+  if(code<1000)return code>0&&panelSeen(code-1)
+  if(page.transcript?seen?.includes('l:'+s.cue):contains(code))return true
+  const line=(page.transcript??page.dialogue?.lines)?.[code-1000]
+  const panel=line?.panelId??(line&&page.transcript?readingSteps(page).find(l=>l.id===line.id)?.panelId:undefined)
+  const index=panel?page.panels?.findIndex(p=>p.id===panel)??-1:-1
+  return index>=0&&panelSeen(index)
 }
 export function readNotes(book:Work,value:unknown):Notebook {
   const d=emptyNotes()
@@ -135,6 +157,15 @@ export function readNotes(book:Work,value:unknown):Notebook {
   if(isObject(value.seen))for(const [key,ranges] of Object.entries(value.seen)){
     if(!/^\d+\.\d+\.\d+$/.test(key)||!Array.isArray(ranges))continue
     d.seen[key]=ranges.filter(r=>Array.isArray(r)&&validInt(r[0])&&validInt(r[1])&&r[0]<=r[1])
+  }
+  if('comic'in book&&isObject(value.printed))for(const [key,ids] of Object.entries(value.printed)){
+    if(!Object.hasOwn(d.seen,key)||!Array.isArray(ids))continue
+    const [c,p]=key.split('.').map(Number)
+    const page=book.comic.chapters[c]?.pages[p]
+    if(!page?.transcript)continue
+    const allowed=new Set([...page.transcript.map(l=>'l:'+l.id),...page.panels?.map(b=>'p:'+b.id)??[]])
+    const kept=ids.filter(id=>allowed.has(id)).slice(0,640)
+    if(kept.length)(d.printed??={})[key]=kept
   }
   if(Array.isArray(value.pins)) for(const raw of value.pins.slice(0,500)){
     const s=readSpot(book,raw)

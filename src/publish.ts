@@ -16,6 +16,9 @@ export type ReleaseOptions = {
   sceneText?: boolean
   transcripts?: boolean
   panels?:boolean
+  printed?:boolean
+  pageNames?:boolean
+  routes?:boolean
   reading?:boolean
   dialogue?:boolean
   layers?:boolean
@@ -102,6 +105,14 @@ export function prepareVolume(book: Book, selected: boolean[], title: string, au
       const page:Page={src:add(p.src,stem)}
       if (p.sceneText && options.sceneText) page.sceneText=p.sceneText
       if (p.panels && options.panels) page.panels=p.panels
+      if (options.pageNames) {
+        if (p.title) page.title=p.title
+        if (p.episode!==undefined) page.episode=p.episode
+      }
+      if (p.transcript && options.printed) {
+        if (!page.sceneText&&p.transcript.some(t=>t.sceneId)) throw new Error('文字稿引用了画内文字。请确认是否同时公开画内文字与位置。')
+        page.transcript=page.panels?p.transcript:p.transcript.map(({panelId,...item})=>item)
+      }
       if (p.dialogue && options.dialogue) {
         let serial=0
         page.dialogue=remapDialogue(p.dialogue,path=>add(path,'dialogue/'+stem+'-'+(++serial)),!!options.layers,!!page.panels)
@@ -115,11 +126,11 @@ export function prepareVolume(book: Book, selected: boolean[], title: string, au
         const t:Translation={}
         if (choice.sceneText && variant.sceneText && page.sceneText) t.sceneText=variant.sceneText
         if (choice.text && variant.text) t.text=variant.text
-        if (choice.text && variant.lines && p.dialogue) {
-          if (page.dialogue) t.lines=variant.lines
+        if (choice.text && variant.lines && (p.dialogue||p.transcript)) {
+          if (page.dialogue||page.transcript) t.lines=variant.lines
           else if (!t.text) {
             // A selected translation can stand alone. Keep original names, IDs and dialogue private.
-            t.text=p.dialogue.lines.map(line=>variant.lines![line.id]).join('\n')
+            t.text=(p.transcript??p.dialogue!.lines).map(line=>Object.hasOwn(variant.lines!,line.id)?variant.lines![line.id]:'').filter(Boolean).join('\n')
             if (t.text.length>8000) throw new Error('第 '+(index+1)+' 话第 '+(pos+1)+' 页的 '+code+' 逐句译文超过整页译文长度限制。请提供已确认的整页译文，或调整发布选择。')
           }
         }
@@ -139,11 +150,12 @@ export function prepareVolume(book: Book, selected: boolean[], title: string, au
     guidedAssets(p).some(a=>a.src===comic.cover) ||
     Object.values(p.translations ?? {}).some(t => t.src === comic.cover)))
   const cover = options.cover ? (fromPages ? names.get(comic.cover) : add(comic.cover,'cover')) : undefined
-  if(options.reading&&comic.reading&&(chapters.length!==comic.chapters.length||chapters.some((c,i)=>c.pages.length!==comic.chapters[i].pages.length)))
-    throw new Error('导读使用原页码。请取消导读，或在单独的发布副本中核对所选页的导读。')
+  if((options.reading&&comic.reading||options.routes&&comic.routes)&&(chapters.length!==comic.chapters.length||chapters.some((c,i)=>c.pages.length!==comic.chapters[i].pages.length)))
+    throw new Error('导读使用原页码。请取消导读和作者路线，或在单独的发布副本中核对所选页的位置。')
   const output=parseManifest({
     title,author,chapters,cover,language:comic.language,mode:comic.mode,direction:comic.direction,support:support.links,
     feedback:feedback.channel,
+    ...options.routes&&comic.routes&&{routes:comic.routes},
     ...options.reading&&comic.reading&&{reading:comic.reading},
     ...(format==='dual' && {lite:true}),
     ...(options.trailer && comic.trailer ? {

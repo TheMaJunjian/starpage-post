@@ -1,0 +1,90 @@
+{
+  "version": 1,
+  "title": "风的来信 · 带字成稿教学",
+  "author": "星页邮局编辑部",
+  "description": "选取《风的来信》开头两页和结尾一页，演示如何保留整页成稿，复用剧本和原字位置。包含结局。",
+  "language": "zh-Hans",
+  "direction": "ltr",
+  "mode": "paged",
+  "chapters": [
+    {
+      "title": "海风邮局",
+      "pages": [
+        {
+          "src": "ch01/001.webp",
+          "title": "纸飞机",
+          "panels": [
+            {"id":"bay","rect":[0.009,0.004,0.982,0.333]},
+            {"id":"look","rect":[0.009,0.344,0.5,0.278]},
+            {"id":"cat","rect":[0.52,0.344,0.471,0.278]},
+            {"id":"letter","rect":[0.009,0.63,0.982,0.363]}
+          ],
+          "transcript": [
+            {"id":"intro","kind":"narration","panelId":"bay","text":"小满在海岛上送信。","regions":[{"rect":[0.037,0.02,0.307,0.046]}]},
+            {"id":"still","kind":"pause","panelId":"look","ms":900},
+            {"id":"leap","kind":"action","panelId":"cat","text":"黑猫扑向一架带红蓝边的纸飞机。"},
+            {"id":"surprise","speaker":"小满","panelId":"letter","text":"咦？","regions":[
+              {"rect":[0.631,0.644,0.142,0.09],"outline":[[0.636,0.681],[0.652,0.659],[0.683,0.647],[0.737,0.647],[0.767,0.667],[0.771,0.692],[0.753,0.711],[0.713,0.72],[0.677,0.716],[0.632,0.732],[0.658,0.709]]}
+            ]}
+          ],
+          "translations": {
+            "en":{"lines":{"intro":"Xiaoman delivers mail on an island.","leap":"A black cat leaps at a paper plane edged in red and blue.","surprise":"Huh?"}}
+          }
+        },
+        {
+          "src": "ch01/002.webp",
+          "title": "信封上的字",
+          "panels": [
+            {"id":"address","rect":[0.01,0.007,0.98,0.289]},
+            {"id":"ink","rect":[0.01,0.304,0.393,0.334]},
+            {"id":"far","rect":[0.412,0.304,0.578,0.334]},
+            {"id":"beacon","rect":[0.01,0.646,0.98,0.347]}
+          ],
+          "sceneText": [
+            {"id":"envelope","kind":"letter","rect":[0.34,0.079,0.305,0.093],"text":"致十年前的我"}
+          ],
+          "transcript": [
+            {"id":"to","kind":"scene","panelId":"address","sceneId":"envelope"},
+            {"id":"mine","kind":"speech","speaker":"小满","panelId":"ink","text":"是我的字！","regions":[{"rect":[0.015,0.307,0.227,0.099]},{"rect":[0.1,0.398,0.046,0.033]}]},
+            {"id":"wait","kind":"pause","panelId":"far","ms":1200},
+            {"id":"request","kind":"narration","panelId":"beacon","text":"今晚，请点亮灯塔。","regions":[{"rect":[0.064,0.681,0.38,0.064]}]}
+          ],
+          "translations": {
+            "en":{"lines":{"mine":"That’s my handwriting!","request":"Tonight, please light the beacon."},"sceneText":{"envelope":"To me, ten years ago"}}
+          }
+        }
+      ]
+    },
+    {
+      "title": "尾声（节选）",
+      "pages": [{
+        "src":"ch03/002.webp",
+        "panels":[
+          {"id":"later","rect":[0.01,0.005,0.98,0.224]},
+          {"id":"write","rect":[0.01,0.235,0.67,0.32]},
+          {"id":"fold","rect":[0.689,0.235,0.301,0.32]},
+          {"id":"send","rect":[0.01,0.561,0.98,0.433]}
+        ],
+        "transcript":[
+          {"id":"time","kind":"narration","panelId":"later","text":"十年后。","regions":[{"rect":[0.036,0.018,0.184,0.042]}]},
+          {"id":"pen","kind":"action","panelId":"write","text":"小满在灯塔里写好一封信，"},
+          {"id":"plane","kind":"action","panelId":"fold","text":"折成纸飞机，托付给风。"},
+          {"id":"wind","panelId":"send","speaker":"小满","text":"拜托你了，风。","regions":[{"rect":[0.102,0.605,0.227,0.092]}]}
+        ],
+        "translations":{"en":{"lines":{"time":"Ten years later.","pen":"Xiaoman finishes a letter in the lighthouse.","plane":"She folds it into a plane and entrusts it to the wind.","wind":"I’m counting on you, wind."}}}
+      }]
+    }
+  ],
+  "reading": [
+    {"kind":"character","at":{"ch":1,"page":2,"line":"mine"},"title":"小满","text":"海岛邮差，认出了信上自己的笔迹。"},
+    {"kind":"echo","at":{"ch":2,"page":1,"line":"wind"},"title":"还记得信封上的字吗？","to":{"ch":1,"page":2,"line":"to"}}
+  ],
+  "routes":[
+    {"id":"paper","title":"纸飞机的来路","description":"把收信、认出字迹和寄信连起来读。","revealAt":{"ch":2,"page":1,"line":"wind"},
+      "stops":[
+        {"at":{"ch":1,"page":1,"panel":"cat"},"title":"黑猫"},
+        {"at":{"ch":1,"page":2,"line":"mine"},"title":"熟悉的笔迹"},
+        {"at":{"ch":2,"page":1,"panel":"fold"},"title":"纸飞机"}
+      ]}
+  ]
+}

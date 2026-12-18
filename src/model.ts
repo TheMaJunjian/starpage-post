@@ -1,7 +1,8 @@
 import { filmInfo, parseTrailer, type FilmInfo, type Trailer } from './trailer.ts'
 import { readFeedback, type FeedbackChannel } from './feedbackChannel.ts'
 import { readSupport, type SupportLinks } from './support.ts'
-import { guideFields, type GuideItem } from './readingGuide.ts'
+import { readTranscript, transcriptTranslations, type TranscriptItem } from './transcript.ts'
+import { guideFields, routeFields, type GuideItem, type AuthorRoute } from './readingGuide.ts'
 
 import { IMG, isObject, label, languageCode, picture } from './manifest.ts'
 import { artEntry, spotlightEntry, focusPosition, guidedAssets, readGuides, translatedLines, translatedSceneText, type SceneText, type ArtPanel, type Dialogue, type Focus } from './guided.ts'
@@ -13,10 +14,11 @@ export type Mode = 'paged' | 'scroll'
 export type Direction = 'ltr' | 'rtl'
 export type Translation = { sceneText?: Record<string,string>; lines?: Record<string,string>; postcard?: boolean; text?: string; src?: string; alt?: string }
 export type Edition = { language: string; images: boolean }
-export type Page = { src: string; sceneText?: SceneText[]; dialogue?: Dialogue; panels?: ArtPanel[]; postcard?: boolean; alt?: string; text?: string; translations?: Record<string, Translation> }
+export type Page = { src: string; title?:string; episode?:number; transcript?:TranscriptItem[]; sceneText?: SceneText[]; dialogue?: Dialogue; panels?: ArtPanel[]; postcard?: boolean; alt?: string; text?: string; translations?: Record<string, Translation> }
 export type Chapter = { title: string; pages: Page[] }
 export type Comic = {
   reading?: GuideItem[]
+  routes?: AuthorRoute[]
   title: string
   lite?: boolean
   language?: string
@@ -66,7 +68,7 @@ export type Position = {
   pace?: 'art'; phase?: 'before' | 'after'
 }
 export type Progress = Position & {
-  updated: number; src: string; chapterTitle: string; finished: boolean; edition?: Edition
+  updated: number; src: string; chapterTitle: string; pageTitle?:string; episode?:number; finished: boolean; edition?: Edition
   paragraph?: number; offset?: number; percent?: number
 }
 export type Marks = Record<string, Progress>
@@ -92,7 +94,7 @@ export function describe(book: Pick<Book,'comic'|'key'|'source'>): Entry {
     pages: c.chapters.reduce((n, ch) => n + ch.pages.length, 0),
   }
 }
-function translationMap(value: unknown, field: string, guides:Pick<Page,'dialogue'|'sceneText'>, reading=false) {
+function translationMap(value: unknown, field: string, guides:Pick<Page,'dialogue'|'sceneText'|'transcript'>, reading=false) {
   if (value === undefined) return
   if (!isObject(value)) throw new Error(field + ' 的 translations 应为以语言代码为键的对象。')
   const result: Record<string, Translation> = {}
@@ -106,7 +108,7 @@ function translationMap(value: unknown, field: string, guides:Pick<Page,'dialogu
     const src = part.src === undefined ? undefined : picture(part.src, where + ' 译图')
     const alt = label(part.alt, where + ' 译图说明', 1000)
     let lines, sceneText
-    try { lines=translatedLines(part.lines,where,guides.dialogue) }
+    try { lines=guides.transcript?transcriptTranslations(part.lines,where,guides.transcript):translatedLines(part.lines,where,guides.dialogue) }
     catch (e) { if (!reading) throw e }
     try { sceneText=translatedSceneText(part.sceneText,where,guides.sceneText) }
     catch (e) { if (!reading) throw e }
@@ -136,11 +138,26 @@ export function parsePage(p: unknown, field: string, reading=false): Page {
   const alt = label(p.alt, field + ' 图片说明 alt', 1000)
   // When reading a public book, a malformed optional feature must not hide the original page.
   // Local imports, publication, compression and the checker always use the strict path.
-  const guides:Pick<Page,'panels'|'dialogue'|'sceneText'>={}
+  const guides:Pick<Page,'panels'|'dialogue'|'sceneText'|'transcript'|'episode'|'title'>={}
   for (const key of ['panels','dialogue','sceneText'] as const) {
     if (p[key]===undefined) continue
     try { Object.assign(guides,readGuides({[key]:p[key]},field,reading)) }
     catch (e) { if (!reading) throw e }
+  }
+  if(p.transcript!==undefined){
+    if(p.dialogue!==undefined&&!reading)throw Error(field+' 文字稿 transcript 和动态气泡 dialogue 只能选一种，已排字成稿请保留 transcript。')
+    // Never paint over a composite when a public file accidentally contains both modes.
+    delete guides.dialogue
+    try{guides.transcript=readTranscript(p.transcript,field+'.transcript',guides)}
+    catch(e){if(!reading)throw e}
+  }
+  if(p.title!==undefined)try{
+    const title=label(p.title,field+'.title',120)
+    if(title)guides.title=title
+  }catch(e){if(!reading)throw e}
+  if(p.episode!==undefined){
+    if(typeof p.episode==='number'&&Number.isSafeInteger(p.episode)&&p.episode>=0&&p.episode<=1000000)guides.episode=p.episode
+    else if(!reading)throw Error(field+'.episode 原作话号应为 0 到 1000000 之间的整数。')
   }
   const ids=new Set(guides.panels?.map(panel=>panel.id))
   for (const [i,line] of (guides.dialogue?.lines??[]).entries()) {
@@ -199,6 +216,7 @@ export function parseManifest(data: unknown, options?: { reading?: boolean }): C
     ...(data.language !== undefined && { language: languageCode(data.language, 'language') }),
     ...summary,
     ...guideFields(data.reading,chapters,options?.reading),
+    ...routeFields(data.routes,chapters,options?.reading),
     ...(data.trailer !== undefined && {trailer:parseTrailer(data.trailer,summary)}),
     direction: data.direction ?? 'ltr', mode: data.mode ?? 'paged',
     cover: data.cover === undefined ? chapters[0].pages[0].src : picture(data.cover, '封面'),
@@ -213,7 +231,7 @@ export function allowsPostcard(comic:Comic, picture?:Pick<Translation,'src'|'pos
 export function serialize(comic: Comic) {
   return JSON.stringify({
     version: 1, ...comic,
-    chapters: comic.chapters.map(ch => ({ ...ch, pages: ch.pages.map(p => p.panels || p.dialogue || p.sceneText || p.alt || p.text || p.translations || p.postcard!==undefined ? p : p.src) })),
+    chapters: comic.chapters.map(ch => ({ ...ch, pages: ch.pages.map(p => p.title || p.episode!==undefined || p.transcript || p.panels || p.dialogue || p.sceneText || p.alt || p.text || p.translations || p.postcard!==undefined ? p : p.src) })),
   }, null, 2) + '\n'
 }
 
@@ -307,6 +325,7 @@ export function resumePosition(comic: Comic, mark?: Progress): Position {
   if (comic.chapters[last.chapter].pages[last.page].src === mark.src) {
     const next=adjacent(comic, last, 1) ?? { chapter: 0, page: 0 }
     const page=comic.chapters[next.chapter].pages[next.page]
+    if (last.focus==='transcript'&&page.transcript) return {...next,...focusPosition(page,{focus:'transcript'})}
     if (last.focus==='spotlight') return spotlightEntry(page,{...next,pace:last.pace})
     return last.pace?artEntry(page,{...next,focus:last.focus}):next
   }

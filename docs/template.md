@@ -49,3 +49,5 @@ node tools/check-comic.mjs . --json --require-lang en,ja --require-images en
 ## 点信封试读画内文字
 
 打开第一话第二页，点信封上的「致十年前的我」。原图上的同一处文字可切换英文和日文。看英文译图时用「画内字」打开。让 AI 阅读 [画内文字说明](https://themajunjian.github.io/starpage-post/kit/SCENE_TEXT_PROMPT.txt) 或包内 `tools/SCENE_TEXT_PROMPT.txt` 即可学习如何把自己的招牌、菜单或信件按原图位置标出。检查示例可加 `--require-scene en,ja`。
+
+已有带字图和剧本时，可参考包内 `tools/PRINTED_PROMPT.txt`。`transcript` 允许保留原图做人物搜索、听读、句子定位和字幕。聚焦与逐格另需 `panels`。所有字段均可选。

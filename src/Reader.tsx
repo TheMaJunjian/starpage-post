@@ -21,7 +21,8 @@ import { FilmDestination } from './TrailerPage.tsx'
 import { trailerLabel, trailerPitch } from './trailer.ts'
 import type { CardProps } from './PostcardDialog.tsx'
 import { useNotebook, useComicVisit } from './useNotebook.ts'
-import { comicSpot, type Spot } from './notebook.ts'
+import { comicLocation, pageLabel, extraChapter } from './comicLabels.ts'
+import { comicSpot, hasRead, spotLabel, type Spot } from './notebook.ts'
 import { NoteBar } from './NoteBar.tsx'
 import { guideHere } from './guideAccess.ts'
 import { Magnifier } from './Magnifier.tsx'
@@ -30,6 +31,7 @@ const NotebookTools=lazy(()=>import('./NotebookTools.tsx'))
 const readingModes = [
   {id:'page', label:'整页', description:'看完整页面，可缩放或切到条漫', icon:Square},
   {id:'panels', label:'逐格', description:'按顺序放大原页中的画格', icon:PanelsTopLeft},
+  {id:'transcript', label:'原图逐句', description:'原有气泡保留，按文字稿看字幕、听读和高亮', icon:MessagesSquare},
   {id:'dialogue', label:'旁读', description:'看原画，点按逐句显示气泡', icon:MessageCircle},
   {id:'linked', label:'逐句跟读', description:'读完当前格的对白，再进入下一格', icon:MessagesSquare},
 ] as const
@@ -175,6 +177,8 @@ export function Reader({book, pos, edition, prefs, setPrefs, move:advance, leave
   const {chapter: c, page: p} = pos
   const ch = book.comic.chapters[c]
   const page = ch.pages[p]
+  const named=extraChapter(ch.title)||page.episode!==undefined||!!page.title
+  const locationTitle=comicLocation(ch.title,c,page,p)
   const focus=focusOf(page,pos)
   // Remember a chosen mode across pages that cannot offer it, e.g. a linked
   // sheet followed by a single illustration with only a transcript.
@@ -206,7 +210,8 @@ export function Reader({book, pos, edition, prefs, setPrefs, move:advance, leave
   const next = adjacent(book.comic, pos, 1)
   const direct = book.source.kind !== 'local'
   const trailer=book.comic.trailer
-  const teaching=book.key==='sample/ferry'||book.key==='sample/ferry-pages'
+  const teaching=['sample/ferry','sample/ferry-pages','sample/printed'].includes(book.key)
+  const lesson=book.key==='sample/printed'?'?view=guide#printed':'?view=guide#dialogue'
   const intro=trailer && direct ? introductionLink(book.source,location.href) : undefined
   const back=proof?'返回标注':trailer?'返回电影简介':backToStore?'返回书城':'返回书架'
   const close = () => setPanel(undefined)
@@ -228,6 +233,7 @@ export function Reader({book, pos, edition, prefs, setPrefs, move:advance, leave
     const image=viewport.current?.querySelector<HTMLImageElement>('.sheet.ok[data-page="'+p+'"] img')??null
     setPanel({image,lite,credit:{
       title:book.comic.title,author:book.comic.author,chapter:c+1,page:p+1,
+      location:entry.volumes||named?locationTitle:undefined,
       url:readerLink(book.source,pos,location.href,edition,!!asset,fixed),
     }})
   }
@@ -255,7 +261,9 @@ export function Reader({book, pos, edition, prefs, setPrefs, move:advance, leave
   }
   function jump(target: Position) {
     readingScroll.current = -1
-    if (preferred.current==='spotlight'&&!target.focus) {
+    if(preferred.current==='transcript'&&!target.focus&&book.comic.chapters[target.chapter].pages[target.page].transcript){
+      target=guidedEdge(book.comic.chapters[target.chapter].pages[target.page],{...target,focus:'transcript'},false)
+    }else if (preferred.current==='spotlight'&&!target.focus) {
       const dest=book.comic.chapters[target.chapter].pages[target.page]
       target=spotlightEntry(dest,{...target,pace:pos.pace})
     } else if (pos.pace && !target.pace) {
@@ -280,7 +288,7 @@ export function Reader({book, pos, edition, prefs, setPrefs, move:advance, leave
     }
     const destination = delta === 1 ? next : prev
     const target=guidedTurn(page,pos,delta,destination&&{
-      pos:pos.pace||preferred.current==='spotlight'?{...destination,focus:preferred.current}:destination,
+      pos:pos.pace||preferred.current==='spotlight'||preferred.current==='transcript'?{...destination,focus:preferred.current}:destination,
       page:book.comic.chapters[destination.chapter].pages[destination.page],
     })
     if (target) jump(target)
@@ -450,7 +458,8 @@ export function Reader({book, pos, edition, prefs, setPrefs, move:advance, leave
   }
   // The same choices stay in reach after switching to the full page.
   const canLink=!!linkedSteps(page)
-  const modes=(page.panels || page.dialogue) && readingModes.map(({id,label,description,icon:Icon})=>{
+  const modes=(page.panels || page.dialogue || page.transcript) && readingModes.map(({id,label,description,icon:Icon})=>{
+    if(id==='transcript'&&!page.transcript)return null
     if ((id==='panels'&&!page.panels)||(id==='dialogue'&&!page.dialogue)||(id==='linked'&&!canLink)) return null
     return <button key={id} title={description} aria-description={description} aria-pressed={focus===id||(spotlight&&id==='page')}
       onClick={()=>focus===id ? close() : changeFocus(id)}><Icon size={16}/>{label}</button>
@@ -466,8 +475,8 @@ export function Reader({book, pos, edition, prefs, setPrefs, move:advance, leave
       <div className="reader-name">
         <h1 title={book.comic.title}>{proof&&'试读 · '}{book.comic.title}</h1>
         <span aria-hidden="true">/</span>
-        <button className="chapter-trigger" onClick={() => setPanel('chapters')} aria-label={'打开章节目录，'+chapterLabel(ch.title,c)}>
-          <span>{chapterLabel(ch.title, c)}</span><ChevronDown size={16}/>
+        <button className="chapter-trigger" onClick={() => setPanel('chapters')} title={locationTitle} aria-label={'打开章节目录，'+locationTitle}>
+          <span>{named?locationTitle:chapterLabel(ch.title,c)}</span><ChevronDown size={16}/>
         </button>
       </div>
       {modes&&<div className="reading-modes" role="group" aria-label="漫画阅读方式">{modes}</div>}
@@ -504,8 +513,8 @@ export function Reader({book, pos, edition, prefs, setPrefs, move:advance, leave
     </div>}
     </div>
 
-    {guided ? <GuidedStage regions={regions} showScene={showScene} key={c+':'+p+':'+focus} book={book} pos={pos} edition={edition}
-      solid={prefs.veil==='solid'} rtl={rtl} prevPage={!!prev} nextLabel={!next?trailer?'预告结束':'阅读完成':next.chapter===c?'下一页':entry.volumes?'下一卷':'下一话'}
+    {guided ? <GuidedStage paused={!!panel} alreadyRead={cue=>hasRead(notes.data,book,{...at,focus:'transcript',cue})} regions={regions} showScene={showScene} key={c+':'+p+':'+focus} book={book} pos={pos} edition={edition}
+      solid={prefs.veil==='solid'} rtl={rtl} prevPage={!!prev} nextLabel={!next?trailer?'预告结束':'阅读完成':next.chapter===c?'下一页':extraChapter(book.comic.chapters[next.chapter].title)?'读番外':entry.volumes?'下一卷':'下一话'}
       original={original} images={images} lite={lite} retry={quality.retry} qualityError={quality.error}
       turn={turn} changeFocus={changeFocus} seek={cue=>move({chapter:c,page:p,focus,cue,pace:pos.pace})}
       chapters={()=>setPanel('chapters')} favorite={favorite} saved={saved}/> : <>
@@ -604,7 +613,13 @@ export function Reader({book, pos, edition, prefs, setPrefs, move:advance, leave
     {panel === 'chapters' && <Modal title="章节目录" action={feedback} close={close} variant="reader-panel chapter-dialog">
       {!proof&&<button className="link nt-entry" onClick={()=>setPanel('tools')}><Library size={16}/>阅读工具 · 书签与回看</button>}
       <p>{book.comic.title} · {lengthLabel(entry)} · {entry.pages} 页</p>
-      {teaching && <a className="link companion" href="?view=guide#dialogue"><BookOpen size={16}/>了解这部样例的做法</a>}
+      <p className="reader-location">当前 · {locationTitle}</p>
+      {ch.pages.some(t=>t.title||t.episode!==undefined)&&<details className="nt-scope">
+        <summary>本章页目 · {ch.pages.length} 页</summary>
+        <div className="chapter-list">{ch.pages.map((t,i)=><button key={i} aria-current={i===p?'page':undefined}
+          onClick={()=>{toPage(i);close()}}><span>{pageLabel(t,i)}</span><small>{i+1} / {ch.pages.length}</small></button>)}</div>
+      </details>}
+      {teaching && <a className="link companion" href={lesson}><BookOpen size={16}/>了解这部样例的做法</a>}
       {book.key==='sample/wind' && <a className="link companion" href="?sample=wind-text"><BookOpen size={16}/>读《风的来信》小说版</a>}
       <div className="chapter-list">
         {book.comic.chapters.map((item,i) => <button key={i} className={i === c ? 'selected' : ''} aria-current={i === c ? 'true' : undefined}
@@ -707,7 +722,7 @@ export function Reader({book, pos, edition, prefs, setPrefs, move:advance, leave
     {typeof panel==='object' && !('scene' in panel) && <Suspense fallback={<Modal title="漫画明信片" close={close}><Spinner/></Modal>}>
       <PostcardDialog {...panel} close={close} back={()=>setPanel('share')}/>
     </Suspense>}
-    {panel === 'share' && <Share close={close} pitch={trailerPitch(book.comic)} postcard={hasCard?createCard:undefined}
+    {panel === 'share' && <Share close={close} locationLabel={'《'+book.comic.title+'》 '+spotLabel(book,at)} pitch={trailerPitch(book.comic)} postcard={hasCard?createCard:undefined}
       url={intro ?? readerLink(book.source,pos,location.href,edition,!!asset,fixed)}
       first={intro ?? readerLink(book.source,{chapter:0,page:0},location.href,edition,!!asset,fixed)}/>}
     {panel === 'finish' && <Modal title={trailer?'漫画预告结束':'已读至最后一页'} close={close} variant="reader-panel">
@@ -718,7 +733,7 @@ export function Reader({book, pos, edition, prefs, setPrefs, move:advance, leave
       </> : <p>《{book.comic.title}》{lengthLabel(entry)}，共 {entry.pages} 页。</p>}
       {feedback}
       <SupportPanel book={book}/>
-      {teaching && <a className="link companion" href="?view=guide#dialogue"><BookOpen size={16}/>查看旁读指南和教学包</a>}
+      {teaching && <a className="link companion" href={lesson}><BookOpen size={16}/>{book.key==='sample/printed'?'查看原图教学包':'查看旁读指南和教学包'}</a>}
       <div className="modal-actions">
         <button className="secondary" onClick={() => jump({chapter:0,page:0})}><BookOpen size={17}/>再读一次</button>
         <button className="primary" onClick={leave}>{back}<ArrowRight size={17}/></button>

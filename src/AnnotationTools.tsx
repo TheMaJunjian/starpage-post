@@ -1,5 +1,8 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, Download, FileInput, ScanEye } from 'lucide-react'
+import { comicPassages } from './readingText.ts'
+import { comicLocation, pageLabel } from './comicLabels.ts'
+import { languageName } from './editions.ts'
 import { assess, type Revision } from './annotations.ts'
 import { outstanding, previewBook, type Desk } from './annotationDesk.ts'
 import { reviewPrompt } from './AiGuide.tsx'
@@ -26,7 +29,7 @@ export function PageTurner({desk,turn,read,inspect,invalid,busy}:{
         {chapters.map((ch,i)=><option key={i} value={i+1}>{i+1} · {ch.title}</option>)}
       </select>
       <select aria-label="选择页码" value={page} disabled={invalid} onChange={e=>turn(start+Number(e.target.value)-1)}>
-        {options.map((_,i)=><option value={i+1} key={i}>{i+1} / {options.length} 页{desk.edits.has(start+i)?desk.pending.has(start+i)?' 待核对':' *':''}</option>)}
+        {options.map((p,i)=><option value={i+1} key={i}>{p.episode!==undefined||p.title?pageLabel(p,i):(i+1)+' / '+options.length+' 页'}{desk.edits.has(start+i)?desk.pending.has(start+i)?' 待核对':' *':''}</option>)}
       </select>
       <IconButton label="下一页" disabled={invalid||cursor>=list.length-1} onClick={()=>turn(cursor+1)}><ChevronRight/></IconButton>
     </div>
@@ -55,13 +58,13 @@ export function ExportPlan({count,save,dirty,problem,reset,canReset}:{
       <CopyButton className="secondary" label="复制复核要求" text={reviewPrompt} onFail={()=>setManual(true)}/>
     </div>
     {manual&&<textarea readOnly autoFocus aria-label="复核要求" onFocus={e=>e.currentTarget.select()} value={reviewPrompt}/>}
-    <p className="marker-foot">把 annotations.json 和复核要求交给能读取原目录的 AI。标注含路径、图片摘要、坐标及新增对白，不含图片。下次打开原目录后可导入继续。</p>
+    <p className="marker-foot">把 annotations.json 和复核要求交给能读取原目录的 AI。标注含路径、图片摘要、坐标及新增的对白或文字稿，不含图片。下次打开原目录后可导入继续。</p>
     {canReset&&<button className="link" onClick={reset}>还原本页标注</button>}
   </div>
 }
 
 const modes={page:'整页',still:'固定原画',story:'关键句换画',layers:'分层'}
-const actions:Record<string,string>={panels:'画格',positions:'气泡定位',scenePositions:'画内文字定位',dialogue:'新增旁读'}
+const actions:Record<string,string>={panels:'画格',positions:'气泡定位',textPositions:'原字定位',transcript:'新增文字稿',scenePositions:'画内文字定位',dialogue:'新增旁读'}
 const reminders:Record<string,string>={
   check_panel_bounds:'气泡中心或尾巴在对应画格外，请核对裁切后的说话人与对白',
   check_panel_order:'关联不全或顺序不一致，可分别逐格与旁读。请核对关联，无需改动原作顺序',
@@ -77,19 +80,40 @@ export function DeskReview({desk,result,close,read}:{
   const [all,setAll]=useState(false)
   const item=result.comic.chapters[chapter-1].pages[page-1]
   const stats=useMemo(()=>assess(result.comic,path=>desk.files.get(path)!.size,all?undefined:chapter),[result,desk.files,all,chapter])
+  const [language,select]=useState('')
+  const [expand,show]=useState(false)
+  const label=(c:number,p:number)=>{
+    const ch=result.comic.chapters[c-1]
+    return comicLocation(ch.title,c-1,ch.pages[p-1],p-1)
+  }
+  const preview=expand?comicPassages(result,{chapter:chapter-1,page:page-1,focus:'page'},language,true):[]
   const locked=!!outstanding(desk).length
   const available=Object.keys(modes) as (keyof typeof modes)[]
   return <Modal title="发布前预览" variant="desk-report" close={close}>
-    <p>《{result.comic.title}》第 {chapter} 话第 {page} 页。试读时可切换翻译和省流版，图片只在本机处理。</p>
+    <p>《{result.comic.title}》{label(chapter,page)}。试读时可切换翻译和省流版，图片只在本机处理。</p>
     <div className="desk-tools">
       <button className="ink-button" onClick={()=>read('page')}>试读整页</button>
       {item.panels&&<button className="secondary" onClick={()=>read('panels')}>逐格</button>}
       {linkedSteps(item)&&<button className="secondary" onClick={()=>read('linked')}>逐句跟读</button>}
+      {item.transcript&&<button className="secondary" onClick={()=>read('transcript')}>原图逐句</button>}
       {item.dialogue&&<button className="secondary" onClick={()=>read('dialogue')}>旁读</button>}
     </div>
+    {(item.transcript||item.dialogue||item.text||item.sceneText||item.alt||result.comic.reading?.some(
+      a=>a.kind==='description'&&a.at.ch===chapter&&a.at.page===page))&&
+      <details className="desk-words" onToggle={e=>show(e.currentTarget.open)}>
+        <summary>预览本页口述顺序</summary>
+        {item.translations&&<label>预览语种 <select value={language} onChange={e=>select(e.target.value)}>
+          <option value="">原文</option>
+          {Object.keys(item.translations).map(code=><option key={code} value={code}>{languageName(code)}</option>)}
+        </select></label>}
+        {preview.length?<ol>{preview.map((r,i)=><li key={i}>
+          <small>{r.panelId?'画格 '+r.panelId+' · ':''}{r.speaker||r.kind}</small>
+          <bdi dir="auto">{r.text}</bdi>{r.ms?' · '+r.ms+' 毫秒':''}
+        </li>)}</ol>:<p>这一语种暂无可口述的文字。</p>}
+      </details>}
     <h3>本次改动 · {result.changes.length} 页</h3>
     {!!result.changes.length&&<ol>{result.changes.map(r=>
-      <li key={r.chapter+'-'+r.page}>第 {r.chapter} 话第 {r.page} 页 · {r.fields.map(k=>actions[k]).join('、')}
+      <li key={r.chapter+'-'+r.page}>{label(r.chapter,r.page)} · {r.fields.map(k=>actions[k]).join('、')}
         {r.panelIds?.length?<small>画格编号 {r.panelIds.join('、')}</small>:null}
         {r.sceneIds?.length?<small>画内文字编号 {r.sceneIds.join('、')}</small>:null}
         {r.lineIds?.length?<small>对白编号 {r.lineIds.join('、')}</small>:null}</li>)}</ol>}

@@ -135,7 +135,7 @@ export function App() {
     setData(d => ({...d,
       entries:book.source.kind==='sample' && !d.entries.some(e=>e.key===book.key)?[describe(book),...d.entries]:d.entries,
       marks: {...d.marks, [book.key]: { ...pos, edition, updated: Date.now(), finished,
-      src: ch.pages[page].src, chapterTitle: ch.title }}}))
+      src: ch.pages[page].src, chapterTitle: ch.title, pageTitle: ch.pages[page].title, episode: ch.pages[page].episode }}}))
   }, [])
   const recordNovel=useCallback((book:NovelBook,progress:Progress)=>{
     setData(d=>({...d,
@@ -330,7 +330,7 @@ export function App() {
         <Guide add={addLocal} read={open} preview={b=>enter(b)} check={()=>go('check')}/>
       </Suspense> :
         <Shelf key={view+storeKey} data={data} cache={cache.current} view={view} layout={prefs.layout}
-          active={showHome} openChapter={(entry,chapter)=>void open(entry.source,{target:{chapter,page:0}})}
+          active={showHome} openChapter={(entry,chapter,page=0)=>void open(entry.source,{target:{chapter,page}})}
           storeFilters={storeFilters} setStoreFilters={setStoreFilters}
           quality={prefs.quality} setQuality={quality=>setPrefs({...prefs,quality})}
           setLayout={layout => setPrefs({...prefs, layout})} go={go} read={open} add={add}

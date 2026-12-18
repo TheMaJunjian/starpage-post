@@ -11,10 +11,10 @@ import {inventory,examine} from './image-files.mjs'
 const help=`星页邮局 · 本机漫画标注和预览报告
 node mark-comic.mjs <含 comic.json 的目录> [选项]
   默认输出 JSON 报告，含图片大小估算及人工复核提示，不联网、不写文件。
-  --template             输出标注 v2，包含相关图片摘要、画格、对白定位及关联，不含台词
+  --template             输出标注 v2，含图片摘要、画格、原字框和对白位置，不含原文
   --include 路径          在模板中加入将新增的旁读图片摘要，目录内相对路径，可重复指定
   --chapter 1            只列一话的模板或预览估算。合并标注时不可使用
-  --changes 文件名        验证标注并预览差异，默认不写入。换图或缺摘要时按话页报告并停止写入
+  --changes 文件名        预演画格、气泡、画内字、transcript 和 textPositions，默认不写入。换图或缺摘要时按话页报告并停止写入
   --output 新文件.json    仅与 --changes 同用。将完整清单副本另存到作品目录外，拒绝覆盖
   --json                 默认输出 JSON，可省略
   --help                 显示本帮助

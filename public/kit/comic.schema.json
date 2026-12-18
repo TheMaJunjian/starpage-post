@@ -8,6 +8,7 @@
     "chapters"
   ],
   "properties": {
+    "routes": {"type":"array","minItems":1,"maxItems":128,"items":{"$ref":"#/$defs/authorRoute"}},
     "reading": { "type": "array", "minItems": 1, "maxItems": 2000, "items": { "$ref": "#/$defs/readingItem" } },
     "postcard": false,
     "feedback": {
@@ -124,7 +125,13 @@
                   "required": [
                     "src"
                   ],
+                  "not": {"required":["dialogue","transcript"]},
+                  "if": {"required":["dialogue"]},
+                  "then": {"properties":{"translations":{"additionalProperties":{"properties":{"lines":{"maxProperties":256,"additionalProperties":{"$ref":"#/$defs/speech"}}}}}}},
                   "properties": {
+                    "title": {"type":"string","maxLength":120},
+                    "episode": {"type":"integer","minimum":0,"maximum":1000000},
+                    "transcript": {"$ref":"#/$defs/transcript"},
                     "src": {
                       "$ref": "#/$defs/file"
                     },
@@ -186,6 +193,18 @@
     }
   },
   "$defs": {
+    "authorRoute": {"type":"object","required":["id","title","stops"],"additionalProperties":false,"properties":{"id":{"$ref":"#/$defs/key"},"title":{"type":"string","minLength":1,"maxLength":80,"pattern":"\\S"},"description":{"type":"string","minLength":1,"maxLength":1000,"pattern":"\\S"},"revealAt":{"$ref":"#/$defs/readingPosition"},"stops":{"type":"array","minItems":2,"maxItems":64,"items":{"type":"object","required":["at"],"additionalProperties":false,"properties":{"at":{"$ref":"#/$defs/readingPosition"},"title":{"type":"string","minLength":1,"maxLength":80,"pattern":"\\S"}}}}}},
+    "inkRegions": {"type":"array","minItems":1,"maxItems":16,"items":{"type":"object","required":["rect"],"additionalProperties":false,"properties":{"rect":{"$ref":"#/$defs/panel/properties/rect"},"outline":{"$ref":"#/$defs/ring"},"holes":{"$ref":"#/$defs/panel/properties/holes"}}}},
+    "printedWords": {"type":"string","minLength":1,"maxLength":2000,"pattern":"\\S"},
+    "transcript": {"type":"array","minItems":1,"maxItems":512,"items":{"$ref":"#/$defs/transcriptItem"}},
+    "transcriptItem": {
+      "oneOf": [
+        {"type":"object","required":["id","text"],"additionalProperties":false,"properties":{"id":{"$ref":"#/$defs/key"},"panelId":{"$ref":"#/$defs/key"},"kind":{"const":"speech"},"speaker":{"type":"string","minLength":1,"maxLength":48,"pattern":"\\S"},"text":{"$ref":"#/$defs/printedWords"},"regions":{"$ref":"#/$defs/inkRegions"}}},
+        {"type":"object","required":["id","kind","text"],"additionalProperties":false,"properties":{"id":{"$ref":"#/$defs/key"},"panelId":{"$ref":"#/$defs/key"},"kind":{"enum":["narration","action"]},"text":{"$ref":"#/$defs/printedWords"},"regions":{"$ref":"#/$defs/inkRegions"}}},
+        {"type":"object","required":["id","kind"],"additionalProperties":false,"properties":{"id":{"$ref":"#/$defs/key"},"panelId":{"$ref":"#/$defs/key"},"kind":{"const":"pause"},"ms":{"type":"integer","minimum":100,"maximum":10000,"default":850}}},
+        {"type":"object","required":["id","kind","sceneId"],"additionalProperties":false,"properties":{"id":{"$ref":"#/$defs/key"},"panelId":{"$ref":"#/$defs/key"},"kind":{"const":"scene"},"sceneId":{"$ref":"#/$defs/key"}}}
+      ]
+    },
     "readingPosition": {"type":"object","required":["ch","page"],"additionalProperties":false,"properties":{"ch":{"type":"integer","minimum":1,"maximum":2000},"page":{"type":"integer","minimum":1,"maximum":20000},"panel":{"$ref":"#/$defs/key"},"line":{"$ref":"#/$defs/key"}},"not":{"required":["panel","line"]}},
     "readingItem": {
       "oneOf": [
@@ -268,12 +287,12 @@
             "lines": {
               "type": "object",
               "minProperties": 1,
-              "maxProperties": 256,
+              "maxProperties": 512,
               "propertyNames": {
                 "$ref": "#/$defs/key"
               },
               "additionalProperties": {
-                "$ref": "#/$defs/speech"
+                "$ref": "#/$defs/printedWords"
               }
             },
             "sceneText": {

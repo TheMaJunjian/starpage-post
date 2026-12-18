@@ -1,3 +1,4 @@
+import { comicLocation } from './comicLabels.ts'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ArrowRight, ChevronLeft, ExternalLink, Mail, MapPin, MailCheck } from 'lucide-react'
 import { CopyButton, Modal } from './ui.tsx'
@@ -132,7 +133,8 @@ export default function FeedbackDialog({book,pos,edition,lite,images,proof,close
   return <Modal title={title} close={close} variant="feedback-dialog">
     <div className="feedback-fields" ref={section} tabIndex={-1} aria-label={step==='edit'?'编辑反馈':title} role="group">
       <div className="feedback-locator">
-        <MapPin size={17}/><div><strong>{step==='review'?'交给'+target:'《'+comic.title+'》'}</strong><span>{draft.where}</span></div>
+        <MapPin size={17}/><div><strong>{step==='review'?'交给'+target:'《'+comic.title+'》'}</strong><span>{!book.inferred&&(page.title||page.episode!==undefined||/^(?:番外|附录|特别篇)/.test(comic.chapters[pos.chapter].title))?
+          comicLocation(comic.chapters[pos.chapter].title,pos.chapter,page,pos.page):draft.where}</span></div>
       </div>
       {step==='demo'?<Rehearsal book={book} draft={draft} edit={()=>show('edit')}/>:
       step==='review'?<Review to={to} draft={draft} edit={()=>show('edit')} warn={!!draft.recipient&&mayExposeDetails(message+'\n'+detail)}/>:<>

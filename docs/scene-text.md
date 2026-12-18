@@ -73,3 +73,7 @@ node check-comic.mjs ./public-copy --release --require-scene en --json
 原文和译文都正确、只有位置偏时，用[标注工具](https://themajunjian.github.io/starpage-post/?view=coordinates)打开含清单的本地目录，选中对应页面，点「画内字」后选编号重新框选。AI 可用 [mark-comic.mjs](dialogue.md) 导出模板，保留页码、源路径和摘要，只调整 `scenePositions` 中已有编号的 `rect`。下载的标注文件仅供本地核对。
 
 仅在作者授权发布后，选定公开画页、画内原文与位置、每种画内译文。浏览器导出选项默认关闭。若只改画内文字、译文或选框，书名、图片内容与引用顺序和路径均未变，原省流版可以继续使用。换图、拼接或裁切后核对选框，并按[省流版流程](compression.md)更新对应资源。
+
+## 把纸条或招牌排入听读
+
+使用[带字成稿的文字稿](printed.md)时，按原阅读顺序插入 `{"id":"to","kind":"scene","sceneId":"envelope","panelId":"address"}`。原文、位置和译文仍只填在已有的画内字字段。显式画格关联优先。没有关联时，落在唯一可见画格的中心点可用于定位。跨格归属不明时请核准，不自动当作角色发言。在「画内字」调整原框，不用重新填写译文。

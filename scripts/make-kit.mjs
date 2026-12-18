@@ -57,7 +57,7 @@ writeFileSync('public/kit/compress-comic.mjs.sha256',createHash('sha256').update
 const kit=name=>PUBLIC_URL+'kit/'+name
 const guide=name=>kit(name+'_PROMPT.txt')
 const workflows={
-  comic:guide('AI'), guided:guide('GUIDED'), novel:guide('NOVEL'), preview:guide('TRAILER'),
+  comic:guide('AI'), printed:guide('PRINTED'), guided:guide('GUIDED'), novel:guide('NOVEL'), preview:guide('TRAILER'),
   translate:guide('TRANSLATE'), sceneText:guide('SCENE_TEXT'), compress:guide('LITE'), listing:guide('LISTING'), update:guide('UPDATE'),
   preparation:guide('ART_PREP'),review:guide('RELEASE'),reading:guide('READING'),
 }
@@ -71,6 +71,9 @@ const json=data=>Buffer.from(JSON.stringify(data,null,2)+'\n')
 const checkArgs=(...flags)=>['tools/check-comic.mjs','release','--release','--strict',...flags,'--require-text','en','--json']
 const rehearsals={
   comic:{args:[['tools/check-comic.mjs','.','--require-lang','en,ja','--require-scene','en,ja','--strict','--json']],checkedFiles:13},
+  printed:{args:[['tools/check-comic.mjs','release','--release','--strict','--reading-plan','--json'],
+    ['tools/check-comic.mjs','release','--reading-preview','1:2:en','--json']],checkedFiles:3,
+    reader:PUBLIC_URL+'?sample=printed&ch=1&page=2&focus=transcript&cue=mine&lang=en&images=0'},
   guided:{args:[checkArgs(),['tools/mark-comic.mjs','release','--chapter','1'],
     ['tools/mark-comic.mjs','release','--changes','practice/annotations.json']],checkedFiles:9,compare:'practice/expected.json',
     layouts:{
@@ -95,7 +98,7 @@ const index=json({
   },
   schemas:{comic:kit('comic.schema.json'),novel:kit('novel.schema.json'),annotations:kit('annotations.schema.json')},
   tools:Object.fromEntries(utilityList),
-  examples:Object.fromEntries([['comic','wind','manga'],['guided','ferry','dialogue'],['novel','wind-text','novel'],['preview','fog','trailer']].map(([key,id,archive])=>[
+  examples:Object.fromEntries([['comic','wind','manga'],['printed','printed','printed'],['guided','ferry','dialogue'],['novel','wind-text','novel'],['preview','fog','trailer']].map(([key,id,archive])=>[
     key,{manifest:PUBLIC_URL+'samples/'+id+'/'+(key==='novel'?'novel':'comic')+'.json',kit:kit(archive+'-template.zip'),...rehearsals[key]}
   ])),
 })
@@ -104,7 +107,7 @@ writeFileSync('public/ai.json',index)
 const introduction={'START_HERE.txt':readFileSync('public/ai.txt'),'tools/ai.json':index}
 
 // Ship the same pictures the reader shows. The tools/ directory can be left out when publishing.
-const annotationTools=['GUIDED_PROMPT.txt','SCENE_TEXT_PROMPT.txt','annotations.schema.json','mark-comic.mjs','mark-comic.mjs.sha256']
+const annotationTools=['PRINTED_PROMPT.txt','GUIDED_PROMPT.txt','SCENE_TEXT_PROMPT.txt','annotations.schema.json','mark-comic.mjs','mark-comic.mjs.sha256']
 const root='public/samples/wind/'
 const template=parseManifest(JSON.parse(readFileSync(root+'comic.json','utf8')))
 // Example permissions belong to the demo only, never to artwork published from this template.
@@ -137,6 +140,7 @@ writeFileSync('public/kit/novel-template.zip',zipSync({
 const docsUrl='https://github.com/TheMaJunjian/starpage-post/blob/main/docs/'
 const ferryGuide=readFileSync('docs/dialogue.md','utf8')
   .replace('(../public/samples/ferry/comic.json)','(release/comic.json)')
+  .replace('(printed.md)','(tools/PRINTED_PROMPT.txt)')
   .replace('(art-prep.md)','(creation/art-prep.md)')
   .replace('(scene-text.md)','(tools/SCENE_TEXT_PROMPT.txt)')
   .replace(/\((format|compression)\.md\)/g,'('+docsUrl+'$1.md)')
@@ -165,13 +169,33 @@ for (const src of imagePaths(practice)) practiceFiles[src]=readFileSync(ferryRoo
 for (const [path,data] of Object.entries(practiceFiles)) writeFileSync(practiceRoot+path,data)
 
 // Reuse the verified lightweight pictures as well, without running a second encode.
-const originalLite=JSON.parse(readFileSync('public/lite/ferry/lite.json','utf8'))
-const liteRoot='public/lite/ferry-pages/'
-mkdirSync(liteRoot+'images',{recursive:true})
-const order=imagePaths(practice).map(path=>imagePaths(ferry).indexOf(path))
-const practiceIndex={version:1,source:checksum(identity(practice)),originals:order.map(i=>originalLite.originals[i]),images:order.map(i=>originalLite.images[i])}
-for (const [id] of practiceIndex.images) copyFileSync('public/lite/ferry/'+assetName(id),liteRoot+assetName(id))
-writeFileSync(liteRoot+'lite.json',JSON.stringify(practiceIndex)+'\n')
+function shareLiteEdition(id,source,book,subset) {
+  const originalLite=JSON.parse(readFileSync('public/lite/'+source+'/lite.json','utf8'))
+  const liteRoot='public/lite/'+id+'/'
+  mkdirSync(liteRoot+'images',{recursive:true})
+  const paths=imagePaths(book)
+  const order=imagePaths(subset).map(path=>paths.indexOf(path))
+  if(order.includes(-1))throw Error('Exercise must use existing artwork')
+  const originals=order.map(i=>originalLite.originals?.[i]??checksum(readFileSync('public/samples/'+source+'/'+paths[i])).slice(0,32))
+  const index={version:1,source:checksum(identity(subset)),originals,images:order.map(i=>originalLite.images[i])}
+  for (const [key] of index.images) copyFileSync('public/lite/'+source+'/'+assetName(key),liteRoot+assetName(key))
+  writeFileSync(liteRoot+'lite.json',JSON.stringify(index)+'\n')
+}
+shareLiteEdition('ferry-pages','ferry',ferry,practice)
+
+const printedRoot='public/samples/printed/'
+const printed=parseManifest(JSON.parse(readFileSync(printedRoot+'comic.json','utf8')))
+for (const path of imagePaths(printed)) {
+  mkdirSync(printedRoot+path.slice(0,path.lastIndexOf('/')),{recursive:true})
+  copyFileSync(root+path,printedRoot+path)
+}
+shareLiteEdition('printed','wind',template,printed)
+writeFileSync('public/kit/printed-template.zip',zipSync({
+  ...introduction,
+  'README.md':readFileSync('docs/printed.md'),
+  ...Object.fromEntries(['comic.json',...imagePaths(printed)].map(file=>['release/'+file,readFileSync(printedRoot+file)])),
+  ...Object.fromEntries([...tools,...annotationTools].map(file=>['tools/'+file,readFileSync('public/kit/'+file)])),
+},{level:0,mtime:new Date(2020,0,1)}))
 
 const demoChange=await fingerprint(changeSet(example,[{chapter:1,page:1,src:'dusk.webp',positions:[{id:'why',at:[.325,.135]}]}]),
   ferry,async name=>checksum(readFileSync(ferryRoot+name)))

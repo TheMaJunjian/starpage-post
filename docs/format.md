@@ -53,7 +53,7 @@
 | `mode` | `paged` 翻页或 `scroll` 条漫，默认翻页。读者可在阅读设置中覆盖 |
 | `direction` | `ltr` 从左到右或 `rtl` 从右到左。两种都按剧情顺序写数组，不要倒排 |
 | `chapters` | 1 到 2000 话，每话一个对象。标题省略时显示默认话数 |
-| `chapters[].pages` | 每话至少一页。可用路径字符串，或含 `src` 和可选 `alt`、`text`、`translations`、`postcard`、`panels`、`dialogue` 的对象。读屏说明最多 1000 字符 |
+| `chapters[].pages` | 每话至少一页。可用路径字符串，或含 `src` 和可选 `alt`、`text`、`translations`、`postcard`、`panels`、`sceneText`、`transcript`、`dialogue`、`title`、`episode` 的对象。读屏说明最多 1000 字符 |
 
 - 支持 JPG、JPEG、PNG、WebP、GIF 和 AVIF，扩展名不区分大小写。文件路径区分大小写。漫画总计不超过 20000 页，清单不超过 4 MiB。
 - 路径使用正斜线，不加 `./` 前缀，中文、空格和 `#` 原样填写。不能使用外部网址、绝对路径、空目录段、`..` 或反斜线。
@@ -66,7 +66,7 @@
 
 ## 逐格、旁读与换画
 
-普通页面保持原样。页面可加 `panels` 数组，标出整页上的阅读顺序和矩形范围。「逐格」放大当前画格，「整页聚焦」保留整页布局并遮住其他区域。两种方式共用相同的标注，不需要额外图片。可选的 `dialogue` 提供按句出现的旁白、气泡和关键画面，支持 `translations.en.lines` 等逐句译文。每句的可选 `panelId` 指向同页画格，按原阅读顺序完整关联时可逐句跟读。整页无字图和换画图均与原页画格对齐时，可用 `dialogue.sheet: true` 按格裁切。分层和手动视差可单独提供。一格一页时每页分别提供原图和对白即可，保留已有分页。读者可在「阅读节奏」选择先看原画，首句前和末句后的停留由阅读器处理，不增加清单字段、图片或台词。详见[完整格式和示例](dialogue.md)或[试读《明早的船》](https://themajunjian.github.io/starpage-post/?sample=ferry&ch=1&page=1)。
+普通页面保持原样。页面可加 `panels` 数组，标出整页上的阅读顺序和矩形范围。「逐格」放大当前画格，「整页聚焦」保留整页布局并遮住其他区域。两种方式共用相同的标注，不需要额外图片或蒙版。尚无画格坐标时需先补 panels。可选的 `dialogue` 提供按句出现的旁白、气泡和关键画面，支持 `translations.en.lines` 等逐句译文。每句的可选 `panelId` 指向同页画格，按原阅读顺序完整关联时可逐句跟读。整页无字图和换画图均与原页画格对齐时，可用 `dialogue.sheet: true` 按格裁切。分层和手动视差可单独提供。一格一页时每页分别提供原图和对白即可，保留已有分页。读者可在「阅读节奏」选择先看原画，首句前和末句后的停留由阅读器处理，不增加清单字段、图片或台词。详见[完整格式和示例](dialogue.md)或[试读《明早的船》](https://themajunjian.github.io/starpage-post/?sample=ferry&ch=1&page=1)。
 
 ## 漫画明信片
 
@@ -210,3 +210,31 @@
 | 需要离线检查 | 在阅读器源码目录使用 `npm run check:comic -- 作品目录`，或在已加载的网页里用本地文件夹预览 |
 
 私有创作库与公开成稿库要使用不同的仓库。GitHub 按[仓库可见性](https://docs.github.com/en/repositories/creating-and-managing-repositories/about-repositories#about-repository-visibility)控制访问。作品目录和 `comic.json` 决定阅读顺序，不能隐藏公开仓库内的其他文件。请遵守 [GitHub 凭据安全指南](https://docs.github.com/en/rest/authentication/keeping-your-api-credentials-secure)，不把令牌放在网址、清单或网页源代码内。
+
+## 带字页的文字稿
+
+`chapters[].title` 保留真实卷、话、章或番外名。页对象可增加 `title`（最多 120 字符）和 `episode`（原作话号，0 到 1000000 的整数）。页码和链接中的 ch、page 始终从 1 按原清单位置计数，原作话号仅用于显示。旧清单无需重命名。
+
+同页 `transcript` 和 `dialogue` 二选一。前者只复用合成图，后者用于动态气泡，继续支持无字底图、逐句换画和分层。两者均可省略。清单格式仍为 v1。[官方完整示例](../public/samples/printed/comic.json)和 [AI 实操](printed.md)可直接参考。
+
+```json
+{
+  "src":"ch01/002.webp",
+  "title":"信封上的字",
+  "panels":[{"id":"address","rect":[0.01,0.007,0.98,0.289]},{"id":"ink","rect":[0.01,0.304,0.393,0.334]},{"id":"far","rect":[0.412,0.304,0.578,0.334]},{"id":"beacon","rect":[0.01,0.646,0.98,0.347]}],
+  "sceneText":[{"id":"envelope","kind":"letter","rect":[0.34,0.079,0.305,0.093],"text":"致十年前的我"}],
+  "transcript":[
+    {"id":"to","kind":"scene","panelId":"address","sceneId":"envelope"},
+    {"id":"mine","speaker":"小满","panelId":"ink","text":"是我的字！","regions":[{"rect":[0.015,0.307,0.227,0.099]},{"rect":[0.1,0.398,0.046,0.033]}]},
+    {"id":"wait","kind":"pause","panelId":"far","ms":1200},
+    {"id":"request","kind":"narration","panelId":"beacon","text":"今晚，请点亮灯塔。"}
+  ],
+  "translations":{"en":{"lines":{"mine":"That’s my handwriting!"},"sceneText":{"envelope":"To me, ten years ago"}}}
+}
+```
+
+- 每页 `transcript` 1 到 512 项，数组顺序即阅读顺序。每项 `id` 页内唯一，1 到 48 个英文字母、数字、短横线或下划线，首位为字母或数字。可选 `panelId` 只引用本页画格。`reading` 和 `routes` 中的 `line` 可直接指向文字稿的 id。位置不确定时省略关联。
+- `kind` 可选。带 `speaker` 默认 speech，未署名默认 narration。未署名发言可显式标 speech。只有 speech 可填署名，1 到 48 字符。speech、narration、action 均需 `text`，1 到 2000 字符。用可选 `regions` 数组表示 1 到 16 处原字位置，每处有 `rect` 和可选 `outline`、`holes`，与画格共用整页坐标和轮廓规则。
+- scene 只引用同页一个 `sceneId`，每处只引用一次。pause 可选 `ms`，100 到 10000 毫秒的整数，默认 850。两者不填正文、署名或原字框。
+- `translations.<语种>.lines` 对文字稿可部分翻译，按发言、旁白和动作 id 填 1 到 2000 字符的译文。scene 译文按原画内 id 填在 `translations.<语种>.sceneText`。原动态气泡的逐句译文仍需全部对应，每句最多 600 字符。
+- 顶层可选 [作者选读 routes](reading.md#作者选读与卷末加页) 的 id 按上述规则，标题最长 80 字符，说明最长 1000 字符，站点标题可省略。导读和路线都在公开清单内。旧阅读器可继续使用原图，可能不识别新字段及逐句译文。发布检查请用最新版工具。

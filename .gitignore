@@ -5,6 +5,10 @@ public/catalog.json
 public/ai.json
 public/samples/ferry-pages/
 public/lite/ferry-pages/
+public/samples/printed/ch01/
+public/samples/printed/ch03/
+public/lite/printed/
+public/kit/printed-template.zip
 public/kit/mark-comic.mjs
 public/kit/mark-comic.mjs.sha256
 public/kit/release-review.mjs
