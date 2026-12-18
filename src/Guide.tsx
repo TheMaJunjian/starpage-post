@@ -10,6 +10,8 @@ import { downloadBlob } from './library.ts'
 import { message, sourceKey, type RepoSource } from './model.ts'
 import { AiGuide, GuidedCopy } from './AiGuide.tsx'
 import { SceneLesson } from './SceneLesson.tsx'
+import ListingCheck from './ListingCheck.tsx'
+import type { Collection } from './listingPreview.ts'
 import { FirstListing } from './FirstListing.tsx'
 
 const NovelGuide=lazy(()=>import('./NovelGuide.tsx'))
@@ -39,17 +41,36 @@ const manifest = JSON.stringify({
 export function LinkBuilder({read, trailer=false, novel=false}: {novel?:boolean; read: (s: RepoSource) => void; trailer?:boolean}) {
   const [address, setAddress] = useState('')
   const [attempt, setAttempt] = useState(false)
+  const [collection,setCollection]=useState<Collection>()
+  const [picked,pick]=useState('')
+  const [isTrailer,confirmTrailer]=useState(false)
   const result = useRef<HTMLInputElement>(null)
   let source: RepoSource | undefined
   let error = ''
   try { source = parseRepo(address); if (novel) source={...source,novel:true} } catch (e) { error = message(e) }
+  if(collection) source=collection.paths.find(s=>sourceKey(s)===picked)
   const link = source && readerLink(source)
+  const explicit=/\/(?:comic|novel)\.json$/i.test(address.trim().split(/[?#]/)[0])
+  const browse=collection||explicit?undefined:novel?'novel':trailer?'comic':'all'
+  const format=source?.novel||novel?'novel':trailer||isTrailer?'preview':'comic'
   return <div id="listing"><div className="guide-builder">
+    <p className="hint">每本一份清单，漫画和预告用 comic.json，小说用 novel.json。同库多本可填父目录，点「检查能否上架」逐本选择。</p>
     <label className="field">GitHub 公开仓库或作品目录链接
       <input value={address} placeholder="https://github.com/用户名/仓库名" spellCheck={false}
-        onChange={e => { setAddress(e.target.value); setAttempt(false) }} onBlur={() => setAttempt(true)}/>
+        onChange={e => { setAddress(e.target.value); setAttempt(false); setCollection(undefined); pick(''); confirmTrailer(false) }} onBlur={() => setAttempt(true)}/>
     </label>
     {address && attempt && error && <p className="form-error">{error}</p>}
+    {collection&&<div className="listing-collection">
+      <label className="field">选择本次上架的作品
+        <select value={picked} onChange={e=>{pick(e.target.value);confirmTrailer(false)}}>
+          <option value="">找到 {collection.paths.length} 份作品清单，请选择</option>
+          {collection.paths.map(s=><option key={sourceKey(s)} value={sourceKey(s)}>
+            {[s.path,s.novel?'novel.json':'comic.json'].filter(Boolean).join('/')}
+          </option>)}
+        </select>
+      </label>
+      <p className="hint" role="status">每次只检查并提交一本。其他作品可以稍后单独选择。</p>
+    </div>}
     {link && source ? <>
       <label className="field">读者链接<input ref={result} readOnly value={link} onFocus={e => e.currentTarget.select()}/></label>
       <p className="hint">链接根据地址生成，请在分享前打开并检查作品内容。</p>
@@ -57,12 +78,14 @@ export function LinkBuilder({read, trailer=false, novel=false}: {novel?:boolean;
         <button className="secondary" onClick={() => read(source)}><BookOpen size={17}/>试读</button>
         <CopyButton text={link} onFail={() => result.current?.select()}/>
       </div>
-  </> : <button className="link" onClick={() => setAddress(novel ? novelExample : trailer ? PROJECT_URL+'/tree/main/public/samples/fog' : example)}>
+      <ListingCheck source={source} key={sourceKey(source)} browse={browse} collection={collection}
+        discovered={setCollection} confirmTrailer={confirmTrailer}/>
+  </> : !collection&&<button className="link" onClick={() => setAddress(novel ? novelExample : trailer ? PROJECT_URL+'/tree/main/public/samples/fog' : example)}>
       用《{novel?'借星人':trailer?'雾里多了一站':'风的来信'}》试一试
     </button>}
   </div>
-  <FirstListing key={source?sourceKey(source):'generic'} source={source}
-    format={trailer?'preview':novel||source?.novel?'novel':'comic'}/>
+  {(!collection||source)&&<FirstListing key={source?sourceKey(source):'generic'} source={source}
+    format={format}/>}
   </div>
 }
 
@@ -152,7 +175,7 @@ export default function Guide({add, read, check, preview}: {preview:(work:Work)=
       <div className="step-num">01</div>
       <div>
         <h2>整理漫画图片</h2>
-        <p>已有图片？按话分文件夹，按页码命名。星页邮局会按数字顺序读取。需要自定义书名、封面或分卷时，在作品目录加一个 <code>comic.json</code>。</p>
+        <p>已有公开图片可以保留原来的文件名和目录。在作品目录加一份 <code>comic.json</code>，按原作顺序列出图片，填好署名、简介和题材，就能检查是否可以上架。只想试读时，也可以直接打开按话和页码整理的图片目录。</p>
         <section className="prompt-box">
           <div className="segments prompt-tabs">
             <button className={!translate ? 'active':''} aria-pressed={!translate} onClick={()=>setTranslate(false)}>整理仓库</button>
@@ -160,7 +183,7 @@ export default function Guide({add, read, check, preview}: {preview:(work:Work)=
           </div>
           <div>
             <h3><Sparkles size={18}/>{translate ? '为已有作品补充翻译' : '让 AI 整理、翻译并检查作品'}</h3>
-            <p>{translate ? '让能读图的 AI 整理对白、招牌和菜单译文，也能接入已有的译图。' : '包含逐页翻译、发布检查和阅读链接。首次上架时，AI 会确认是否记住后续维护约定。'}</p>
+            <p>{translate ? '让能读图的 AI 整理对白、招牌和菜单译文，也能接入已有的译图。' : '包含可选翻译、发布检查和阅读链接。需要 AI 记住后续维护约定时，另行告诉它。'}</p>
           </div>
           <CopyButton text={selected} label={translate ? '复制翻译提示词' : '复制 AI 提示词'} className="ink-button" onFail={() => {
             if (expanded.current) expanded.current.open = true
@@ -331,7 +354,7 @@ export default function Guide({add, read, check, preview}: {preview:(work:Work)=
     <article className="guide-step">
       <div className="step-num">03</div>
       <div>
-        <h2><Link2 size={23}/>生成阅读链接</h2>
+        <h2><Link2 size={23}/>生成阅读链接与上架</h2>
         <p>粘贴仓库、子目录或清单的 GitHub 地址。想分享某一页，可以在阅读器里点「分享」。</p>
         <LinkBuilder read={read}/>
       </div>
@@ -347,11 +370,12 @@ export default function Guide({add, read, check, preview}: {preview:(work:Work)=
           <a className="secondary" href="./kit/compress-comic.mjs" download><Download size={16}/>下载压缩工具</a>
           <a className="link" href={PROJECT_URL+'/blob/main/docs/compression.md'} target="_blank" rel="noreferrer">省流版教程<ArrowUpRight size={15}/></a>
         </div>
-        <h3>申请上架书城</h3>
-        <p>阅读链接可以直接分享。希望让新读者从书城发现你的作品，可以再申请收录。在公开清单中写好署名、题材和一句无剧透的介绍。</p>
-        <p>正文保留在你的公开仓库。保存封面预览和接收 GitHub Issue 提醒分别由你选择。关闭 Issues 也能上架，今后可以让 AI 查阅<a className="link" href="?view=updates">作品更新清单</a>。</p>
+        <h3>让读者在书城发现作品</h3>
+        <p>成稿交给 AI，选「发布并上架」。作品已经公开时，任何人都可以提交 comic.json 或 novel.json 的 GitHub 文件链接。通过检查后会自动收录，处理结果回到原帖。</p>
+        <p>署名从清单读取，封面与正文留在原仓库。自动收录不会开通提醒或进入首页推荐。作品仓库无需开启 Issues。<a className="link" href="?view=updates">作品更新清单</a>。</p>
         <div className="guide-buttons">
-          <a className="primary" href={PROJECT_URL+'/issues/new?template=listing.yml'} target="_blank" rel="noreferrer">申请上架<ArrowUpRight size={16}/></a>
+          <a className="primary" href="#listing">检查作品清单<ArrowUpRight size={16}/></a>
+          <a className="link" href={PROJECT_URL+'/issues/new?template=listing.yml'} target="_blank" rel="noreferrer">人工申请上架、更新或撤回<ArrowUpRight size={16}/></a>
           <a className="link" href={PROJECT_URL+'/blob/main/docs/catalog.md'} target="_blank" rel="noreferrer">收录与下架说明<ArrowUpRight size={15}/></a>
         </div>
       </div>

@@ -7,7 +7,9 @@ import { imagePaths, parseManifest, serialize } from '../src/model.ts'
 import { transcript } from '../src/guided.ts'
 import { assetName, identity } from '../src/lite.ts'
 import { novelFiles, parseNovel } from '../src/novel.ts'
-import { PUBLIC_URL } from '../src/sources.ts'
+import { PROJECT, PUBLIC_URL } from '../src/sources.ts'
+import { publishRequest, listingForm, manualForm, autoTitle, formBody } from '../src/autoListing.ts'
+import { publishModes } from '../src/publishChoices.ts'
 import { original, applyChanges, changeSet, assess, fingerprint } from '../src/annotations.ts'
 import { trailerLabel } from '../src/trailer.ts'
 import { writeCatalog } from './catalog.mjs'
@@ -60,7 +62,7 @@ const guide=name=>kit(name+'_PROMPT.txt')
 const workflows={
   comic:guide('AI'), printed:guide('PRINTED'), guided:guide('GUIDED'), novel:guide('NOVEL'), preview:guide('TRAILER'),
   translate:guide('TRANSLATE'), sceneText:guide('SCENE_TEXT'), compress:guide('LITE'), listing:guide('LISTING'), update:guide('UPDATE'),
-  preparation:guide('ART_PREP'),review:guide('RELEASE'),reading:guide('READING'),dubbing:guide('DUBBING'),
+  options:kit('PUBLISH_OPTIONS.txt'),preparation:guide('ART_PREP'),review:guide('RELEASE'),reading:guide('READING'),dubbing:guide('DUBBING'),
 }
 const utilityList=['check-comic','check-novel','mark-comic','compress-comic','release-review'].map(key=>{
   const file=key+'.mjs'
@@ -87,6 +89,19 @@ const rehearsals={
 }
 const index=json({
   version:1,start:PUBLIC_URL+'ai.txt',defaultTask:'learn',workflows,
+  autoListing:{
+    version:1,request:publishRequest,guide:guide('LISTING'),repository:PROJECT,form:listingForm,manual:manualForm,
+    defaultMode:'auto',modes:publishModes,options:workflows.options,
+    plan:{url:PUBLIC_URL+'?view=guide&task=plan#ai',readOnly:true,allowsPublication:false},
+    publish:PUBLIC_URL+'?view=guide&task=publish#ai',requiresFinalApproval:true,allowsCreativeChanges:false,
+    collection:{multipleWorksPerRepository:true,manifestPerWork:true,issuePerWork:true,sharedManifestForChapters:true,
+      examples:['books/wind/comic.json','books/river/novel.json','books/fog/comic.json'],preserveSiblingWorks:true},
+    destinations:['comic.json','novel.json'],requiresPublicIssueAuthorization:true,requiresRepositoryOwnership:false,
+    issue:{titlePrefix:autoTitle,bodyTemplate:formBody('{manifest}'),
+      manifest:'https://github.com/{owner}/{repo}/blob/{branch}/{optionalDirectory}/{filename}'},
+    catalog:PUBLIC_URL+'catalog.json',match:['source.repo','source.ref','source.path','source.novel','community.issue'],
+    publicMetadataOnly:true,autoFeature:false,autoSubscribe:false,keepEntryWhenUnreachable:true,
+  },
   dubbing:{optional:true,manualStart:true,originalLanguageOnly:true,reader:PUBLIC_URL+'?sample=ferry&ch=1&page=1&focus=linked&cue=boat',
     example:'guided',voiceSource:'Qwen3-TTS-12Hz-1.7B-CustomVoice',clips:9,authorFileLimitBytes:12*1024*1024,
     comic:{field:'chapters[].pages[].audio',keys:['dialogue.lines[].id','transcript[].id'],exclude:['pause']},
@@ -124,7 +139,7 @@ for (const chapter of template.chapters) for (const page of chapter.pages) {
   delete page.postcard
   for (const art of Object.values(page.translations??{})) delete art.postcard
 }
-const maintenance=['READING_PROMPT.txt','DUBBING_PROMPT.txt','RELEASE_PROMPT.txt','release-review.mjs','release-review.mjs.sha256','LISTING_PROMPT.txt','UPDATE_PROMPT.txt','AGENTS.example.md']
+const maintenance=['PUBLISH_OPTIONS.txt','READING_PROMPT.txt','DUBBING_PROMPT.txt','RELEASE_PROMPT.txt','release-review.mjs','release-review.mjs.sha256','LISTING_PROMPT.txt','UPDATE_PROMPT.txt','AGENTS.example.md']
 const tools=[...maintenance,'AI_PROMPT.txt','LITE_PROMPT.txt','TRANSLATE_PROMPT.txt','comic.schema.json','check-comic.mjs','check-comic.mjs.sha256']
 writeFileSync('public/kit/manga-template.zip',zipSync({
   ...introduction,

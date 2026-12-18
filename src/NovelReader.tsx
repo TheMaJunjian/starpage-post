@@ -359,6 +359,7 @@ export default function NovelReader({book,initial,dark,leave,saved,favorite,reco
       </article> : error ? <div className="story-feedback" role="alert">
         <h1>本章暂时无法打开</h1><p>{error}</p><small>{file}</small>
         <button className="ink-button" onClick={()=>setTarget({...target})}>重试</button>
+        {book.source.kind==='github'&&<a className="link" target="_blank" rel="noreferrer" href={sourcePage(book.source)}>查看原仓库</a>}
         {translation && <button className="secondary" onClick={()=>changeLanguage('')}>读原文</button>}
         <button className="link" onClick={()=>setPanel('toc')}>查看目录</button>
       </div> : <div className="story-feedback" role="status"><Spinner/>正在打开章节…</div>}

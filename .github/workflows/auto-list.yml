@@ -1,0 +1,129 @@
+name: 星页书城 · 自动上架
+
+on:
+  issues:
+    types: [opened, edited, reopened]
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/auto-list.yml
+      - scripts/listing-*.mjs
+      - src/autoListing.ts
+      - .github/ISSUE_TEMPLATE/auto-list.yml
+
+permissions: {}
+
+# Serialize complete admissions. Other Issue traffic must not displace the queue.
+concurrency:
+  group: starpage-index-${{ github.event_name == 'issues' && startsWith(github.event.issue.title, '[星页自动上架]') && 'admissions' || github.run_id }}
+  queue: max
+
+jobs:
+  rehearsal:
+    if: github.event_name == 'push' && github.repository_id == '1497298956'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: node scripts/listing-rehearsal.mjs
+
+  screen:
+    if: >-
+      github.event_name == 'issues' && github.repository == 'TheMaJunjian/starpage-post' &&
+      github.repository_id == '1497298956' && github.ref == 'refs/heads/main' &&
+      github.run_attempt == '1' && github.triggering_actor == github.actor &&
+      github.actor == github.event.issue.user.login && github.event.issue.state == 'open' &&
+      github.event.issue.user.type == 'User' && startsWith(github.event.issue.title, '[星页自动上架]') &&
+      (github.event.action != 'edited' || github.event.changes.body != null)
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    permissions:
+      contents: read
+    outputs:
+      status: ${{ steps.check.outputs.status }}
+      candidate: ${{ steps.check.outputs.candidate }}
+      checked: ${{ steps.check.outputs.checked }}
+      total: ${{ steps.check.outputs.total }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/heads/main
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - id: check
+        run: node --max-old-space-size=512 scripts/listing-actions.mjs screen
+
+  register:
+    needs: screen
+    if: needs.screen.outputs.status == 'ready'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    permissions:
+      contents: write
+      issues: read
+    outputs:
+      status: ${{ steps.record.outputs.status }}
+      commit: ${{ steps.record.outputs.commit }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/heads/main
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - id: record
+        run: EXPECTED_HEAD="$(git rev-parse HEAD)" node --max-old-space-size=512 scripts/listing-actions.mjs register
+        env:
+          CANDIDATE: ${{ needs.screen.outputs.candidate }}
+          LISTING_TOKEN: ${{ github.token }}
+
+  # A push made with GITHUB_TOKEN will not start a second push workflow.
+  publish:
+    needs: register
+    if: needs.register.outputs.status == 'registered'
+    uses: ./.github/workflows/pages.yml
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+
+  receipt:
+    needs: [screen, register, publish]
+    if: >-
+      always() && !cancelled() && needs.screen.result == 'success' &&
+      needs.screen.outputs.status != 'ignored' && needs.register.outputs.status != 'withdrawn'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/heads/main
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: node scripts/listing-actions.mjs receipt
+        env:
+          STATUS: ${{ needs.register.outputs.status || needs.screen.outputs.status }}
+          REGISTERED_COMMIT: ${{ needs.register.outputs.commit }}
+          DEPLOY_RESULT: ${{ needs.publish.result }}
+          CHECKED: ${{ needs.screen.outputs.checked }}
+          TOTAL: ${{ needs.screen.outputs.total }}
+          LISTING_TOKEN: ${{ github.token }}

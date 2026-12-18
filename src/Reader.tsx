@@ -141,6 +141,7 @@ const Sheet = memo(function Sheet({book, chapter, page, strip, edition, broken, 
       {lite && <button onClick={original}>切换到原图</button>}
       <span>请检查网络、图片路径和格式，或继续阅读下一页。</span>
       <button onClick={reload}><RefreshCw size={16}/>重新加载</button>
+      {book.source.kind==='github'&&<a className="link" target="_blank" rel="noreferrer" href={sourcePage(book.source)}>查看原仓库</a>}
     </div>}
   </div>
 })

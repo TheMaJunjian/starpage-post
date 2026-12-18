@@ -4,13 +4,14 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
   group: github-pages
-  cancel-in-progress: false
+  queue: max
 
 jobs:
   build:
@@ -19,6 +20,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # A listing request runs at the pre-registration SHA. Always build the
+          # current trusted branch, including the catalog commit from the caller.
+          ref: refs/heads/main
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -28,7 +32,8 @@ jobs:
       - run: npm test
       - name: 星页邮差 · 免登录收件演练（仅模拟数据）
         run: npm run --silent postman -- --demo
-      - run: npm run build
+      - name: Build the checked-out revision
+        run: GITHUB_SHA="$(git rev-parse HEAD)" npm run build
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:

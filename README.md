@@ -2,7 +2,17 @@
 
 **每个星夜，寄你一页。**
 
-**把下面这句话发给负责创作的 AI 就能开始。**
+**已经定稿，想直接发布并上架？** 把这一句发给能操作 GitHub 的 AI。
+
+> 我确认有权公开这部定稿，请按 https://themajunjian.github.io/starpage-post/ai.txt 发布到我的 GitHub 公开作品仓库（需要时新建），用我的账号公开提交星页书城自动上架，核实后给我阅读链接。
+
+还在创作时选「先看方案」，AI 只给建议。准备发布时，已有公开文件可以只加清单，私人原稿可单独整理发布副本，还可以选用已核准的素材增强阅读。默认采用改动最少的办法。[三种方案与成本](docs/ai.md#选择适合这部作品的方式)
+
+[先看方案](https://themajunjian.github.io/starpage-post/?view=guide&task=plan#ai) · [发布并上架](https://themajunjian.github.io/starpage-post/?view=guide&task=publish#ai) · [检查并提交公开清单](https://themajunjian.github.io/starpage-post/?view=guide#listing) · [自动收录说明](https://github.com/TheMaJunjian/starpage-post/blob/main/docs/catalog.md)
+
+作者每次只公开确认的成稿。其他人也能提交已公开的清单链接。书名、署名、封面地址和简介来自作品仓库。清单通过检查后自动进入书城，推荐位由编辑选择。连接超时和仓库关闭都保留书目，明确撤回才下架。
+
+**只想了解流程时，用下面这句。**
 
 > 请读 https://themajunjian.github.io/starpage-post/ai.txt ，用官方样例了解星页邮局的发布流程。只学习，先告诉我你能代办什么，不运行工具、不碰我的文件、不发布。
 
@@ -38,7 +48,7 @@
 
 ## 在书城发现作品
 
-[书城](https://themajunjian.github.io/starpage-post/) · [个人书架](https://themajunjian.github.io/starpage-post/?view=shelf) · [试读《我与白龙娘的深夜对话》](https://themajunjian.github.io/starpage-post/?repo=TheMaJunjian/astra-after-hours-comic&ref=main) · [申请上架](docs/catalog.md) · [制作省流版](docs/compression.md)
+[书城](https://themajunjian.github.io/starpage-post/) · [个人书架](https://themajunjian.github.io/starpage-post/?view=shelf) · [试读《我与白龙娘的深夜对话》](https://themajunjian.github.io/starpage-post/?repo=TheMaJunjian/astra-after-hours-comic&ref=main) · [自动上架](docs/catalog.md) · [制作省流版](docs/compression.md)
 
 书城展示已收录的公开作品。读者可以按题材、作品形式和翻译语言筛选，或根据自己在本机的阅读和收藏记录找相似作品。个人书架只显示自己收藏、读过或导入的作品。分享阅读链接不会自动上架。
 
@@ -64,7 +74,7 @@
 
 ## 让 AI 帮忙维护上架作品
 
-**首次上架时就能记住。** 漫画、小说和预告的发布提示词已包含这一步。已有成稿可直接用[首次上架提示词](https://themajunjian.github.io/starpage-post/kit/LISTING_PROMPT.txt)，也可以在[发布指南](https://themajunjian.github.io/starpage-post/?view=guide#listing)填入作品公开地址，复制专用版。作者同意后，AI 会把这部作品的公开位置和维护约定合并到创作仓库的 `AGENTS.md`。即使还在等上架审核，也能先保存。
+**首次上架时就能记住。** 漫画、小说和预告的发布提示词已包含这一步。已有成稿可直接用[首次上架提示词](https://themajunjian.github.io/starpage-post/kit/LISTING_PROMPT.txt)，也可以在[发布指南](https://themajunjian.github.io/starpage-post/?view=guide#listing)检查公开清单。需要 AI 记住后续维护时可另选本地记录。作者同意后，AI 会把这部作品的公开位置和维护约定合并到创作仓库的 `AGENTS.md`。即使还在等上架审核，也能先保存。
 
 **创作期间不打扰。** 在同一工作区说「再画一篇番外」时，AI 只负责创作。番外定稿后，你说「把这篇番外发布到星页邮局」，读取约定的 AI 才会核对公告、检查发布文件并按授权发布。无需等全书完结，也无需再次复制提示词。
 
@@ -214,7 +224,7 @@ https://themajunjian.github.io/starpage-post/?repo=OWNER/REPO
 https://themajunjian.github.io/starpage-post/?repo=OWNER/REPO&path=comics/book&ref=main&ch=2&page=1
 ```
 
-多部作品可以放在同一仓库的不同子目录里，各自提供 `comic.json`。不提供清单时，阅读器会尝试按图片目录分话、按数字排页，可在阅读设置里导出识别结果。详见[格式和目录说明](docs/format.md)、[JSON Schema](public/kit/comic.schema.json) 和[完整清单](public/samples/wind/comic.json)。
+**[一个公开仓库可以放多部作品](docs/catalog.md#一个仓库可以放多少部作品)。** 每本一个目录。漫画和预告各有 `comic.json`，小说用 `novel.json`。同一部作品的卷、话和番外沿用一份清单。可以直接粘贴父目录地址，按本选择、上架和分享。不提供清单时，阅读器会尝试按图片目录分话、按数字排页，可在阅读设置里导出识别结果。详见[格式和目录说明](docs/format.md)、[JSON Schema](public/kit/comic.schema.json) 和[完整清单](public/samples/wind/comic.json)。
 
 ## 访问与隐私
 

@@ -79,10 +79,47 @@ function githubEntry(item) {
   }
   return b
 }
-export function buildCatalog(index=load('catalog/works.json')) {
+export const automaticPath='catalog/automatic.json'
+export const readAutomatic=()=>load(automaticPath)
+const positive=n=>Number.isSafeInteger(n)&&n>0
+export function blocked(deny,entry) {
+  const keys=[entry.work.repo.toLowerCase(),'owner:'+entry.ownerId,'repo:'+entry.repoId,'issue:'+entry.issue]
+  return deny.some(key=>keys.includes(key.toLowerCase()))
+}
+// A withdrawal is per work, including after a branch rename. A transient HTTP
+// status never writes a withdrawal. Keep no manuscript or synopsis in this list.
+export const sameWork=(a,b)=>a.repo.toLowerCase()===b.repo.toLowerCase()&&
+  a.path===b.path&&!!a.novel===!!b.novel
+export const withdrawn=(registry,source)=>(registry.withdrawn??[]).some(item=>sameWork(item,source))
+// Only unprivileged, normalized metadata reaches the reader. The admission
+// record, including the verified numeric GitHub IDs, stays out of catalog.json.
+function admitted(registry) {
+  check(registry?.version===1 && Array.isArray(registry.entries) && Array.isArray(registry.blocked) &&
+    registry.blocked.every(k=>typeof k==='string' && /^(?:(?:repo|owner|issue):[1-9]\d*|[\w-]+\/[\w.-]+)$/.test(k)),'自动上架登记格式无效')
+  for (const row of registry.withdrawn??[]) {
+    const s=repoSource(row.repo,'main',row.path,!!row.novel)
+    check(!s.file&&row.path===s.path&&(!('novel' in row)||typeof row.novel==='boolean'),'撤回记录需要仓库和作品目录')
+  }
+  const issues=new Set()
+  return registry.entries.flatMap(row=>{
+    const {work,issue,ownerId,repoId,revision}=row
+    check(positive(issue)&&positive(ownerId)&&positive(repoId)&&!issues.has(issue)&&/^[a-f0-9]{40}$/.test(revision),'自动上架凭据无效')
+    issues.add(issue)
+    check(work.repo&&work.sample===undefined&&work.featured===undefined&&work.coverPreview===undefined&&
+      work.edition===undefined&&work.community===undefined,'自动上架不能指定推荐位、展示副本或版本说明')
+    if (blocked(registry.blocked,row)||withdrawn(registry,work)) return []
+    return [{...work,community:{issue}}]
+  })
+}
+export function buildCatalog(index,registry) {
+  if (!index) {
+    index=load('catalog/works.json')
+    registry??=readAutomatic()
+  }
   const seen=new Set()
   check(index.version===1 && Array.isArray(index.works),'需要 version 1 和 works 列表')
-  const works=index.works.map(item=>{
+  const extra=registry?admitted(registry):[]
+  const works=[...index.works,...extra].map((item,i)=>{
     const {sample,added,featured,edition}=item
     check(/^\d{4}-\d\d-\d\d$/.test(added) && new Date(added).toISOString().slice(0,10)===added,'上架日期无效')
     let info
@@ -107,7 +144,8 @@ export function buildCatalog(index=load('catalog/works.json')) {
     check(!seen.has(info.key),'重复收录 '+info.title)
     check(!featured || !info.preview,'漫画预告使用独立的介绍页')
     seen.add(info.key)
-    return {...info,added,...(featured===true && {featured:true}),...(edition && {edition:line(edition,44)})}
+    return {...info,added,...(featured===true && {featured:true}),...(edition && {edition:line(edition,44)}),
+      ...(i>=index.works.length && {community:item.community})}
   })
   check(works.some(b=>b.featured),'至少选一部作品作为首页推荐')
   return {version:1,works}

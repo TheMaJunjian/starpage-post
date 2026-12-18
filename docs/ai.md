@@ -1,5 +1,43 @@
 # 把星页邮局交给你的 AI
 
+**已经定稿，想直接发布并上架？** 把这一句发给能操作 GitHub 的 AI。
+
+> 我确认有权公开这部定稿，请按 https://themajunjian.github.io/starpage-post/ai.txt 发布到我的 GitHub 公开作品仓库（需要时新建），用我的账号公开提交星页书城自动上架，核实后给我阅读链接。
+
+[先看方案](https://themajunjian.github.io/starpage-post/?view=guide&task=plan#ai) · [发布并上架](https://themajunjian.github.io/starpage-post/?view=guide&task=publish#ai) · [检查并提交公开清单](https://themajunjian.github.io/starpage-post/?view=guide#listing) · [自动收录说明](https://github.com/TheMaJunjian/starpage-post/blob/main/docs/catalog.md)
+
+作者每次只公开确认的成稿。其他人也能提交已公开的清单链接。书名、署名、封面地址和简介来自作品仓库。清单通过检查后自动进入书城，推荐位由编辑选择。连接超时和仓库关闭都保留书目，明确撤回才下架。
+
+AI 应按[首次上架提示词](../public/kit/LISTING_PROMPT.txt)第三节完成本地检查、发布、公开验收、查重、提交和核实。提示词本身不会替你登录，也不会授予公开权限。作者发出上面的一句话后，公开范围、目标账号和必要资料已清楚就直接办理。仅有作品地址时，按这次实际要求处理。提交他人的公开作品无需修改对方仓库，也无需拿到创作资料。
+
+**只收录现成链接时**，将下句中的地址换成真实的公开清单文件链接。
+
+> 请按 https://themajunjian.github.io/starpage-post/ai.txt 检查这个公开清单链接，用我的 GitHub 账号公开提交星页自动上架并核实结果，不要改作品仓库。https://github.com/OWNER/REPO/blob/main/comic.json
+
+### 一部作品一个目录，可以共用公开仓库
+
+如果已经有作品集，只需要告诉 AI 本次处理哪部作品。它可以沿用既有路径，或在你指定的作品集里另建子目录。每本书各用一份清单、一个阅读链接和一条上架帖。详见[多作品目录示例](catalog.md#一个仓库可以放多少部作品)。
+
+> 请按 https://themajunjian.github.io/starpage-post/ai.txt ，把我确认有权公开的这部定稿发布到我的公开作品集 OWNER/REPO 的 books/wind 目录，用我的账号公开提交星页自动上架，核实后给我阅读链接，保留其他作品。
+
+## 选择适合这部作品的方式
+
+[先看方案](https://themajunjian.github.io/starpage-post/?view=guide&task=plan#ai)和[发布并上架](https://themajunjian.github.io/starpage-post/?view=guide&task=publish#ai)都提供三种准备方式。选「让 AI 判断」会优先保留现有文件。选择方式或点击复制本身都不会发帖。将发布委托发给你的 AI 后才授权它执行。
+
+| 方式 | 适合的情况 | 变动与核对成本 |
+| --- | --- | --- |
+| 原样接入 | 已公开的漫画图片或 UTF-8 小说章节能直接引用 | 只加或更新一份清单，按原顺序核对路径、署名、简介和题材。清单合规可直接提交 |
+| 整理发布副本 | 原稿私有、目录混有草稿、文件需转换 | 另建独立目录，逐一核对公开文件。保留原稿、原编排和创作历史的私密性 |
+| 增强阅读 | 手边已有剧本、坐标、译文或声音 | 以上两种方式均可追加。按格、句或段核对，先试少量样例。需要额外创作时单列收益和成本，等作者决定 |
+
+例如，带字漫画可以保留全部原画，用已有剧本做 `transcript` 供读者搜索和听读。标出 `panels` 就可以逐格聚焦。希望真的隐藏气泡时，需要作者手里的无字底图。缺少底图不会妨碍前两项功能。小说可按原有章节引用正文和译文，预告只整理已确认可公开的内容。
+
+创作中可以先发这一句。详见[给 AI 的方案说明](https://themajunjian.github.io/starpage-post/kit/PUBLISH_OPTIONS.txt)或离线包 `tools/PUBLISH_OPTIONS.txt`。机器索引在 `ai.json` 的 `workflows.options` 与 `autoListing.modes`。
+
+> 请读 https://themajunjian.github.io/starpage-post/ai.txt ，只根据我已授权查看的资料，比较原样接入、整理发布副本和增强阅读。推荐改动最少的办法，列出需要核对的数量和需要新素材的功能。只给建议，不改文件、不查公告或 Issue、不发布。
+
+## 先学习或盘点已有资料
+
 已有完整剧本和排好字的图片时，可直接复制下面一段。参阅[三页实操](printed.md)。
 
 > 请先读 https://themajunjian.github.io/starpage-post/ai.txt 和 https://themajunjian.github.io/starpage-post/kit/PRINTED_PROMPT.txt ，只在本机盘点我指定的已定稿漫画、完整剧本和标注。按原画核对顺序、真实署名、静默格、画内字、译文与呼应，保留原气泡，不重画、不重排、不猜身份。分开报告可直接使用、需整理、需确认和确实缺素材的项目。先给我核对结果，不改文件、不公开。

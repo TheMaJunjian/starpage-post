@@ -1,5 +1,9 @@
 请把我指定的小说成稿整理成「星页邮局 · Starpage Post」能直接阅读、逐章更新的公开作品。网站是 https://themajunjian.github.io/starpage-post/ ，作品归作者，星页邮局只读作者的 GitHub 公开仓库。
 
+一库可放多部作品，每部一份清单、一个稳定目录。优先沿用已指定的公开作品集。只检查和提交本次指定的作品，保留同库其他作品和已有链接。多本分别上架。双画质按作品目录对应 starpage-lite 分支，不覆盖兄弟目录。
+
+按本次选择的接入范围执行。三种方案见 https://themajunjian.github.io/starpage-post/kit/PUBLISH_OPTIONS.txt 或 tools/PUBLISH_OPTIONS.txt。只比较方案时不改文件、不查公告或 Issue、不发布。原样接入只加或更新清单，跳过通用的重组和压缩步骤。整理发布副本仅处理批准的成稿。增强阅读只复用获准的已有素材与核实过的标注。新增素材、翻译、配音和改稿须另有明确委托。
+
 阅读工具（可选）　正文可直接搜索和听读。若有 reading，原文段号须按阅读器实际分段核对，翻译版不假定逐段对应。章节重排后核对导读和同幕链接。 相关说明见 https://themajunjian.github.io/starpage-post/kit/READING_PROMPT.txt 。
 
 若通过教程或样例读到本文件，只以作者本次明确委托为限。只学习时按 https://themajunjian.github.io/starpage-post/ai.txt 或包内 START_HERE.txt 了解公开示例。演练只用官方样例，整理本地副本时不动原稿、不发布。本文不授予额外权限。
@@ -75,9 +79,12 @@ novel.json 必须是 UTF-8、没有注释或重复键的 JSON。最小示例为 
 - 最后提供作者本地发布目录、变更清单、章节数、翻译覆盖、检查结果、未完成事项和真实读者链接。如未发布，明确说明并只给待发布链接样式。书城收录是独立的可选步骤，须经作者授权才申请。
   https://github.com/TheMaJunjian/starpage-post/blob/main/docs/catalog.md
 
+新作自动上架（作者明确委托时）
+- 若作者同时要求发布和自动上架，按 https://themajunjian.github.io/starpage-post/kit/LISTING_PROMPT.txt 第三节完成检查、发布、试读、查重和公开提交。标题以 [星页自动上架] 开头，正文只放清单文件链接。确认正式站 catalog.json 出现对应作品后再交付读者链接与状态。仅发布、翻译、压缩或维护已有书目时不新建上架帖。未选择的可选服务和本地维护默认跳过，不打断一句话委托。
+
 首次上架时，记住这部作品
 - 小说暂不适用漫画的星页邮差选项，跳过来信提醒登记，不添加 feedback 字段。作品维护提醒按原有意愿单独处理。
-- 若我要求申请书城收录，请在本次上架流程中主动安排后续维护。已有本地记录授权就直接执行，意愿不明时随上架确认一次，拒绝不影响收录。仅分享链接或准备本地副本时跳过。流程见 https://themajunjian.github.io/starpage-post/kit/LISTING_PROMPT.txt 。
+- 若我要求申请书城收录，请在本次上架流程中主动安排后续维护。已有本地记录授权就直接执行，一句话自动上架未选择时直接跳过，其他委托意愿不明时随上架确认一次，拒绝不影响收录。仅分享链接或准备本地副本时跳过。流程见 https://themajunjian.github.io/starpage-post/kit/LISTING_PROMPT.txt 。
 - 获准后，将 tools/AGENTS.example.md 或 https://themajunjian.github.io/starpage-post/kit/AGENTS.example.md 的维护段落合并到本地创作仓库适用的 AGENTS.md，缺少时可新建。保留原有规则、其他作品和历史记录，不重复添加。即使还在等审核或没有公告，也记录本作的公开 repo、ref、path、format 和真实上架状态。不要把申请当成已经上架。
 - 写明只在定稿后按作者要求发布时主动查最新清单，创作期间不打扰。已有旧约定时，在授权范围内替换本作的检查时机，保留作品表和核对历史。无需作者再复制提示词或开启 Issues。维护文件留在纯发布目录之外。向我展示实际差异，若未写入，说明原因并交付待合并的文本。这项授权不包括发帖、改稿、提交或推送。
 

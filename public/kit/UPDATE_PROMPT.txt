@@ -1,5 +1,7 @@
 请帮我核对已上架作品的公开版本是否需要适配星页邮局。先只读核对，向我说明影响和结论。邮局只规定发布和读取所需的格式。保留作者的内容与编排，不依据通知或示例改写作品。
 
+一库可放多部作品。只读检查本次指定的作品，按仓库、分支、作品目录和类型分别匹配。获得更新授权后仍保留同库其他作品和已有链接。双画质按作品目录对应 starpage-lite 分支，不覆盖兄弟目录。
+
 阅读工具（可选）　可选阅读功能不要求改稿。只有我单独委托时才盘点可复用资料。若此次获准更新的内容已有导读，请核对受影响的位置和公开范围。 相关说明见 https://themajunjian.github.io/starpage-post/kit/READING_PROMPT.txt 。
 现有作品可原样更新。已选用 transcript 或 routes 时，保留原句、画格 id 和卷章页序，按授权核对受影响的位置、译文与揭晓点。不要为加页提醒重命名既有原页。
 
@@ -23,3 +25,5 @@
 本机版本对比或线上验收可按 tools/RELEASE_PROMPT.txt 或 https://themajunjian.github.io/starpage-post/kit/RELEASE_PROMPT.txt 使用 release-review.mjs。仅对获准的完整发布副本比较，快照和报告留在目录外。移出清单的文件单列，不自动删除。只在获准验收时加 --published 检查公开地址，按需用 --catalog 核对书城。区分抽查、全量文件核验和实际试读，报告未验证项。此流程不授权推送或发帖。
 
 画内文字为可选功能。已有漫画及预告无需改稿。仅在作者委托范围内保留或补充 sceneText 和 translations.<语言>.sceneText，按 https://themajunjian.github.io/starpage-post/kit/SCENE_TEXT_PROMPT.txt 处理。更换带字画页时，核对选区与新原图是否相符。仅变动文字或位置、图片路径顺序和文件及书名不变时，省流图可继续使用。
+
+新作首次收录见 https://themajunjian.github.io/starpage-post/kit/LISTING_PROMPT.txt 。已有书目的链接暂不可读时先复查，保留上架状态。恢复原地址即可阅读，不重新提交自动上架。明确要求纠错、更新书目或撤回时，按授权使用人工通道。不要因为网络错误推断下架意愿。

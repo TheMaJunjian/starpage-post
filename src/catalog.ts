@@ -10,6 +10,7 @@ export type Listing = Entry & {
   language?: string
   translations: string[]
   featured?: boolean
+  community?: {issue:number}
   coverPreview?: string
   coverSmall?: string
   lite?: LiteSource

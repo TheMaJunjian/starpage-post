@@ -10,6 +10,7 @@ import { languageName } from './editions.ts'
 import type { Work } from './novel.ts'
 import { ReaderSubscriptions } from './ReaderSubscriptions.tsx'
 import { type Entry, type Progress, type Source } from './model.ts'
+import { manualForm } from './autoListing.ts'
 import { PROJECT_URL } from './sources.ts'
 import { Cover, GitHub, IconButton } from './ui.tsx'
 
@@ -337,7 +338,9 @@ export function Shelf(props: ShelfProps) {
           {previews?'查看全部预告':store?'查看全部作品':query?'清除搜索':'去书城逛逛'}</button>
       </div>}
       {store && <div className="list-work"><span>有作品想与读者分享？</span>
-        <a className="link" href={PROJECT_URL+'/blob/main/docs/catalog.md'} target="_blank" rel="noreferrer">如何上架书城<ArrowRight size={16}/></a>
+        <a className="link" href="?view=guide&task=publish#ai">让 AI 发布并上架<ArrowRight size={16}/></a>
+        <a className="link" href="?view=guide#listing">提交作品清单</a>
+        <a className="link" href={manualForm} target="_blank" rel="noreferrer">纠错或撤回</a>
       </div>}
       {view==='shelf' && <div className="add-line">
         <button onClick={add}><CirclePlus size={18}/>从 GitHub 仓库或本地添加漫画和小说</button>

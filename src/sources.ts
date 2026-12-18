@@ -202,9 +202,12 @@ async function request(url: string, signal: AbortSignal, optional = false, maxSi
 }
 const innerFiles = (paths: string[], dir: string) => dir ?
   paths.filter(p => p.startsWith(dir + '/')).map(p => p.slice(dir.length + 1)) : paths
+export function manifestPaths(paths: string[]) {
+  return paths.filter(p => /(^|\/)(comic|novel)\.json$/.test(p) && !p.split('/').some(dir =>
+    dir.startsWith('.') || dir === 'node_modules' || dir === '__MACOSX'))
+}
 function nested(paths: string[]) {
-  return paths.filter(p => /\/(comic|novel)\.json$/.test(p) && !p.split('/').some(dir =>
-    dir.startsWith('.') || dir === 'node_modules' || dir === '__MACOSX')).map(p => p.replace(/\/comic\.json$/,''))
+  return manifestPaths(paths).filter(p=>p.includes('/')).map(p => p.replace(/\/comic\.json$/,''))
 }
 export async function listRepository(s: RepoSource, signal: AbortSignal) {
   const tree = await request(`https://api.github.com/repos/${s.repo}/git/trees/${encodeURIComponent(s.ref)}?recursive=1`, signal, false, 28 * 1024 * 1024)
@@ -220,13 +223,15 @@ export async function listRepository(s: RepoSource, signal: AbortSignal) {
   if (!index.size) throw new Error('该目录为空或不存在，请检查路径的大小写和分支。')
   return index
 }
-export async function loadRepo(s: RepoSource, signal: AbortSignal): Promise<Work> {
+export async function loadRepo(s: RepoSource, signal: AbortSignal, listed=false): Promise<Work> {
   if (s.file) {
     const body=await requestChapter(rawUrl(s,s.file),signal,MAX_SINGLE)
     return {source:s,key:sourceKey(s),image:()=>'',inferred:true,...splitBook(body,s.file,s.repo.split('/')[0])}
   }
   if (!s.novel) {
-    const manifest = await request(rawUrl(s, 'comic.json'), signal, true)
+    // A missing catalog manuscript is not an invitation to open a different
+    // novel or guess a comic from the remaining files in its repository.
+    const manifest = await request(rawUrl(s, 'comic.json'), signal, !listed)
     if (manifest !== null) return resolveRemote(s, manifest)
   }
   const novelText=await requestText(rawUrl(s,'novel.json'),signal,true)

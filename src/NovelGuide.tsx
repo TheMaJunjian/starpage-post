@@ -145,7 +145,7 @@ export default function NovelGuide({preview,check,children}:Props) {
     <AiGuide format="novel"/>
     <article className="guide-step"><div className="step-num">01</div><div>
       <h2>交给创作会话整理</h2>
-      <p>把已定稿的章节交给你的 AI。它会按原有分章整理正文和译文，检查文件并生成阅读链接。首次上架时，AI 会确认是否记住后续维护约定。</p>
+      <p>把已定稿的章节交给你的 AI。它会按原有分章整理正文和译文，检查文件并生成阅读链接。已有公开章节只需加清单，后续维护约定可另行选择。</p>
       <section className="prompt-box story-prompt">
         <label className="field">交给 AI 的说明（可选）
           <input value={notes} maxLength={1200} placeholder="例如，整理前三章，保留英文译文，只准备本地发布包" onChange={e=>setNotes(e.target.value)}/>
@@ -180,10 +180,11 @@ export default function NovelGuide({preview,check,children}:Props) {
     </div></article>
     <article className="guide-step"><div className="step-num">04</div><div>
       <h2>生成阅读链接</h2>
-      <p>填入含 novel.json 的作品目录，或直接粘贴公开的 TXT、Markdown 文件地址。读者可凭链接直接阅读，想让更多人发现也可以申请上架。</p>
+      <p>填入含 novel.json 的作品目录，或直接粘贴公开的 TXT、Markdown 文件地址。读者可凭链接直接阅读。希望进入书城时，先用 novel.json 列出章节。</p>
       {children}
       <div className="guide-buttons">
-        <a className="link" target="_blank" rel="noreferrer" href={PROJECT_URL+'/issues/new?template=listing.yml'}>申请上架书城<ArrowUpRight size={16}/></a>
+        <span className="hint">检查 novel.json 通过后可提交上架。</span>
+        <a className="link" target="_blank" rel="noreferrer" href={PROJECT_URL+'/issues/new?template=listing.yml'}>人工处理与撤回<ArrowUpRight size={16}/></a>
         <a className="link" href="?view=updates">上架作品更新<ArrowUpRight size={16}/></a>
         <a className="link" href="?format=novel">逛小说书城<ArrowUpRight size={16}/></a>
       </div>

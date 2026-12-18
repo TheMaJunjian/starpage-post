@@ -1,0 +1,19 @@
+name: 新作自动上架
+description: 提交一条公开作品清单链接，漫画、小说、漫画预告通过检查后自动进入书城。
+title: "[星页自动上架] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **保留标题前缀，补上书名。** 全帖和检查结果公开可见。只填已经公开的作品清单，不要粘贴私有地址、密钥或草稿。
+        任何人都能提交链接。书名、署名和简介从清单读取，正文和封面留在原仓库。提交不会开通星页邮差、维护提醒或首页推荐。
+        已有作品更新、举报或下架，请用[人工通道](https://github.com/TheMaJunjian/starpage-post/issues/new?template=listing.yml)。
+        [交给 AI 发布](https://themajunjian.github.io/starpage-post/?view=guide&task=publish#ai) · [检查公开作品](https://themajunjian.github.io/starpage-post/?view=check)
+  - type: input
+    id: manifest
+    attributes:
+      label: 公开清单
+      description: 公开仓库中 comic.json 或 novel.json 的 GitHub 文件链接。请用分支名，HEAD 表示默认分支。
+      placeholder: https://github.com/OWNER/REPO/blob/main/comic.json
+    validations:
+      required: true

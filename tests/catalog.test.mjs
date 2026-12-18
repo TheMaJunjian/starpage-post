@@ -8,7 +8,8 @@ import {repoSource} from '../src/sources.ts'
 
 const load=path=>JSON.parse(readFileSync(path,'utf8'))
 const source=load('catalog/works.json')
-const {works}=buildCatalog()
+// Keep editorial ordering/filter examples stable as independent creators join.
+const {works}=buildCatalog(source)
 const empty={entries:[],favorites:[],marks:{}}
 const [first,wind,stars,neon,tanuki,orbit,mountain,film,story]=works
 const find=(filters={},data=empty)=>browse(works,{...defaults,...filters},data).selection.map(x=>x.book)

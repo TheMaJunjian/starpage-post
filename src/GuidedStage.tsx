@@ -14,6 +14,7 @@ import type { Book, Edition, Page, Position } from './model.ts'
 import type { LiteImages } from './lite.ts'
 import { scenePosition, SceneZones, type ShowScene } from './SceneText.tsx'
 import { IconButton, Spinner } from './ui.tsx'
+import { sourcePage } from './sources.ts'
 import './guided.css'
 
 type StageProps={
@@ -211,7 +212,8 @@ function Artwork({book,page,pos,edition,images,lite,original,qualityError,retry,
   const bubble=line&&!hidden&&!plain ? {line:crop?croppedLine(line,rect):line,text:translated||line.text,lang:translated?edition.language:book.comic.language}:undefined
   return <div className="guided-canvas">
     {error?<div className="sheet-error" role="alert"><ImageOff size={32}/><strong>{error}</strong>
-      <button onClick={retryArt}>重试</button>{lite&&<button onClick={original}>切换到原图</button>}</div>:<>
+      <button onClick={retryArt}>重试</button>{lite&&<button onClick={original}>切换到原图</button>}
+      {book.source.kind==='github'&&<a className="link" target="_blank" rel="noreferrer" href={sourcePage(book.source)}>查看原仓库</a>}</div>:<>
       <button ref={view} className={'guided-view'+(canDrag?' depth':'')}
         aria-label={(spotlight?'点当前格':'点画面')+advance+(bubble?'，'+bubble.text:'')} aria-description={printed||mask||spotlight?undefined:page.alt}
         onPointerDown={e=>{

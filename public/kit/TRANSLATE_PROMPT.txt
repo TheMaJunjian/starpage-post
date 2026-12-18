@@ -1,5 +1,9 @@
 请为当前仓库中的漫画添加可在「星页邮局」切换的翻译。先确认我要的目标语言和范围。没有另行说明时，先处理一话并让我检查人名、语气和阅读顺序。
 
+一库可放多部作品，每部一份清单、一个稳定目录。优先沿用已指定的公开作品集。只检查和提交本次指定的作品，保留同库其他作品和已有链接。多本分别上架。双画质按作品目录对应 starpage-lite 分支，不覆盖兄弟目录。
+
+按本次选择的接入范围执行。三种方案见 https://themajunjian.github.io/starpage-post/kit/PUBLISH_OPTIONS.txt 或 tools/PUBLISH_OPTIONS.txt。只比较方案时不改文件、不查公告或 Issue、不发布。原样接入只加或更新清单，跳过通用的重组和压缩步骤。整理发布副本仅处理批准的成稿。增强阅读只复用获准的已有素材与核实过的标注。新增素材、翻译、配音和改稿须另有明确委托。
+
 阅读工具（可选）　复用已校对的原文及编号，原文与译句只有明确对应时才逐句关联。听读和搜索可直接使用现有翻译。勿擅自翻译或公开幕后、旁注。 相关说明见 https://themajunjian.github.io/starpage-post/kit/READING_PROMPT.txt 。
 已排字成稿如有 transcript，以发言、旁白、动作的原句 id 为键，按授权选填 translations.en.lines，允许部分翻译。不改原图、编号、真实署名或朗读顺序。scene 条目只翻译 sceneText 指向的原字，pause 不翻译。详见 https://themajunjian.github.io/starpage-post/kit/PRINTED_PROMPT.txt 。
 
@@ -48,8 +52,11 @@
 - 从 public-copy 上一级运行 node check-comic.mjs ./public-copy --release --json，脚本放在发布目录外。也可到 https://themajunjian.github.io/starpage-post/?view=check&release=1 检查。发现 extra_files 或 extra_fields 请另建干净副本，不删除私有原稿。通过后复核待公开内容，已获授权时仅提交这次变更的清单和成稿，核对远端后试读原版与译版。
 - 读者链接为 https://themajunjian.github.io/starpage-post/?repo=OWNER/REPO&ref=BRANCH&path=BOOK_DIR&ch=1&page=1 ，仓库根目录省略 path，默认分支可省略 ref，各参数值分别做 URL 编码。追加 &lang=en&images=0 查看英文译文，改为 &lang=en&images=1 优先显示译图。按实际语言和翻译起始页替换参数。报告检查结果与发布状态，没有发布的标注待发布，没有测试过的标注待验证。
 
+新作自动上架（作者明确委托时）
+- 若作者同时要求发布和自动上架，按 https://themajunjian.github.io/starpage-post/kit/LISTING_PROMPT.txt 第三节完成检查、发布、试读、查重和公开提交。标题以 [星页自动上架] 开头，正文只放清单文件链接。确认正式站 catalog.json 出现对应作品后再交付读者链接与状态。仅发布、翻译、压缩或维护已有书目时不新建上架帖。未选择的可选服务和本地维护默认跳过，不打断一句话委托。
+
 首次上架时，记住这部作品
-- 若我要求申请书城收录，请在本次上架流程中主动安排后续维护。已有本地记录授权就直接执行，意愿不明时随上架确认一次，拒绝不影响收录。仅分享链接或准备本地副本时跳过。流程见 https://themajunjian.github.io/starpage-post/kit/LISTING_PROMPT.txt 。
+- 若我要求申请书城收录，请在本次上架流程中主动安排后续维护。已有本地记录授权就直接执行，一句话自动上架未选择时直接跳过，其他委托意愿不明时随上架确认一次，拒绝不影响收录。仅分享链接或准备本地副本时跳过。流程见 https://themajunjian.github.io/starpage-post/kit/LISTING_PROMPT.txt 。
 - 获准后，将 tools/AGENTS.example.md 或 https://themajunjian.github.io/starpage-post/kit/AGENTS.example.md 的维护段落合并到本地创作仓库适用的 AGENTS.md，缺少时可新建。保留原有规则、其他作品和历史记录，不重复添加。即使还在等审核或没有公告，也记录本作的公开 repo、ref、path、format 和真实上架状态。不要把申请当成已经上架。
 - 写明只在定稿后按作者要求发布时主动查最新清单，创作期间不打扰。已有旧约定时，在授权范围内替换本作的检查时机，保留作品表和核对历史。无需作者再复制提示词或开启 Issues。维护文件留在纯发布目录之外。向我展示实际差异，若未写入，说明原因并交付待合并的文本。这项授权不包括发帖、改稿、提交或推送。
 

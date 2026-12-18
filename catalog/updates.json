@@ -2,6 +2,16 @@
   "version": 1,
   "updates": [
     {
+      "id": "2026-12-auto-listing",
+      "date": "2026-12-19",
+      "scope": "all",
+      "level": "info",
+      "title": "新作品可以提交公开清单自动上架",
+      "summary": "漫画、小说和漫画预告可选原样接入、整理发布副本或增强阅读。按格式提交公开清单，核验通过后自动收录。已收录作品无需重新申请。仓库关闭或连接超时时保留书目，恢复后可重试，明确撤回才下架。",
+      "steps": [],
+      "guide": "catalog"
+    },
+    {
       "id": "2026-12-personal-dubbing",
       "date": "2026-12-18",
       "scope": "all",

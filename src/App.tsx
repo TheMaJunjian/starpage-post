@@ -19,8 +19,10 @@ import './notebook.css'
 
 type ImportState = {source?: RepoSource; choices?: string[]; error?: string; local?: boolean}
 type Reading = {book: Book; pos: Position; edition: Edition}
+type OpenOptions = {target?:Position; fromUrl?:boolean; info?:boolean}
 type Dialog = {type: 'import'; state?: ImportState} | {type: 'info'; book: Work} | {type: 'clear'} |
-  {type: 'share'; url: string; novel?: boolean; pitch?: string} | {type: 'remove'; entry: Entry} | {type: 'unavailable'; entry: Entry; error: string}
+  {type: 'share'; url: string; novel?: boolean; pitch?: string} | {type: 'remove'; entry: Entry} |
+  {type: 'unavailable'; entry: Entry; error: string; options:OpenOptions; retryUrl?:string}
 
 const Reader=lazy(()=>import('./Reader.tsx').then(m=>({default:m.Reader})))
 const BeforeReading=lazy(()=>import('./Readback.tsx'))
@@ -221,7 +223,7 @@ export function App() {
     }
   }
 
-  async function open(source: Source, options: { target?: Position; fromUrl?: boolean; info?: boolean } = {}) {
+  async function open(source: Source, options: OpenOptions = {}) {
     cancel()
     const job = new AbortController()
     request.current = job
@@ -229,7 +231,7 @@ export function App() {
       let book = cache.current.get(sourceKey(source))
       if (source.kind === 'github' && (!book || (!options.info && !options.fromUrl))) {
         setLoading(true)
-        book = await loadRepo(source, job.signal)
+        book = await loadRepo(source, job.signal, listedByKey.has(sourceKey(source)))
       }
       if (job.signal.aborted) return
       if (!book) throw new Error(source.kind === 'local' ? '本地文件只在本次打开时有效，请重新选择文件夹。' : '这部示例作品不存在。')
@@ -240,12 +242,16 @@ export function App() {
     } catch (e) {
       if (job.signal.aborted) return
       setHomeReady(true)
-      if (options.fromUrl) { history.replaceState(null, '', homeLink('shelf')); setView('shelf') }
       const key=sourceKey(source)
-      const entry = latest.current.entries.find(item => item.key===key) ||
-        (latest.current.favorites.includes(key) ? listedByKey.get(key):undefined)
-      if (options.info && entry) {
-        setDialog({type:'unavailable', entry, error: message(e)})
+      const listing=listedByKey.get(key)
+      const entry=listing??latest.current.entries.find(item=>item.key===key)
+      const retryUrl=options.fromUrl?location.href:undefined
+      if (options.fromUrl) {
+        const home=listing?'store':'shelf'
+        history.replaceState(null,'',homeLink(home)); setView(home)
+      }
+      if (entry && (source.kind==='github' || options.info)) {
+        setDialog({type:'unavailable', entry, error:message(e), options, retryUrl})
         return
       }
       setDialog({type:'import', state: {
@@ -363,10 +369,18 @@ export function App() {
     </Modal>}
     {dialog?.type === 'share' && <Share close={dismiss} url={dialog.url} first={dialog.url} pitch={dialog.pitch} novel={dialog.novel}/>}
     {dialog?.type === 'unavailable' && <Modal title="暂时无法打开作品" close={dismiss}>
+      <p>《{dialog.entry.title}》暂时无法读取。书目和你的阅读记录都还在。</p>
       <p>{dialog.error}</p>
       <div className="modal-actions">
-        <button className="secondary" onClick={() => setDialog({type:'remove', entry:dialog.entry})}>移出书架</button>
-        <button className="primary" onClick={() => { dismiss(); void open(dialog.entry.source, {info:true}) }}>重试</button>
+        {dialog.options.info && (data.entries.some(e=>e.key===dialog.entry.key)||data.favorites.includes(dialog.entry.key)) &&
+          <button className="secondary" onClick={() => setDialog({type:'remove', entry:dialog.entry})}>移出书架</button>}
+        {dialog.entry.source.kind==='github'&&<a className="secondary" href={sourcePage(dialog.entry.source)}
+          target="_blank" rel="noreferrer"><ExternalLink size={16}/>查看原仓库</a>}
+        <button className="primary" onClick={() => {
+          dismiss()
+          if (dialog.retryUrl) history.replaceState(null,'',dialog.retryUrl)
+          void open(dialog.entry.source,dialog.options)
+        }}>重试</button>
       </div>
     </Modal>}
     {dialog?.type === 'remove' && <Modal title="从书架移除？" close={dismiss}>
