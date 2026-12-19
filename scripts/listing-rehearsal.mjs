@@ -11,11 +11,11 @@ export async function rehearse(read=publicBytes) {
   const index=JSON.parse(await read(PUBLIC_URL+'catalog.json?release='+rev.sha+'&attempt=0',8*1024*1024))
   if(index?.version!==1||!Array.isArray(index.works)) throw new Error('Unexpected catalog version')
   console.log('Read published catalog with '+index.works.length+' works')
-  for (const [id,kind] of [['ferry','comic'],['stars','novel'],['fog','preview']]) {
-    const folder=repoSource(PROJECT,'main','public/samples/'+id,kind==='novel')
+  for (const [id,kind] of [['ferry','comic'],['stars','novel'],['fog','preview'],['beacon','video'],['tide','comic']]) {
+    const folder=repoSource(PROJECT,'main','public/samples/'+id,kind==='novel',kind==='video')
     const {text,checked,total}=await assets(read,folder,rev)
     const entry=catalogEntry(folder,text,today())
-    if ((entry.novel?'novel':entry.preview?'preview':'comic')!==kind) throw new Error('Unexpected sample format')
+    if ((entry.video?'video':entry.novel?'novel':entry.preview?'preview':'comic')!==kind) throw new Error('Unexpected sample format')
     console.log('Checked '+kind+' '+checked+'/'+total+' files')
   }
 }

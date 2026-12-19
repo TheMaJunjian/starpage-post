@@ -2,11 +2,12 @@ import {digest} from './lite.ts'
 import {comicLocation} from './comicLabels.ts'
 import {fingerprint} from './notebook.ts'
 import {isObject,type Book} from './model.ts'
-import type {Work} from './novel.ts'
+import {episodeKey,type LibraryWork,type Series} from './video.ts'
+import type {Novel} from './novel.ts'
 
-export type Baseline={kind:'comic'|'novel'; ids:number[];pages?:{counts:number[];hash:string}}
+export type Baseline={kind:'comic'|'novel'|'video'; ids:number[];pages?:{counts:number[];hash:string}}
 export type Watch={key:string; baseline:Baseline}
-export const canFollow=(book:Work)=>book.source.kind!=='local'&&!book.inferred
+export const canFollow=(book:LibraryWork)=>book.source.kind!=='local'&&!book.inferred
 function validPages(value:unknown,length:number) {
   return value===undefined||isObject(value)&&Array.isArray(value.counts)&&value.counts.length===length&&
     value.counts.every(n=>typeof n==='number'&&Number.isInteger(n)&&n>0&&n<=20000)&&
@@ -15,12 +16,13 @@ function validPages(value:unknown,length:number) {
 export function watched(value:unknown):Watch[]{
   if(!Array.isArray(value))return []
   return value.filter(v=>isObject(v)&&typeof v.key==='string'&&isObject(v.baseline)&&
-    (v.baseline.kind==='comic'||v.baseline.kind==='novel')&&Array.isArray(v.baseline.ids)&&
+    (v.baseline.kind==='comic'||v.baseline.kind==='novel'||v.baseline.kind==='video')&&Array.isArray(v.baseline.ids)&&
     v.baseline.ids.length<=20000&&v.baseline.ids.every(Number.isSafeInteger)&&
     validPages(v.baseline.pages,v.baseline.ids.length)).slice(0,100)
 }
-export type ListingContent=Pick<Book,'comic'>|{novel:Extract<Work,{novel:unknown}>['novel']}
+export type ListingContent=Pick<Book,'comic'>|{novel:Novel}|{video:Series}
 export function baseline(book:ListingContent):Baseline{
+  if('video'in book)return {kind:'video',ids:book.video.chapters.map(ch=>fingerprint(episodeKey(ch)))}
   if('novel'in book)return {kind:'novel',ids:book.novel.chapters.map(ch=>fingerprint(ch.id))}
   return {kind:'comic',ids:book.comic.chapters.map(ch=>fingerprint(ch.pages[0].src))}
 }
@@ -47,14 +49,14 @@ function prefixHash(book:Pick<Book,'comic'>,counts:number[]) {
 }
 export async function withPages(book:ListingContent):Promise<Baseline> {
   const next=baseline(book)
-  if ('novel' in book) return next
+  if (!('comic'in book)) return next
   const counts=book.comic.chapters.map(ch=>ch.pages.length)
   return {...next,pages:{counts,hash:await prefixHash(book,counts)}}
 }
 type Append={chapter:number;page:number;count:number;title:string}
 export async function appendedPages(before:Baseline,book:ListingContent):Promise<Append[]|null>{
   if (!before.pages) return []
-  if ('novel' in book||before.kind!=='comic') return null
+  if (!('comic'in book)||before.kind!=='comic') return null
   const {counts,hash}=before.pages
   const chapters=book.comic.chapters
   if (chapters.length<counts.length||counts.some((n,i)=>chapters[i].pages.length<n)||await prefixHash(book,counts)!==hash) return null

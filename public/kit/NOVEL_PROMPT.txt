@@ -1,5 +1,9 @@
 请把我指定的小说成稿整理成「星页邮局 · Starpage Post」能直接阅读、逐章更新的公开作品。网站是 https://themajunjian.github.io/starpage-post/ ，作品归作者，星页邮局只读作者的 GitHub 公开仓库。
 
+离线阅读　读者可手动打包这部作品清单引用的公开文件，默认优先省流，外站片源仍需联网。只公开已确认可完整下载的文件，无需另加开关、上传 ZIP 或重新上架。
+
+一部作品有一种定稿就够了。已有小说沿用 novel.json，不制作另一种形式。作者若单独委托发布独立视频，改读 https://themajunjian.github.io/starpage-post/kit/VIDEO_PROMPT.txt 。
+
 一库可放多部作品，每部一份清单、一个稳定目录。优先沿用已指定的公开作品集。只检查和提交本次指定的作品，保留同库其他作品和已有链接。多本分别上架。双画质按作品目录对应 starpage-lite 分支，不覆盖兄弟目录。
 
 按本次选择的接入范围执行。三种方案见 https://themajunjian.github.io/starpage-post/kit/PUBLISH_OPTIONS.txt 或 tools/PUBLISH_OPTIONS.txt。只比较方案时不改文件、不查公告或 Issue、不发布。原样接入只加或更新清单，跳过通用的重组和压缩步骤。整理发布副本仅处理批准的成稿。增强阅读只复用获准的已有素材与核实过的标注。新增素材、翻译、配音和改稿须另有明确委托。

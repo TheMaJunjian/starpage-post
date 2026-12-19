@@ -1,5 +1,17 @@
 # 星页邮局 · 发布前检查
 
+## 视频与漫画片段
+
+[视频教程](video.md) · [下载独立视频检查器](https://themajunjian.github.io/starpage-post/kit/check-video.mjs) · [校验摘要](https://themajunjian.github.io/starpage-post/kit/check-video.mjs.sha256)
+
+```sh
+node check-video.mjs release --release --reading-plan --json
+node check-video.mjs release --require-lang zh-Hans,en --strict
+node check-comic.mjs release --release --reading-plan --json
+```
+
+一部作品只需一种清单。`video.json` 检查集数和实际文件，`comic.json` 检查可选 `clips` 与同页画格、原句和时间区间。指定字幕语言时逐集核对，默认无需字幕。报告 `media` 和 `readingPlan.media` 含分集或片段数、仓库视频文件数、字幕文件和语言覆盖。`externalUnverified` 只统计外站直链，不发起请求。离线检查文件头与 WebVTT 时间轴。不会解码整部影片，仍需人工试播。只粘贴 JSON 时根据首个章节识别，清单有误导致类型不清时，改选本地文件夹或命令行工具。
+
 含[逐格与旁读](dialogue.md)的漫画或预告会得到 `guided` 摘要。检查器会核对坐标范围、画格和对白编号、逐句译文是否齐全、图层的出现范围与资源路径。已覆盖本页全部句子的译文可满足 `--require-text`。图片中谁在说话、字框是否遮脸和素材公开授权仍需人工核对。
 
 [打开网页检查工具](https://themajunjian.github.io/starpage-post/?view=check) · [下载独立脚本](https://themajunjian.github.io/starpage-post/kit/check-comic.mjs) · [SHA-256](https://themajunjian.github.io/starpage-post/kit/check-comic.mjs.sha256) · [完整发布提示词](../public/kit/AI_PROMPT.txt) · [清单格式](format.md)

@@ -18,7 +18,7 @@ export default function ListingCheck({source,browse,collection,discovered,confir
   useEffect(()=>()=>task.current?.abort(),[])
   if (source.repo.toLowerCase()===PROJECT.toLowerCase()||source.file) return null
   const existing=catalog.find(({source:s})=>s.kind==='github'&&s.repo.toLowerCase()===source.repo.toLowerCase()&&
-    s.path===source.path&&!!s.novel===!!source.novel)
+    s.path===source.path&&!!s.novel===!!source.novel&&!!s.video===!!source.video)
   const already=existing&&<p className="hint">《{existing.title}》已收录，无需重复提交。<a className="link" href={manualForm}
     target="_blank" rel="noreferrer">更新或撤回书目</a></p>
   if (existing&&!browse) return already
@@ -53,7 +53,7 @@ export default function ListingCheck({source,browse,collection,discovered,confir
     {error&&<p className="form-error" role="alert">{error}</p>}
     {preview&&<div role="status">
       <p><strong>《{preview.title}》</strong>　{preview.author} · {preview.kind} · {preview.length}</p>
-      <p className="hint">{preview.name} 可读取，目录检查通过。确认后可在 GitHub 公开提交，邮局会再核对实际文件。</p>
+      <p className="hint">{preview.name} 可读取，目录检查通过。确认后可在 GitHub 公开提交，邮局会再核对仓库文件。{preview.external&&'外站片源只检查链接格式，请手动试播。'}</p>
       <a className="primary" href={submissionLink(source)} target="_blank" rel="noreferrer">提交作品清单<ArrowUpRight size={16}/></a>
     </div>}
   </div>

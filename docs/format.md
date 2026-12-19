@@ -1,5 +1,9 @@
 # 星页邮局作品格式 v1
 
+## 可选动画片段
+
+每页可加 `clips`，给整页、原有画格 `panelId` 或台词 `lineId` 关联一段已经完成的视频。与 `audio` 互相独立，点播时暂停阅读器配音，结束回到原位。没有视频无需加字段。独立视频直接使用 `video.json`。[格式、权限和两种教学样例](video.md)
+
 本文介绍漫画。网文请使用 [novel.json 小说格式](novel.md)，支持 TXT 与 Markdown 分章、稳定章节编号和作者提供的翻译。
 
 [发布指南和链接生成器](https://themajunjian.github.io/starpage-post/?view=guide) · [AI 提示词](../public/kit/AI_PROMPT.txt) · [JSON Schema](../public/kit/comic.schema.json) · [真实示例](../public/samples/wind/comic.json) · [发布前检查](https://themajunjian.github.io/starpage-post/?view=check) · [命令行与报告](check.md)

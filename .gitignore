@@ -18,6 +18,10 @@ public/postman.json
 .local/
 public/kit/manga-template.zip
 public/kit/novel-template.zip
+public/kit/video-template.zip
+public/kit/clip-template.zip
+public/kit/check-video.mjs
+public/kit/check-video.mjs.sha256
 public/kit/check-novel.mjs
 public/kit/check-novel.mjs.sha256
 public/kit/trailer-template.zip

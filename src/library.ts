@@ -2,8 +2,10 @@ import { isObject, parseManifest, sourceKey, type Book, type Entry, type Marks, 
 import { filmInfo } from './trailer.ts'
 import type { Listing } from './catalog.ts'
 import { describeWork, parseNovel, type Work, type NovelBook } from './novel.ts'
+import { describeVideo, parseVideo, type LibraryWork, type VideoBook } from './video.ts'
 import { rawUrl, repoSource, requestChapter, sourcePath, encodePath } from './sources.ts'
 
+declare const __BEACON__:unknown
 declare const __SAMPLES__: Record<string, unknown>
 declare const __NOVELS__: Record<string,unknown>
 declare const __CATALOG__: Listing[]
@@ -23,6 +25,10 @@ export const novels:NovelBook[]=Object.entries(__NOVELS__).map(([id,data])=>{
   return {source,key:sourceKey(source),novel:parseNovel(data),image:path,loadText:(file,signal)=>requestChapter(path(file),signal)}
 })
 export const sampleByKey = new Map<string,Work>([...demos,...novels].map(b => [b.key, b]))
+export const beacon:VideoBook={source:{kind:'sample',id:'beacon'},key:'sample/beacon',video:parseVideo(__BEACON__),
+  image:path=>'./samples/beacon/'+encodePath(path)}
+export const libraryByKey=new Map<string,LibraryWork>(sampleByKey).set(beacon.key,beacon)
+export const libraryEntry=(book:LibraryWork)=>'video' in book?describeVideo(book):describeWork(book)
 export const trailerDemo = demos.find(b=>b.key==='sample/fog')!
 
 export type Preferences = {
@@ -71,15 +77,15 @@ export function loadShelf(): ShelfData {
     try {
       const s = item?.source
       if (s?.kind==='sample') {
-        const book=sampleByKey.get(item.key)
-        if (book) entries.push(describeWork(book))
+        const book=libraryByKey.get(item.key)
+        if (book) entries.push(libraryEntry(book))
         continue
       }
       if (s?.kind !== 'github' || !Array.isArray(item.tags) || item.tags.some((t: unknown) => typeof t !== 'string') ||
           typeof item.title !== 'string' || typeof item.author !== 'string' ||
           typeof item.cover !== 'string' || !Number.isSafeInteger(item.count) || !Number.isSafeInteger(item.pages)) continue
       const source = repoSource(s.repo, s.ref, sourcePath(s))
-      if (item.cover || !source.novel) rawUrl(source, item.cover)
+      if (item.cover || (!source.novel&&!source.video)) rawUrl(source, item.cover)
       if (sourceKey(source) === item.key) {
         const entry:Entry={...item,source}
         if (entry.preview && entry.film) {
@@ -107,7 +113,7 @@ export function saveShelf(data: ShelfData) {
     marks: Object.fromEntries(Object.entries(data.marks).filter(([k]) => !k.startsWith('local/'))),
   })
 }
-export function coverUrl(entry: Entry, cache: Map<string, Work>, small=false) {
+export function coverUrl(entry: Entry, cache: Map<string, LibraryWork>, small=false) {
   if (!entry.cover) return
   const info=listedByKey.get(entry.key)
   const preview=(small && info?.coverSmall) || info?.coverPreview
@@ -117,7 +123,8 @@ export function coverUrl(entry: Entry, cache: Map<string, Work>, small=false) {
 }
 
 export const chaptersLabel = (count: number) => count === 1 ? '短篇' : `全 ${count} 话`
-export function lengthLabel(entry:Pick<Entry,'volumes'|'extras'|'count'|'preview'|'novel'|'status'>) {
+export function lengthLabel(entry:Pick<Entry,'volumes'|'extras'|'count'|'preview'|'novel'|'video'|'status'>) {
+  if (entry.video) return (entry.status==='ongoing'?'连载 ':'')+entry.count+' 集'
   if (entry.novel) return (entry.status==='completed'?'全 ':entry.status==='ongoing'?'连载 ':'')+entry.count+' 章'
   if (entry.preview) return '漫画预告'
   if (entry.volumes) return entry.volumes+' 卷'+(entry.extras?' + 番外':'')
@@ -143,8 +150,5 @@ export function downloadBlob(blob: Blob, name: string) {
   setTimeout(() => URL.revokeObjectURL(url), 30_000)
 }
 
-export function prefersLite(quality:Preferences['quality'], pages:number) {
-  if (quality) return quality==='lite'
-  const connection=(navigator as Navigator & {connection?:{saveData?:boolean}}).connection
-  return !!connection?.saveData || pages>=100
-}
+// An explicit choice wins. Only callers with a declared, available edition use this default.
+export const prefersLite=(quality:Preferences['quality'])=>quality!=='original'

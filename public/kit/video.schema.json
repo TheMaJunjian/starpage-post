@@ -1,0 +1,127 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://themajunjian.github.io/starpage-post/kit/video.schema.json",
+  "title": "星页邮局 Starpage Post · 动画与短剧 v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "title",
+    "chapters"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "pattern": "\\S"
+    },
+    "author": {
+      "type": "string",
+      "maxLength": 100
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 2000
+    },
+    "cover": {
+      "type": "string",
+      "maxLength": 1024,
+      "pattern": "^(?!/)(?!.*(?:^|/)\\.{1,2}(?:/|$))(?!.*//)[^:\\\\\\u0000-\\u001f\\u007f\\u202a-\\u202e\\u2066-\\u2069]+\\.(?:[Jj][Pp][Ee]?[Gg]|[Pp][Nn][Gg]|[Ww][Ee][Bb][Pp]|[Gg][Ii][Ff]|[Aa][Vv][Ii][Ff])$"
+    },
+    "tags": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+        "type": "string",
+        "maxLength": 30
+      }
+    },
+    "language": {
+      "$ref": "#/$defs/locale"
+    },
+    "status": {
+      "enum": [
+        "ongoing",
+        "completed"
+      ]
+    },
+    "support": {
+      "type": "object",
+      "description": "作者自愿提供的公开赞助主页。无主页时省略整个字段。",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "properties": {
+        "afdian": {
+          "type": "string",
+          "pattern": "^https://afdian\\.com/a/[A-Za-z0-9_-]{1,64}/?$"
+        },
+        "kofi": {
+          "type": "string",
+          "pattern": "^https://ko-fi\\.com/[A-Za-z0-9_-]{1,64}/?$"
+        }
+      }
+    },
+    "chapters": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 2000,
+      "items": {
+        "$ref": "#/$defs/episode"
+      }
+    }
+  },
+  "$defs": {
+    "locale": {
+      "type": "string",
+      "pattern": "^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8}){0,3}$"
+    },
+    "episode": {
+      "type": "object",
+      "required": [
+        "src"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "src": {
+          "oneOf": [
+            {
+              "type": "string",
+              "maxLength": 1024,
+              "pattern": "^(?![./])(?!.*(?:/\\.|//))[^\\\\:?#%\\u0000-\\u001f]+\\.(?:[Mm][Pp]4|[Ww][Ee][Bb][Mm])$"
+            },
+            {
+              "type": "string",
+              "maxLength": 2048,
+              "pattern": "^https://(?:[a-zA-Z0-9-]+\\.)+[A-Za-z][A-Za-z0-9-]+/[^\\\\\\s?#@<>]*\\.(?:[Mm][Pp]4|[Ww][Ee][Bb][Mm])$"
+            }
+          ]
+        },
+        "subtitles": {
+          "type": "object",
+          "minProperties": 1,
+          "maxProperties": 32,
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8}){0,3}$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "maxLength": 1024,
+            "pattern": "^(?![./])(?!.*(?:/\\.|//))[^\\\\:?#%\\u0000-\\u001f]+\\.[Vv][Tt][Tt]$"
+          }
+        }
+      }
+    }
+  }
+}

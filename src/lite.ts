@@ -39,6 +39,10 @@ export async function parseLite(index:unknown, comic:Comic, file:(name:string)=>
   }
   return images
 }
+export function selectedLite(source:Source,config:LiteSource|undefined,fixed:unknown){
+  return source.kind==='github'&&/^[a-f0-9]{40}$/.test(source.ref)&&typeof fixed==='string'&&/^[a-f0-9]{40}$/.test(fixed)
+    ?{ref:fixed}:config??{}
+}
 export async function loadLite(source:Source, comic:Comic, config:LiteSource, signal:AbortSignal) {
   if (source.kind==='local') throw new Error('本地试读直接使用本机图片。')
   if (source.kind==='sample') {

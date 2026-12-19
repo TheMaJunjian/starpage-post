@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "author": "星页邮局编辑部",
+  "language": "zh-Hans",
+  "title": "灯塔来信",
+  "status": "completed",
+  "description": "一只纸船从星夜驶向黎明。两集原创动画，分别演示横屏、竖屏与双语字幕。",
+  "tags": [
+    "动画",
+    "治愈"
+  ],
+  "cover": "poster.webp",
+  "chapters": [
+    {
+      "id": "night",
+      "title": "星夜起航",
+      "src": "night.mp4",
+      "subtitles": {
+        "zh-Hans": "night.zh.vtt",
+        "en": "night.en.vtt"
+      }
+    },
+    {
+      "id": "dawn",
+      "title": "晨光回信",
+      "src": "dawn.mp4",
+      "subtitles": {
+        "zh-Hans": "dawn.zh.vtt",
+        "en": "dawn.en.vtt"
+      }
+    }
+  ]
+}

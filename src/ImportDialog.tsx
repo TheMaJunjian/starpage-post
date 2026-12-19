@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ArrowRight, ChevronDown, ChevronRight, FolderOpen, ShieldCheck, Sparkles } from 'lucide-react'
 import { message, type RepoSource } from './model.ts'
-import type { Work } from './novel.ts'
-import { example, novelExample, sourcePath, loadLocal, loadRepo, parseRepo, PickDirectory, repoSource } from './sources.ts'
+import type { LibraryWork as Work } from './video.ts'
+import { example, novelExample, videoExample, sourcePath, loadLocal, loadRepo, parseRepo, PickDirectory, repoSource } from './sources.ts'
 import { GitHub, Modal, Spinner } from './ui.tsx'
 
 export function ImportDialog({close, opened, guide, initial}: {
@@ -62,7 +62,7 @@ export function ImportDialog({close, opened, guide, initial}: {
     e.preventDefault()
     if (!busy) void load()
   }
-  return <Modal title="打开漫画或小说" close={close} variant="import-dialog">
+  return <Modal title="打开漫画、小说或视频" close={close} variant="import-dialog">
     <div className="segments">
       <button className={tab === 'github' ? 'active' : ''} aria-pressed={tab === 'github'} onClick={() => switchTab('github')}>
         <GitHub size={18}/> GitHub 仓库
@@ -86,8 +86,11 @@ export function ImportDialog({close, opened, guide, initial}: {
           <button type="button" className="link" disabled={busy} onClick={() => {
             setAddress(example); setRef(''); setPath(''); setAdvanced(false); reset(); link.current?.focus()
           }}>漫画示例</button>
+          <button type="button" className="link" disabled={busy} onClick={() => {
+            setAddress(videoExample); setRef(''); setPath(''); setAdvanced(false); reset(); link.current?.focus()
+          }}>视频示例</button>
         </div>
-        <p className="hint import-formats">支持漫画和小说目录，也可粘贴 GitHub 上的 novel.json、TXT 或 Markdown 链接。</p>
+        <p className="hint import-formats">支持漫画、小说和视频目录，也可粘贴 GitHub 上的清单、TXT 或 Markdown 链接。</p>
         <button type="button" className="advanced-toggle" aria-expanded={advanced} onClick={() => setAdvanced(!advanced)}>
           <ChevronDown size={15}/> 分支与子目录{!advanced && (ref || path) ? '（已指定）' : '（可选）'}
         </button>
@@ -109,8 +112,8 @@ export function ImportDialog({close, opened, guide, initial}: {
           if (files.current.length) { reset(); void load() }
         }}/>
         <FolderOpen size={40} strokeWidth={1.5}/>
-        <strong>打开漫画或小说</strong>
-        <p>选择含图片、comic.json 或 novel.json 的文件夹。也可直接试读 UTF-8 的 TXT 或 Markdown 文件。</p>
+        <strong>打开漫画、小说或视频</strong>
+        <p>选择含图片、comic.json、novel.json 或 video.json 的文件夹。也可直接试读 UTF-8 的 TXT 或 Markdown 文件。</p>
         <button type="button" disabled={busy} className="primary" onClick={() => picker.current?.click()}>
           {busy ? <><Spinner/> 正在读取…</> : '选择文件夹'}
         </button>

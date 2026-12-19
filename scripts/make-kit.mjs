@@ -2,6 +2,7 @@ import { build } from 'vite'
 import { createHash } from 'node:crypto'
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { zipSync } from 'fflate'
+import { allVideoFiles, clipsOf, mediaFiles, parseVideo } from '../src/video.ts'
 import { audioFiles } from '../src/audioFiles.ts'
 import { imagePaths, parseManifest, serialize } from '../src/model.ts'
 import { transcript } from '../src/guided.ts'
@@ -42,6 +43,8 @@ async function utility(name) {
 const program=await utility('check-comic.mjs')
 writeFileSync('public/kit/check-novel.mjs',program)
 writeFileSync('public/kit/check-novel.mjs.sha256',checksum(program)+'  check-novel.mjs\n')
+writeFileSync('public/kit/check-video.mjs',program)
+writeFileSync('public/kit/check-video.mjs.sha256',checksum(program)+'  check-video.mjs\n')
 await utility('mark-comic.mjs')
 await utility('release-review.mjs')
 
@@ -60,11 +63,11 @@ writeFileSync('public/kit/compress-comic.mjs.sha256',createHash('sha256').update
 const kit=name=>PUBLIC_URL+'kit/'+name
 const guide=name=>kit(name+'_PROMPT.txt')
 const workflows={
-  comic:guide('AI'), printed:guide('PRINTED'), guided:guide('GUIDED'), novel:guide('NOVEL'), preview:guide('TRAILER'),
+  comic:guide('AI'), printed:guide('PRINTED'), guided:guide('GUIDED'), novel:guide('NOVEL'), video:guide('VIDEO'), preview:guide('TRAILER'),
   translate:guide('TRANSLATE'), sceneText:guide('SCENE_TEXT'), compress:guide('LITE'), listing:guide('LISTING'), update:guide('UPDATE'),
   options:kit('PUBLISH_OPTIONS.txt'),preparation:guide('ART_PREP'),review:guide('RELEASE'),reading:guide('READING'),dubbing:guide('DUBBING'),
 }
-const utilityList=['check-comic','check-novel','mark-comic','compress-comic','release-review'].map(key=>{
+const utilityList=['check-comic','check-novel','check-video','mark-comic','compress-comic','release-review'].map(key=>{
   const file=key+'.mjs'
   return [key,{url:kit(file),sha256:checksum(readFileSync('public/kit/'+file)),
     ...(key==='compress-comic'?{node:24,requires:['sharp@0.35.6']}:{node:20,requires:[]})}]
@@ -85,6 +88,10 @@ const rehearsals={
         manifest:PUBLIC_URL+'samples/ferry-pages/comic.json'},
     }},
   novel:{args:[['tools/check-novel.mjs','release','--release','--strict','--require-text','en','--json']],checkedFiles:7},
+  video:{args:[['tools/check-video.mjs','release','--release','--strict','--require-lang','zh-Hans,en','--json']],checkedFiles:7,
+    reader:PUBLIC_URL+'?sample=beacon'},
+  clip:{args:[['tools/check-comic.mjs','release','--release','--strict','--reading-plan','--json']],checkedFiles:2,
+    reader:PUBLIC_URL+'?sample=tide&ch=1&page=1&focus=panels&cue=dawn'},
   preview:{args:[checkArgs('--require-trailer','--require-scene','en')],checkedFiles:4},
 }
 const index=json({
@@ -95,13 +102,16 @@ const index=json({
     plan:{url:PUBLIC_URL+'?view=guide&task=plan#ai',readOnly:true,allowsPublication:false},
     publish:PUBLIC_URL+'?view=guide&task=publish#ai',requiresFinalApproval:true,allowsCreativeChanges:false,
     collection:{multipleWorksPerRepository:true,manifestPerWork:true,issuePerWork:true,sharedManifestForChapters:true,
-      examples:['books/wind/comic.json','books/river/novel.json','books/fog/comic.json'],preserveSiblingWorks:true},
-    destinations:['comic.json','novel.json'],requiresPublicIssueAuthorization:true,requiresRepositoryOwnership:false,
+      examples:['books/wind/comic.json','books/river/novel.json','books/fog/comic.json','books/beacon/video.json'],preserveSiblingWorks:true},
+    destinations:['comic.json','novel.json','video.json'],singleFormatSufficient:true,requiresPublicIssueAuthorization:true,requiresRepositoryOwnership:false,
     issue:{titlePrefix:autoTitle,bodyTemplate:formBody('{manifest}'),
       manifest:'https://github.com/{owner}/{repo}/blob/{branch}/{optionalDirectory}/{filename}'},
-    catalog:PUBLIC_URL+'catalog.json',match:['source.repo','source.ref','source.path','source.novel','community.issue'],
+    catalog:PUBLIC_URL+'catalog.json',match:['source.repo','source.ref','source.path','source.novel','source.video','community.issue'],
     publicMetadataOnly:true,autoFeature:false,autoSubscribe:false,keepEntryWhenUnreachable:true,
   },
+  readerDownload:{guide:'https://github.com/'+PROJECT+'/blob/main/docs/offline.md',manualStart:true,
+    scope:'one-public-work',defaultQuality:'lite-if-available',includesExternalVideos:false,
+    manifestChangeRequired:false,includesPrivateReaderData:false,entry:'index.html'},
   dubbing:{optional:true,manualStart:true,originalLanguageOnly:true,reader:PUBLIC_URL+'?sample=ferry&ch=1&page=1&focus=linked&cue=boat',
     example:'guided',voiceSource:'Qwen3-TTS-12Hz-1.7B-CustomVoice',clips:9,authorFileLimitBytes:12*1024*1024,
     comic:{field:'chapters[].pages[].audio',keys:['dialogue.lines[].id','transcript[].id'],exclude:['pause']},
@@ -120,10 +130,14 @@ const index=json({
     compare:['tools/release-review.mjs','next','--strict','--previous','previous.json','--delta','changed'],
     expect:{chapters:[1],modified:['comic.json'],added:[],removed:[],unchanged:18,deltaFiles:1},
   },
-  schemas:{comic:kit('comic.schema.json'),novel:kit('novel.schema.json'),annotations:kit('annotations.schema.json')},
+  video:{guide:workflows.video,independent:'video.json',comicClips:'chapters[].pages[].clips',
+    inputs:['mp4','webm'],subtitleFormat:'WebVTT',mediaLimitBytes:100*1024*1024,subtitleLimitBytes:2*1024*1024,
+    external:'public-https-direct-cors',fetchExternalDuringChecks:false,playbackRequiresGesture:true,
+    automaticConversion:false,qualityDefault:'prefer-available-lite-images'},
+  schemas:{video:kit('video.schema.json'),comic:kit('comic.schema.json'),novel:kit('novel.schema.json'),annotations:kit('annotations.schema.json')},
   tools:Object.fromEntries(utilityList),
-  examples:Object.fromEntries([['comic','wind','manga'],['printed','printed','printed'],['guided','ferry','dialogue'],['novel','wind-text','novel'],['preview','fog','trailer']].map(([key,id,archive])=>[
-    key,{manifest:PUBLIC_URL+'samples/'+id+'/'+(key==='novel'?'novel':'comic')+'.json',kit:kit(archive+'-template.zip'),...rehearsals[key]}
+  examples:Object.fromEntries([['comic','wind','manga'],['printed','printed','printed'],['guided','ferry','dialogue'],['novel','wind-text','novel'],['preview','fog','trailer'],['video','beacon','video'],['clip','tide','clip']].map(([key,id,archive])=>[
+    key,{manifest:PUBLIC_URL+'samples/'+id+'/'+(key==='video'?'video':key==='novel'?'novel':'comic')+'.json',kit:kit(archive+'-template.zip'),...rehearsals[key]}
   ])),
 })
 writeFileSync('public/ai.json',index)
@@ -139,7 +153,7 @@ for (const chapter of template.chapters) for (const page of chapter.pages) {
   delete page.postcard
   for (const art of Object.values(page.translations??{})) delete art.postcard
 }
-const maintenance=['PUBLISH_OPTIONS.txt','READING_PROMPT.txt','DUBBING_PROMPT.txt','RELEASE_PROMPT.txt','release-review.mjs','release-review.mjs.sha256','LISTING_PROMPT.txt','UPDATE_PROMPT.txt','AGENTS.example.md']
+const maintenance=['VIDEO_PROMPT.txt','PUBLISH_OPTIONS.txt','READING_PROMPT.txt','DUBBING_PROMPT.txt','RELEASE_PROMPT.txt','release-review.mjs','release-review.mjs.sha256','LISTING_PROMPT.txt','UPDATE_PROMPT.txt','AGENTS.example.md']
 const tools=[...maintenance,'AI_PROMPT.txt','LITE_PROMPT.txt','TRANSLATE_PROMPT.txt','comic.schema.json','check-comic.mjs','check-comic.mjs.sha256']
 writeFileSync('public/kit/manga-template.zip',zipSync({
   ...introduction,
@@ -148,6 +162,21 @@ writeFileSync('public/kit/manga-template.zip',zipSync({
   ...Object.fromEntries(imagePaths(template).map(file=>[file,readFileSync(root+file)])),
   ...Object.fromEntries([...tools,...annotationTools].map(file=>['tools/'+file,readFileSync('public/kit/'+file)])),
 },{level:0,mtime:new Date(2020,0,1)}))
+
+// Two separate teaching kits. Neither a second rendition nor a second listing is required.
+for(const [kind,id] of [['video','beacon'],['clip','tide']]){
+  const folder='public/samples/'+id+'/'
+  const standalone=kind==='video'
+  const file=standalone?'video.json':'comic.json'
+  const sample=JSON.parse(readFileSync(folder+file,'utf8'))
+  const assets=standalone?allVideoFiles(parseVideo(sample)):[...imagePaths(parseManifest(sample)),...mediaFiles(clipsOf(sample))]
+  const utilities=standalone?[...maintenance,'video.schema.json','check-video.mjs','check-video.mjs.sha256']:tools
+  writeFileSync('public/kit/'+kind+'-template.zip',zipSync({
+    ...introduction,'README.md':readFileSync('docs/video.md'),
+    ...Object.fromEntries([file,...assets].map(path=>['release/'+path,readFileSync(folder+path)])),
+    ...Object.fromEntries(utilities.map(path=>['tools/'+path,readFileSync('public/kit/'+path)])),
+  },{level:0,mtime:new Date(2020,0,1)}))
+}
 
 // Authors upload only release/. It passes the same offline check as an independent public repository.
 const storyRoot='public/samples/wind-text/'

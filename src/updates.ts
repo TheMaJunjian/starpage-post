@@ -1,12 +1,12 @@
 export const updateLevels = {required:'需要适配',check:'建议核对',optional:'可选功能',info:'无需操作'} as const
-export const updateScopes = {all:'全部作品',comic:'漫画',novel:'小说',preview:'预告',lite:'有省流版的作品'} as const
+export const updateScopes = {all:'全部作品',comic:'漫画',novel:'小说',video:'视频',preview:'预告',lite:'有省流版的作品'} as const
 
 export type Update = {
   id:string; date:string; scope:keyof typeof updateScopes; level:keyof typeof updateLevels
   title:string; summary:string; steps:string[]; guide:string
 }
 export type UpdateWork = {
-  title:string; ref:string; path:string; format:'comic'|'novel'|'preview'
+  title:string; ref:string; path:string; format:'comic'|'novel'|'video'|'preview'
   reader:string; check:string; lite?:{ref:string;path:string}; updates:string[]
 }
 export type UpdateProject = {

@@ -10,13 +10,14 @@ const book = parseManifest(wind)
 const stable = { chapter: 0, page: 0 }
 test('all demo manifests, covers and page signatures', () => {
   const samples = readdirSync('public/samples').filter(id=>existsSync('public/samples/'+id+'/comic.json'))
-  assert.deepEqual(samples.sort(), ['ferry','ferry-pages','fog','mountain','neon','orbit','printed','tanuki','wind'])
+  assert.deepEqual(samples.sort(), ['ferry','ferry-pages','fog','mountain','neon','orbit','printed','tanuki','tide','wind'])
   for (const id of samples) {
     const { comic, count, duplicates } = checkComic('public/samples/' + id)
     assert.equal(duplicates, 0)
-    assert.ok(count > 1)
+    if(id==='tide')assert.equal(count,1)
+    else assert.ok(count > 1)
     assert.equal(!!comic.trailer,id==='fog')
-    const assets = id==='ferry' ? ['pier','people','tickets','harbor','deck','dusk','morning','hesitate','invite'] :
+    const assets = id==='tide'?['sheet']:id==='ferry' ? ['pier','people','tickets','harbor','deck','dusk','morning','hesitate','invite'] :
       id==='printed'?['ch01/001','ch01/002','ch03/002']:id==='ferry-pages'?['pier','hesitate','invite']:comic.trailer?['poster']:['banner','banner-1440','thumb']
     for (const art of assets) {
       assert.equal(readFileSync('public/samples/' + id + '/' + art + '.webp').subarray(8,12).toString(), 'WEBP')

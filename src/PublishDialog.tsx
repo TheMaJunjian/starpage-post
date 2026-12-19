@@ -45,6 +45,7 @@ function Review({volume}: {volume:Volume}) {
     {comic.trailer && <p>漫画预告 · {trailerLabel(comic.trailer)}</p>}
     <p>{comic.chapters.length} 话 · {pageCount} 页 · {list.length} 张图片 · 1 份清单</p>
     <p>{languages.map(l=>[l.name,l.textCount ? l.textCount+' 页译文':'',l.imageCount ? l.imageCount+' 页译图':'',l.sceneCount?l.sceneCount+' 处画内译文':''].filter(Boolean).join(' ')).join('，') || '未包含译文或译图'}</p>
+    {pages.some(p=>p.clips)&&<p>包含 {pages.reduce((n,p)=>n+(p.clips?.length??0),0)} 个动画片段，随包附 {volume.media.size} 个原视频与字幕文件。外站保留原直链。请核对完整视频与内嵌信息的公开授权。</p>}
     {!!volume.audio.size&&<p>包含 {volume.audio.size} 份原始配音和文件内的元数据。请核对来源和声音公开授权。省流包与 CBZ 不另附音频。</p>}
     {scenes>0&&<p>包含 {scenes} 处画内文字的原文与位置。</p>}
     {panels>0&&<p>包含 {panels} 个画格的位置与阅读顺序。</p>}
@@ -129,7 +130,7 @@ export function PublishDialog({book, close}: {book: Book; close: () => void}) {
     return {pages,errors,languages:availableLanguages({...comic,chapters}),panels:list.some(p=>p.panels),
       scenes:list.reduce((n,p)=>n+(p.sceneText?.length||0),0),
       printed:list.filter(p=>p.transcript).length,pageNames:list.some(p=>p.title||p.episode!==undefined),
-      audio:list.some(p=>p.audio),dialogue:list.filter(p=>p.dialogue).length,layers:list.some(p=>p.dialogue?.layers)}
+      clips:list.some(p=>p.clips),audio:list.some(p=>p.audio),dialogue:list.filter(p=>p.dialogue).length,layers:list.some(p=>p.dialogue?.layers)}
   },[comic,selected,ranges])
   const all = selected.every(Boolean)
   const fullSelection=all&&selection.pages===comic.chapters.reduce((n,ch)=>n+ch.pages.length,0)
@@ -170,7 +171,7 @@ export function PublishDialog({book, close}: {book: Book; close: () => void}) {
     setError('')
     try {
       setProgress('正在准备图片…')
-      const result = await createPackages(bundle, aborter.signal, n => setProgress(`正在处理 ${n} / ${bundle.images.size+bundle.audio.size}`))
+      const result = await createPackages(bundle, aborter.signal, n => setProgress(`正在处理 ${n} / ${bundle.images.size+bundle.audio.size+bundle.media.size}`))
       if (!aborter.signal.aborted) {
         downloadBlob(result.main,fileName+'.zip')
         setFinished(result)
@@ -304,6 +305,9 @@ export function PublishDialog({book, close}: {book: Book; close: () => void}) {
       {comic.routes&&<><h3>作者选读路线</h3><label><input type="checkbox" disabled={!fullSelection} checked={fullSelection&&!!options.routes}
         onChange={e=>setOptions({...options,routes:e.target.checked})}/>公开全部 {comic.routes.length} 条作者路线及节点</label>
         <p className="hint">仅完整导出时可选。引用的画格和句子请一同勾选。未读保护仅影响阅读界面。</p></>}
+      {selection.clips&&<><label className="field"><span><input type="checkbox" checked={!!options.clips}
+        onChange={e=>setOptions({...options,clips:e.target.checked})}/> 附上所选页的动画、字幕和视频直链（已确认可公开）</span></label>
+        <p className="hint">请同时勾选已关联的画格、文字稿或旁读。起止时间只控制点播范围，原文件整段可下载。省流包和 CBZ 不附视频。</p></>}
       {(selection.panels || selection.dialogue>0 || selection.printed>0) && <>
         <h3>分格与旁读（可选）</h3>
         <div className="release-extras">

@@ -243,7 +243,7 @@ for(const status of [404,0]){
       calls.push(url)
       if(url===raw+'comic.json') {
         if(!restored)return status?route.fulfill({status,headers,body:''}):route.abort('timedout')
-        return route.fulfill({headers,json:{...wind,title}})
+        return route.fulfill({headers,json:{...wind,title,lite:false}})
       }
       return route.fulfill({headers,path:'public/samples/wind/cover.webp'})
     })

@@ -1,3 +1,4 @@
+import { OfflineDownload } from './OfflineDownload.tsx'
 import { lazy, memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type TouchEvent } from 'react'
 import {
   Archive, ArrowLeft, ArrowRight, BookOpen, Bookmark, Check, ChevronDown, ChevronLeft, ChevronRight,
@@ -26,6 +27,8 @@ import { comicSpot, hasRead, spotLabel, type Spot } from './notebook.ts'
 import { NoteBar } from './NoteBar.tsx'
 import { guideHere } from './guideAccess.ts'
 import { Magnifier } from './Magnifier.tsx'
+import { ClipBar, ClipDialog } from './ComicClips.tsx'
+import type { Clip } from './video.ts'
 import { ComicDub } from './DubBar.tsx'
 import { usePrivateLibrary } from './usePrivateLibrary.ts'
 import { comicChoices,anchorId } from './readerAnchors.ts'
@@ -56,7 +59,7 @@ type ReaderProps = {
   favorite?: () => void
   proof?: boolean | 'inspect'
 }
-type Panel = 'personal' | 'tools' | 'routes' | 'feedback' | 'chapters' | 'settings' | 'share' | 'finish' | 'publish' | 'languages' | {scene:SceneSelection} | Omit<CardProps,'close'|'back'>
+type Panel = 'personal' | 'tools' | 'routes' | 'feedback' | 'chapters' | 'settings' | 'share' | 'finish' | 'publish' | 'languages' | {clip:Clip} | {scene:SceneSelection} | Omit<CardProps,'close'|'back'>
 
 // Anchor the line the reader is looking at to its position within a page.
 // Browsers differ in how they adjust scrollTop when a long strip reflows.
@@ -514,6 +517,10 @@ export function Reader({book, pos, edition, prefs, setPrefs, move:advance, leave
       </div>
     </header>
     <NoteBar book={book} notes={notes} go={goSpot} open={()=>setPanel('routes')} commit={()=>advance(pos,edition)}/>
+    {page.clips&&<ClipBar page={page} pos={pos} open={clip=>{
+      window.dispatchEvent(new Event('starpage:dub'))
+      setPanel({clip})
+    }}/>}
     {!proof&&<ComicDub book={book} at={at} library={library} blocked={!!panel||immersive} edit={interact} go={goSpot}/>}
     {!guided&&(lens||spread)&&<div className="nt-bar">
       {lens&&<button onClick={()=>setLens(false)}>按住拖动查看 · 关闭放大镜</button>}
@@ -596,6 +603,7 @@ export function Reader({book, pos, edition, prefs, setPrefs, move:advance, leave
     </footer>
     </>}
 
+    {typeof panel==='object'&&'clip' in panel&&<ClipDialog book={book} page={page} clip={panel.clip} language={edition.language} close={close}/>}
     {panel==='personal'&&<Suspense fallback={<Modal title="批注与配音" close={close}><Spinner/></Modal>}>
       <InteractionDialog book={book} notes={notes} library={library} choices={choices} go={goSpot} close={close}/>
     </Suspense>}
@@ -716,6 +724,7 @@ export function Reader({book, pos, edition, prefs, setPrefs, move:advance, leave
       {spotlight?<p className="hint">左右滑动或用方向键逐格阅读。想放大当前格可点「逐格」，点「整页」退出聚焦。</p>:guided?<p className="hint">点画面继续，用方向键前进或后退。再次点当前台词可收起气泡，切换到整页可使用缩放与条漫。</p>:<p className="hint">点画面中间可收起或显示工具栏。翻页时可点两侧、左右滑动，或使用方向键。</p>}
       <p className="hint keys">C 目录　{!proof&&'B 工具　'}T 翻译　M 模式　F 全屏　Esc 返回</p>
       {!proof && book.source.kind === 'local' && <p className="hint">「导出清单」包含全部章节、翻译、旁读和导读资料。只分享部分成稿，请选「导出发布包」。</p>}
+      {!proof&&<OfflineDownload book={book} available={quality.available} images={images}/>}
       <div className="settings-bottom">
         {book.source.kind === 'github' && <a href={sourcePage(book.source)} target="_blank" rel="noreferrer">
           <ExternalLink size={16}/>查看仓库</a>}
@@ -732,7 +741,7 @@ export function Reader({book, pos, edition, prefs, setPrefs, move:advance, leave
       edition={edition} change={changeEdition} close={close}/>}
     {typeof panel==='object' && 'scene' in panel && <SceneDialog selection={panel.scene} language={sceneLanguage||edition.language} remember={rememberSceneLanguage}
       original={book.comic.language} close={close}/>}
-    {typeof panel==='object' && !('scene' in panel) && <Suspense fallback={<Modal title="漫画明信片" close={close}><Spinner/></Modal>}>
+    {typeof panel==='object' && !('scene' in panel) && !('clip' in panel) && <Suspense fallback={<Modal title="漫画明信片" close={close}><Spinner/></Modal>}>
       <PostcardDialog {...panel} close={close} back={()=>setPanel('share')}/>
     </Suspense>}
     {panel === 'share' && <Share close={close} locationLabel={'《'+book.comic.title+'》 '+spotLabel(book,at)} pitch={trailerPitch(book.comic)} postcard={hasCard?createCard:undefined}

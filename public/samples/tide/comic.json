@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "author": "星页邮局编辑部",
+  "language": "zh-Hans",
+  "title": "纸船的回信",
+  "description": "一页两格，第二格可点播一小段动画，沿用原稿中的旁白。",
+  "direction": "ltr",
+  "mode": "paged",
+  "tags": [
+    "治愈",
+    "短篇"
+  ],
+  "chapters": [
+    {
+      "title": "海上的信",
+      "pages": [
+        {
+          "src": "sheet.webp",
+          "title": "回信",
+          "alt": "夜幕下的红纸船漂过灯塔，下一格，晨光照亮海面。",
+          "panels": [
+            {
+              "id": "night",
+              "rect": [
+                0.0167,
+                0.0147,
+                0.9666,
+                0.4796
+              ]
+            },
+            {
+              "id": "dawn",
+              "rect": [
+                0.0167,
+                0.5058,
+                0.9666,
+                0.4796
+              ]
+            }
+          ],
+          "transcript": [
+            {
+              "id": "letter",
+              "kind": "narration",
+              "panelId": "night",
+              "text": "夜里，我把信折成了一只船。"
+            },
+            {
+              "id": "reply",
+              "kind": "narration",
+              "panelId": "dawn",
+              "text": "天亮前，灯塔回了信。"
+            }
+          ],
+          "translations": {
+            "en": {
+              "lines": {
+                "letter": "That night I folded my letter into a boat.",
+                "reply": "Before dawn, the lighthouse wrote back."
+              }
+            }
+          },
+          "clips": [
+            {
+              "panelId": "dawn",
+              "lineId": "reply",
+              "title": "灯光越过海面",
+              "src": "reply.mp4"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

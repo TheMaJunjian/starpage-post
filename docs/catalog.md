@@ -4,7 +4,7 @@
 
 ## 读者怎样找书
 
-书城展示自动收录和编辑收录的公开漫画、[小说](https://themajunjian.github.io/starpage-post/?format=novel)和[电影漫画预告](https://themajunjian.github.io/starpage-post/?format=preview)。三类作品在「全部作品」中一起展示，点「漫画」只看普通漫画。小说未提供封面时显示书名。可搜索书名、作者、仓库、标签、简介，或组合题材、形式和翻译语言。例如[只看有英文翻译的科幻短篇](https://themajunjian.github.io/starpage-post/?tag=科幻&format=single&translation=en)。复制地址就能分享筛选条件。
+书城展示自动收录和编辑收录的公开漫画、[小说](https://themajunjian.github.io/starpage-post/?format=novel)、[动画短剧](https://themajunjian.github.io/starpage-post/?format=video)和[电影漫画预告](https://themajunjian.github.io/starpage-post/?format=preview)。各类作品在「全部作品」中一起展示，点「漫画」只看普通漫画。小说或视频未提供封面时显示书名。可搜索书名、作者、仓库、标签、简介，或组合题材、形式和翻译语言。例如[只看有英文翻译的科幻短篇](https://themajunjian.github.io/starpage-post/?tag=科幻&format=single&translation=en)。复制地址就能分享筛选条件。
 
 预告专区可按[已上映](https://themajunjian.github.io/starpage-post/?format=preview&release=released)、[未上映](https://themajunjian.github.io/starpage-post/?format=preview&release=upcoming)、[概念预告](https://themajunjian.github.io/starpage-post/?format=preview&release=concept)和[待确认](https://themajunjian.github.io/starpage-post/?format=preview&release=unknown)筛选，还能叠加题材和翻译语言。状态、上映地区与日期显示在片名下方，广告另行标明。点击海报先看简介。
 
@@ -40,6 +40,8 @@ my-books/
   books/
     wind/comic.json
     wind/chapters/01/001.webp
+    beacon/video.json
+    beacon/episodes/01.mp4
     river/novel.json
     river/chapters/01.md
     fog/comic.json
@@ -54,7 +56,7 @@ my-books/
 
 ## 一个链接怎样进入书城
 
-**公开且符合格式的作品清单是自动上架的入口。** 漫画与漫画预告使用 `comic.json`，小说使用 `novel.json`。文件目录可以保留原有命名，清单按原作顺序引用里面的文件。如果只有图片、文本或普通仓库地址，先让作者或其 AI 整理清单。
+**公开且符合格式的作品清单是自动上架的入口。** 漫画与漫画预告使用 `comic.json`，小说使用 `novel.json`，独立动画与短剧使用 `video.json`。每部作品选择一种形式即可。漫画某格的动画仍在原清单里，无需另行上架。文件目录可以保留原有命名，清单按原作顺序引用里面的文件。如果只有图片、文本或普通仓库地址，先让作者或其 AI 整理清单。
 
 打开[检查并提交公开清单](https://themajunjian.github.io/starpage-post/?view=guide#listing)，粘贴清单的 GitHub 文件地址，点「检查能否上架」。这一步只读公开目录和清单，不发帖。通过后可以打开预填的 GitHub 表单，核对并提交。目录检查没有下载全部正文，最终以上架流程的核验结果为准。
 
@@ -63,11 +65,12 @@ my-books/
 ```text
 https://github.com/OWNER/REPO/blob/main/comic.json
 https://github.com/OWNER/REPO/blob/main/books/river/novel.json
+https://github.com/OWNER/REPO/blob/main/books/beacon/video.json
 ```
 
 - 每帖一部作品。用单段分支名或 `HEAD`，后者会解析为实际默认分支。目录逐段编码，勿附加查询参数、密钥、私人路径或其他说明。作品可以位于组织仓库。无需给邮局写入作品仓库的权限。
-- 清单包含书名、署名、简介首行、1 至 10 个题材和章节。漫画与漫画预告用 [comic.json](format.md)，书城需有可读取的封面。预告沿用[预告的声明和简介](trailer.md)。小说用 [novel.json](novel.md)，封面可选。书目摘要最多 220 字，个人批注和录音不会进入书城。
-- 只读公开版本。在同一提交逐条核对全部引用文件的大小和类型，包含译文、画格素材、配音以及声明的省流版。普通文件不超过 32 个且总大小不超过 32 MiB 时读取全部。大作品检查全目录，另读取封面、首尾正文等代表文件。实际读取的文件会对照 Git 对象和格式。自动检查不判断作品质量，也不能证明版权归属或保证每页都能解码。
+- 清单包含书名、署名、简介首行、1 至 10 个题材和章节。漫画与漫画预告用 [comic.json](format.md)，书城需有可读取的封面。预告沿用[预告的声明和简介](trailer.md)。小说用 [novel.json](novel.md)，视频用 [video.json](video.md)。两者封面可选。书目摘要最多 220 字，个人批注和录音不会进入书城。
+- 只读公开版本。在同一提交逐条核对全部引用文件的大小和类型，包含译文、画格素材、配音、仓库视频、字幕以及声明的省流版。外站视频只核对直链格式，不请求站外文件。普通文件不超过 32 个且总大小不超过 32 MiB 时读取全部。大作品检查全目录，另读取封面、首尾正文等代表文件。实际读取的文件会对照 Git 对象和格式。自动检查不判断作品质量，也不能证明版权归属或保证每页都能解码。
 - 书名、署名、篇幅、简介、题材、封面链接与译文信息只从作品取得。正文和封面留在原仓库。自动上架不自动保存封面副本、订阅、开启读者反馈提醒或授予任何额外许可。提交链接无需先把仓库交给别人管理。
 - 无法访问、清单格式不符、缺文件、版本刚变更或服务限流时不新增书目。更正地址请由原提交者修改原帖正文。只修复了仓库时，可关闭并重开原帖复查。重复提交不会覆盖已有书目。已登记但网页尚未发布时由维护者重试部署。
 - 已收录内容直接从原地址读取。**仓库关闭、转私有、删除或网络超时都保留书目。** 打开失败时可重试或查看原仓库。恢复原地址后无须重新申请。书城不会替读者逐个探测所有仓库，也不会因一次失败隐藏条目或删除收藏、进度和私人笔记。
@@ -83,7 +86,7 @@ https://github.com/OWNER/REPO/blob/main/books/river/novel.json
 - 自动登记表为 [catalog/automatic.json](../catalog/automatic.json)，人工书目为 [catalog/works.json](../catalog/works.json)。两者构建成同一份 `catalog.json`。自动条目的 `community.issue` 是来源帖编号。发布只保存作品摘要、公开仓库定位和必要的核验记录，不拉取作者代码执行。提交人身份不决定署名。
 - [自动上架工作流](../.github/workflows/auto-list.yml) 串行处理投稿。只读检查和登记分开。写入前复核当前清单、来源版本、申请状态和分支，使用旧文件 SHA 防止并发覆盖。写权限只交给登记步骤，固定写本项目的登记表。随后直接复用 [Pages 工作流](../.github/workflows/pages.yml) 构建最新主分支，独立的回执步骤只在来源帖回应。
 - 规则变更时，工作流用官方样例只读演练。GitHub Actions 的临时凭据只用于向 GitHub API 查询仓库、分支和文件目录及本项目的获准操作。作品清单、图片、音频、章节与正式书目均匿名读取，不向网页或作者仓库提供凭据。也可以在项目根目录运行 `node scripts/listing-rehearsal.mjs`。本地 `node --test tests/auto-listing.test.mjs` 不访问网络。若主分支的保护规则不允许工作流写入，请保留原帖并走人工通道，不向站点注入个人令牌。
-- 收到明确撤回并核对申请权后，移除对应的 `entries` 或人工书目，按下文清理单独授权的登记。将例如 `{"repo":"OWNER/REPO","path":"books/wind","novel":true}` 加入登记表的 `withdrawn`。漫画与预告省略 novel，根目录填空字符串。同仓库其他目录仍能提交，更换分支不会绕过撤回。重新收录需先核实恢复意愿。临时故障不要写入撤回表。
+- 收到明确撤回并核对申请权后，移除对应的 `entries` 或人工书目，按下文清理单独授权的登记。将例如 `{"repo":"OWNER/REPO","path":"books/wind","novel":true}` 加入登记表的 `withdrawn`。视频使用 `"video":true`，漫画与预告省略这两个标志，根目录填空字符串。同仓库其他目录仍能提交，更换分支不会绕过撤回。重新收录需先核实恢复意愿。临时故障不要写入撤回表。
 - `blocked` 支持按指定的 `issue:编号`、`repo:仓库编号`、`owner:账号编号` 或仓库全名限制自动登记。仅在明确的处置范围内使用，不因连接失败设置。希望将某个自动条目设为推荐时，核实后将该条目的 work 移入人工目录，保留原上架日期，在同一次变更中移除对应自动登记。
 
 ## 让星页邮差提醒我（可选）
@@ -100,7 +103,7 @@ https://github.com/OWNER/REPO/blob/main/books/river/novel.json
 
 ## 哪些文件放在哪里
 
-- 作品仓库保管正文、译文、图片及清单（`comic.json` 或 `novel.json`）。星页邮局不要求作者提供仓库写入权限。
+- 作品仓库保管正文、译文、图片及清单（`comic.json`、`novel.json` 或 `video.json`）。星页邮局不要求作者提供仓库写入权限。
 - 站点公开[书目](https://themajunjian.github.io/starpage-post/catalog.json)，包括地址、署名、简介、标签、篇幅、翻译语言和封面位置。获得授权后可在本站 `public/covers/` 保存封面展示副本，列表和手机使用小图。未授权保存时，读者直接加载作者的公开封面。
 - 仅有分享链接、在书架收藏或通过检查均不会自动上架。书城只列出已收录的公开作品。任何人都能查看公开仓库和公开分支的文件。
 
@@ -123,6 +126,8 @@ npm run compress -- --cover ../public-copy public/covers/my-book.webp
 
 预告条目由脚本从 `comic.json` 的 `trailer` 提取。核对 `preview: true`、`ad` 以及 `film` 中的发布身份和可选的上映状态、日期、地区。不要复制影片外链、私密说明或剧情答案。片方改档或确认上映时，作者先更新作品仓库，再申请更新书城。维护者重新运行上面的命令，保留首次上架日期，核实后更新书目。书城读取审核过的摘要，读者打开影片简介时读取作者的清单。
 
+独立视频可向 `npm run catalog:entry` 提供 `video.json` 文件链接。条目标记 `video: true`，`count` 为集数，`pages` 为 0。观看链接含 `format=video`。
+
 在 `catalog/works.json` 的 `works` 数组加入核对过的书目。允许缓存时设置 `"coverPreview": "covers/my-book.webp"`，工具会同时写出 `my-book-small.webp`。可选的 `"lite": {"ref":"starpage-lite","path":"path/to/book"}` 指向同一作者仓库中的 `lite.json` 所在目录。根目录用空字符串。省流版需按[教程](compression.md)检查，作者替换同名原图时也要更新。`featured` 标记轮播作品，数组中第一部被推荐的漫画就是首页首推。可用 `edition` 说明特殊的卷、话或番外结构。
 
 按[更新流程](updates.md)核对提醒偏好。在 `catalog/updates.json` 中只为明确选择接收的仓库登记 `issueOptIn`。最后一部作品下架时一并移除该仓库的订阅。
@@ -136,3 +141,5 @@ npm run build
 ```
 
 核对 `dist/catalog.json` 和本地预览。核对自动检查结果、人工处理的条目和单独授权的展示图。检查构建流程和网站上的书城、作品详情、首尾页及原仓库链接。更新时保留其他作者的条目。下架时移除对应条目和已获准撤下的展示文件，保持其他条目可正常访问。
+
+[读者离线包](offline.md)由读者手动生成，每次只收集当前作品清单引用的公开文件。作者无需准备压缩包或新增清单字段。

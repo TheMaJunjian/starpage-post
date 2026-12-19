@@ -1,5 +1,8 @@
 import { createHash } from 'node:crypto'
 import { inspectComic, imageProblem } from '../src/checks.ts'
+import { inspectVideo } from '../src/videoChecks.ts'
+import { VTT, MAX_VTT, MAX_VIDEO, VIDEO } from '../src/video.ts'
+import { mediaProblem } from '../src/mediaChecks.ts'
 import { inspectNovel, chapterProblem, chapterTitles, chapterLimits } from '../src/novelChecks.ts'
 import { imagePaths, MAX_MANIFEST } from '../src/model.ts'
 import { TEXT, MAX_TEXT } from '../src/novel.ts'
@@ -7,7 +10,7 @@ import { AUDIO, maxClip } from '../src/audioFiles.ts'
 import { LITE_BRANCH, parseLite } from '../src/lite.ts'
 import { PUBLIC_URL, parseRepo, rawUrl, repoSource } from '../src/sources.ts'
 import { acceptsSource, autoTitle, formBody, manifestLink } from '../src/autoListing.ts'
-import { assetsOf, manifestName, sha256 } from './release-files.mjs'
+import { assetsOf, mediaOf, manifestName, sha256 } from './release-files.mjs'
 import { blocked, buildCatalog, catalogEntry, sameWork, withdrawn } from './catalog.mjs'
 import { prepareUpdates } from './updates.mjs'
 
@@ -22,7 +25,7 @@ export const blobSha=bytes=>createHash('sha1').update('blob '+bytes.length+'\0')
 // Never return exception strings, applicant-supplied Markdown or upstream errors to Issues or workflow commands.
 export const reasons={
   form:'请仅填写自动上架表单中的清单文件链接。',
-  address:'请确认仓库已公开并且清单可读。请填写 GitHub 上 comic.json 或 novel.json 的文件链接，使用实际分支或 HEAD。',
+  address:'请确认仓库已公开并且清单可读。请填写 GitHub 上 comic.json、novel.json 或 video.json 的文件链接，使用实际分支或 HEAD。',
   manifest:'清单未通过发布检查。请核对书名、署名、简介、题材、封面及章节，使用官方检查器定位问题。',
   assets:'清单引用的文件缺失、类型不符或无法直接读取。请检查大小写、译文、配音、图片和 Git LFS 指针。',
   lite:'请核对 starpage-lite 分支同目录的省流索引和图片。没有省流版时无需声明 lite。',
@@ -49,7 +52,7 @@ export function parseApplication(issue) {
   const address=values.at(-1)
   requireThat(values.length===1||values.join('\n')===formBody(address).replaceAll('\n\n','\n'),'form')
   // Accept literal Unicode as well as the percent-encoded paths produced by GitHub.
-  requireThat(/^https:\/\/github\.com\/[\w-]+\/[\w.-]+\/blob\/[^/?#]+\/(?:[^?#]+\/)?(?:comic|novel)\.json$/.test(address)&&
+  requireThat(/^https:\/\/github\.com\/[\w-]+\/[\w.-]+\/blob\/[^/?#]+\/(?:[^?#]+\/)?(?:comic|novel|video)\.json$/.test(address)&&
     !/[\s\\<>\p{Cc}]|%(?:2f|5c|25)/iu.test(address),'address')
   let source
   try {
@@ -129,30 +132,36 @@ async function directory(read,source,rev) {
   }
   return {file,contents}
 }
-function selection(book,novel,paths,dir) {
-  const size=paths.reduce((sum,p)=>sum+dir.file(p,TEXT.test(p)?MAX_TEXT:AUDIO.test(p)?maxClip:100*MiB).size,0)
+function selection(book,novel,video,paths,dir,media) {
+  const limit=p=>media.has(p)?(VTT.test(p)?MAX_VTT:MAX_VIDEO):TEXT.test(p)?MAX_TEXT:AUDIO.test(p)?maxClip:100*MiB
+  const size=paths.reduce((sum,p)=>sum+dir.file(p,limit(p)).size,0)
   if (paths.length<=32&&size<=32*MiB) return paths
   const [first,last]=[book.chapters[0],book.chapters.at(-1)]
-  const subset=[book.cover,novel?first.src:first.pages[0].src,novel?last.src:last.pages.at(-1).src,
-    paths.find(p=>AUDIO.test(p)),Object.values(first.translations??{})[0]?.src]
+  const subset=[book.cover]
+  if(!video)subset.push(novel?first.src:first.pages[0].src,novel?last.src:last.pages.at(-1).src,
+    paths.find(p=>!media.has(p)&&AUDIO.test(p)),Object.values(first.translations??{})[0]?.src)
+  // Bound work even for long series. Only repository blobs can be sampled.
+  const movies=[...media].filter(p=>VIDEO.test(p))
+  subset.push(movies[0],movies.at(-1),[...media].find(p=>VTT.test(p)))
   return [...new Set(subset.filter(Boolean))]
 }
 
 export async function assets(read,source,rev) {
   const dir=await directory(read,source,rev)
-  const novel=!!source.novel
-  const text=utf8(await dir.contents(manifestName(novel),MAX_MANIFEST,true))
-  const parsed=(novel?inspectNovel:inspectComic)({scope:'manifest',text})
+  const novel=!!source.novel,video=!!source.video
+  const text=utf8(await dir.contents(manifestName(novel,video),MAX_MANIFEST,true))
+  const parsed=(video?inspectVideo:novel?inspectNovel:inspectComic)({scope:'manifest',text})
   requireThat(parsed.report.ok,'manifest')
-  const book=parsed.comic??parsed.novel
-  const paths=assetsOf(book,novel)
-  const selected=selection(book,novel,paths,dir)
+  const book=parsed.video??parsed.comic??parsed.novel
+  const paths=assetsOf(book,novel,video)
+  const media=new Set(mediaOf(book,novel,video))
+  const selected=selection(book,novel,video,paths,dir,media)
   const titles=novel?chapterTitles(book):null
   const limits=novel?chapterLimits(book):null
   const digests=new Map()
   for (const name of selected) {
     const bytes=await dir.contents(name)
-    requireThat(!(TEXT.test(name)?chapterProblem(bytes.length,bytes,name,titles.get(name),limits.get(name)):
+    requireThat(!(media.has(name)?mediaProblem(name,bytes.length,bytes):TEXT.test(name)?chapterProblem(bytes.length,bytes,name,titles.get(name),limits.get(name)):
       imageProblem(name,bytes.length,bytes)),'assets')
     digests.set(name,sha256(bytes).slice(0,32))
   }
@@ -180,7 +189,7 @@ export function preflight(registry,id,repo,source,issue) {
   const stub={issue,ownerId:id,repoId:repo,work:source}
   requireThat(!blocked(registry.blocked,stub)&&!withdrawn(registry,source))
   requireThat(!registry.entries.some(e=>e.issue===issue||sameWork(e.work,source)||
-    e.repoId===repo&&e.work.path===source.path&&!!e.work.novel===!!source.novel),'duplicate')
+    e.repoId===repo&&e.work.path===source.path&&!!e.work.novel===!!source.novel&&!!e.work.video===!!source.video),'duplicate')
   const current=buildCatalog(undefined,registry)
   requireThat(!current.works.some(({source:s})=>s.kind==='github'&&sameWork(s,source)),'duplicate')
 }
@@ -198,7 +207,7 @@ export function append(registry,entry) {
 export async function checkListing(issue,registry,read=publicBytes,day=today()) {
   const input=parseApplication(issue)
   const repo=await repoInfo(read,input)
-  const source=repoSource(repo.full_name,input.ref==='HEAD'?repo.default_branch:input.ref,input.path,!!input.novel)
+  const source=repoSource(repo.full_name,input.ref==='HEAD'?repo.default_branch:input.ref,input.path,!!input.novel,!!input.video)
   preflight(registry,repo.owner.id,repo.id,source,issue.number)
   const rev=await revision(read,source)
   const {text,total,checked}=await assets(read,source,rev)

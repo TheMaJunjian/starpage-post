@@ -1,3 +1,4 @@
+import {liteAsset} from './liteAsset.ts'
 import { test, expect, type Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -34,7 +35,7 @@ test('mode switching and sharing preserve a specific line, including when its pa
   await expect(words).toHaveText('你怎么没上船？')
   await button(page,'下一格').click()
   await cue(page,'changed')
-  await expect(page.locator('.guided-page')).toHaveAttribute('src',/hesitate.webp/)
+  await expect(page.locator('.guided-page')).toHaveAttribute('src',liteAsset('ferry','hesitate.webp'))
   await expect(page.locator('.guided-summary')).toContainText('第 2 格 · 3 / 5 步')
   await button(page,'下一句').click()
   await cue(page,'when')
@@ -78,7 +79,7 @@ test('linked art supports bilingual bubbles and small screens, then falls back t
   await page.locator('.guided-line').last().click()
   await expect(words).toHaveText('Tomorrow morning. Come with me?')
   await button(page,'下一话').click()
-  await expect(page.locator('.guided-page')).toHaveAttribute('src',/deck.webp/)
+  await expect(page.locator('.guided-page')).toHaveAttribute('src',liteAsset('ferry','deck.webp'))
   await expect(words).toHaveCount(0)
   await expect(button(page,'逐句跟读')).toHaveCount(0)
 })

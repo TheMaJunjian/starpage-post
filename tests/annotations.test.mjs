@@ -68,11 +68,11 @@ test('every downloadable kit demonstrates the instructions with its own checked 
     const file=path=>read(join(dir,path))
     assert.equal(file('START_HERE.txt'),read(sitePath(index.start)))
     assert.deepEqual(JSON.parse(file('tools/ai.json')),index)
-    const manifest=(kind==='comic'?'':'release/')+(kind==='novel'?'novel':'comic')+'.json'
+    const manifest=(kind==='comic'?'':'release/')+(kind==='video'?'video':kind==='novel'?'novel':'comic')+'.json'
     assert.equal(JSON.parse(file(manifest)).title,JSON.parse(read(sitePath(demo.manifest))).title)
     const reports=[]
     for(const args of demo.args) {
-      assert.match(args[0],/^tools\/(check-(comic|novel)|mark-comic)\.mjs$/)
+      assert.match(args[0],/^tools\/(check-(comic|novel|video)|mark-comic)\.mjs$/)
       const digest=hash(readFileSync(join(dir,args[0])))
       assert.equal(digest,index.tools[args[0].slice(6,-4)].sha256)
       assert.equal(digest,file(args[0]+'.sha256').split(' ')[0])

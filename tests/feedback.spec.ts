@@ -202,7 +202,7 @@ test('offline drafts have no public destination and only a selected author conta
 
 test('the Dragon pilot goes to the public inbox and explains visibility before a mention',async({page})=>{
   const requests=await github(page)
-  const art={version:1,title:'我与白龙娘的深夜对话',chapters:[{title:'第 1 卷 书房',pages:['pier.webp']}]}
+  const art={version:1,lite:false,title:'我与白龙娘的深夜对话',chapters:[{title:'第 1 卷 书房',pages:['pier.webp']}]}
   await page.route('https://raw.githubusercontent.com/'+dragon+'/**',r=>r.request().url().endsWith('comic.json')?
     r.fulfill({json:art,headers}):r.fulfill({path:resolve('public/samples/ferry/pier.webp'),contentType:'image/webp',headers}))
   await page.goto('./?repo='+dragon+'&ref=main&ch=1&page=1')

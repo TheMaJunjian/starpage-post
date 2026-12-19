@@ -1,0 +1,11 @@
+.offline-card { margin:14px 0 4px; border-top:1px solid var(--line); padding-top:9px; text-align:left; }
+.offline-card>.link { display:flex; align-items:center; gap:7px; min-height:40px; font-size:14px; font-weight:600; }
+.offline-card>.link[aria-expanded=true] svg:last-child { transform:rotate(180deg); }
+.offline-card>div { padding:14px 16px; border-radius:14px; background:var(--soft); color:var(--ink); font-size:14px; }
+.offline-card p { font-size:13px; line-height:1.65; margin:8px 0 12px; color:var(--muted); overflow-wrap:anywhere; }
+.offline-card label { display:flex; align-items:center; gap:8px; min-height:38px; line-height:1.5; }
+.offline-card select { color:var(--ink); border:1px solid var(--line); background:var(--paper); border-radius:9px; padding:6px 12px; }
+.offline-card input { accent-color:var(--accent); height:18px; width:18px; flex:none; }
+.offline-card progress { width:100%; accent-color:var(--accent); }
+.offline-card p[role=alert],.offline-card .offline-alert { color:var(--ink); font-weight:650; }
+.offline-card>div>button { font-size:14px; min-height:40px; }

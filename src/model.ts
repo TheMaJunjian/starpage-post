@@ -1,3 +1,4 @@
+import { readClips, type Clip } from './video.ts'
 import { readAudio, type AudioMap } from './audioFiles.ts'
 import { filmInfo, parseTrailer, type FilmInfo, type Trailer } from './trailer.ts'
 import { readFeedback, type FeedbackChannel } from './feedbackChannel.ts'
@@ -15,7 +16,7 @@ export type Mode = 'paged' | 'scroll'
 export type Direction = 'ltr' | 'rtl'
 export type Translation = { sceneText?: Record<string,string>; lines?: Record<string,string>; postcard?: boolean; text?: string; src?: string; alt?: string }
 export type Edition = { language: string; images: boolean }
-export type Page = { src: string; audio?:AudioMap; title?:string; episode?:number; transcript?:TranscriptItem[]; sceneText?: SceneText[]; dialogue?: Dialogue; panels?: ArtPanel[]; postcard?: boolean; alt?: string; text?: string; translations?: Record<string, Translation> }
+export type Page = { src: string; clips?:Clip[]; audio?:AudioMap; title?:string; episode?:number; transcript?:TranscriptItem[]; sceneText?: SceneText[]; dialogue?: Dialogue; panels?: ArtPanel[]; postcard?: boolean; alt?: string; text?: string; translations?: Record<string, Translation> }
 export type Chapter = { title: string; pages: Page[] }
 export type Comic = {
   reading?: GuideItem[]
@@ -35,7 +36,7 @@ export type Comic = {
   chapters: Chapter[]
 }
 export type SampleSource = { kind: 'sample'; id: string }
-export type RepoSource = { kind: 'github'; repo: string; ref: string; path: string; novel?: true; file?: string }
+export type RepoSource = { kind: 'github'; repo: string; ref: string; path: string; novel?: true; video?: true; file?: string }
 export type LocalSource = { kind: 'local'; id: string; title: string }
 export type Source = SampleSource | RepoSource | LocalSource
 export type Book = {
@@ -56,6 +57,7 @@ export type Entry = {
   tags: string[]
   count: number
   novel?: true
+  video?: true
   status?: 'completed' | 'ongoing'
   volumes?: number
   extras?: number
@@ -70,6 +72,7 @@ export type Position = {
 }
 export type Progress = Position & {
   updated: number; src: string; chapterTitle: string; pageTitle?:string; episode?:number; finished: boolean; edition?: Edition
+  seconds?:number; duration?:number
   paragraph?: number; offset?: number; percent?: number
 }
 export type Marks = Record<string, Progress>
@@ -78,7 +81,7 @@ export function sourceKey(source: Source): string {
   switch (source.kind) {
     case 'sample': return 'sample/' + source.id
     case 'local': return 'local/' + source.id
-    case 'github': return [source.repo.toLowerCase(), source.ref, source.path, ...(source.novel ? ['novel',source.file || ''] : [])].map(encodeURIComponent).join('|')
+    case 'github': return [source.repo.toLowerCase(), source.ref, source.path, ...(source.video ? ['video'] : source.novel ? ['novel',source.file || ''] : [])].map(encodeURIComponent).join('|')
   }
 }
 export function volumeInfo(c:Comic) {
@@ -167,9 +170,14 @@ export function parsePage(p: unknown, field: string, reading=false): Page {
       delete line.panelId
     }
   }
+  let clips:Clip[]|undefined
+  if(p.clips!==undefined){
+    try{clips=readClips(p.clips,guides,field)}
+    catch(error){if(!reading)throw error}
+  }
   const audio=readAudio(p.audio,field,reading,guides.transcript??guides.dialogue?.lines??[])
   const translations = translationMap(p.translations, field, guides, reading)
-  return { src: picture(p.src, field), ...guides, ...(audio&&{audio}), ...(alt && {alt}), ...(text && {text}), ...(translations && {translations}),
+  return { src: picture(p.src, field), ...guides, ...(clips&&{clips}), ...(audio&&{audio}), ...(alt && {alt}), ...(text && {text}), ...(translations && {translations}),
     ...(typeof p.postcard==='boolean' && {postcard:p.postcard}) }
 }
 export function parseManifest(data: unknown, options?: { reading?: boolean }): Comic {
@@ -233,7 +241,7 @@ export function allowsPostcard(comic:Comic, picture?:Pick<Translation,'src'|'pos
 export function serialize(comic: Comic) {
   return JSON.stringify({
     version: 1, ...comic,
-    chapters: comic.chapters.map(ch => ({ ...ch, pages: ch.pages.map(p => p.audio || p.title || p.episode!==undefined || p.transcript || p.panels || p.dialogue || p.sceneText || p.alt || p.text || p.translations || p.postcard!==undefined ? p : p.src) })),
+    chapters: comic.chapters.map(ch => ({ ...ch, pages: ch.pages.map(p => p.clips || p.audio || p.title || p.episode!==undefined || p.transcript || p.panels || p.dialogue || p.sceneText || p.alt || p.text || p.translations || p.postcard!==undefined ? p : p.src) })),
   }, null, 2) + '\n'
 }
 

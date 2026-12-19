@@ -86,7 +86,7 @@ test('desktop and mobile-sized bookshelf controls, favorites, search, dark mode 
   await page.goto('./')
   for (const title of ['我与白龙娘的深夜对话','风的来信','借星人','霓虹失眠','狸猫食堂','白昼行星','山海拾遗']) {
     await expect(page.locator('h1')).toHaveText(title)
-    await expect.poll(()=>page.locator('.hero-art').evaluate((i: HTMLImageElement)=>i.naturalWidth)).toBeGreaterThan(1000)
+    await expect.poll(()=>page.locator('.hero-art').evaluate((i: HTMLImageElement)=>i.naturalWidth)).toBeGreaterThan(title==='我与白龙娘的深夜对话'?500:1000)
     await button(page,'下一部推荐').click()
   }
   await button(page,'查看推荐「风的来信」').click()
@@ -118,9 +118,9 @@ test('deep link, reading and chapter share URLs', async ({page})=>{
   await expect(page.locator('.sheet.ok')).toHaveCount(1)
   await button(page,'分享漫画').click()
   const link = page.getByRole('textbox', {name:'阅读链接'})
-  await expect(link).toHaveValue(/sample=wind&ch=2&page=2$/)
+  await expect(link).toHaveValue(/sample=wind&ch=2&page=2&quality=lite$/)
   await button(page,'从头阅读').click()
-  await expect(link).toHaveValue(/ch=1&page=1$/)
+  await expect(link).toHaveValue(/ch=1&page=1&quality=lite$/)
   await button(page,'关闭').click()
   await page.keyboard.press('Escape')
   await expect(page.locator('.book')).toHaveCount(1)

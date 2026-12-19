@@ -152,7 +152,6 @@ test('the hero switch saves bandwidth on the first page and never prefetches the
   })
   await page.goto('./')
   await button(page,'查看推荐「风的来信」').click()
-  await button(page,'省流阅读').click()
   await expect(button(page,'省流阅读')).toHaveAttribute('aria-pressed','true')
   await button(page,'开始阅读').click()
   await expect(image(page)).toHaveAttribute('src',/\.\/lite\/wind\/images\/[\da-f]+\.webp$/)

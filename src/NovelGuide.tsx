@@ -6,7 +6,7 @@ import { message } from './model.ts'
 import { loadLocal, PROJECT_URL } from './sources.ts'
 import { downloadBlob } from './library.ts'
 import { arrange, novelPackage, packNovel, type BookFields, type Draft } from './novelExport.ts'
-import type { Work } from './novel.ts'
+import type { LibraryWork as Work } from './video.ts'
 import './novelGuide.css'
 
 declare const __NOVEL_PROMPT__: string

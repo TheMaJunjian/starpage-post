@@ -1,3 +1,4 @@
+import {liteAsset} from './liteAsset.ts'
 import {test,expect,type Page} from '@playwright/test'
 
 const home='./?sample=ferry&ch=1&page=1'
@@ -36,10 +37,10 @@ test('each panel has an unspoiled opening, individual lines and a clean final im
   await expect(bubble(page)).toHaveText('你怎么没上船？')
   await button(page,'收起气泡').tap()
   await state(page,'why','after')
-  await expect(page.locator('.guided-page')).toHaveAttribute('src',/pier\.webp$/)
+  await expect(page.locator('.guided-page')).toHaveAttribute('src',liteAsset('ferry','pier.webp'))
   await button(page,'下一格').tap()
   await state(page,'changed','before')
-  await expect(page.locator('.guided-page')).toHaveAttribute('src',/hesitate\.webp$/)
+  await expect(page.locator('.guided-page')).toHaveAttribute('src',liteAsset('ferry','hesitate.webp'))
   await expect(page.locator('.guided-list')).not.toContainText('我改签了。')
   await button(page,'上一格').tap()
   await state(page,'why','after')
@@ -50,7 +51,7 @@ test('each panel has an unspoiled opening, individual lines and a clean final im
     await expect.poll(()=>query(page).get('cue')).toBe(i)
   }
   await state(page,'together','after')
-  await expect(page.locator('.guided-page')).toHaveAttribute('src',/invite\.webp$/)
+  await expect(page.locator('.guided-page')).toHaveAttribute('src',liteAsset('ferry','invite.webp'))
   await button(page,'下一话').tap()
   await state(page,'breeze','before')
   await button(page,'上一话').tap()

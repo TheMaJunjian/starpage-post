@@ -2,6 +2,7 @@ import {test,expect,type Page} from '@playwright/test'
 import {readFileSync} from 'node:fs'
 import {resolve} from 'node:path'
 import {unzipSync} from 'fflate'
+import {liteAsset} from './liteAsset.ts'
 
 const entry='./?sample=ferry&ch=1&page=1&focus=linked&cue=boat'
 const novel='./?sample=wind-text&ch=1'
@@ -86,7 +87,7 @@ test('official Qwen performance waits for a click and synchronizes all nine take
 test('slow pictures hold their matching voice, pause preserves it and manual navigation cancels it',async({page:p})=>{
   let release!:()=>void
   const gate=new Promise<void>(ok=>{release=ok})
-  await p.route('**/samples/ferry/pier.webp',async r=>{await gate;await r.continue()})
+  await p.route('**'+liteAsset('ferry','pier.webp').slice(1),async r=>{await gate;await r.continue()})
   await p.goto(entry,{waitUntil:'domcontentloaded'})
   await button(p,'播放配音').click()
   await expect(button(p,'取消加载')).toBeVisible()

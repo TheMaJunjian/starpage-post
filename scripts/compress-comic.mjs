@@ -4,6 +4,8 @@ import {dirname, isAbsolute, join, relative, resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import sharp from 'sharp'
 import {audioFiles,audioProblem,maxClip} from '../src/audioFiles.ts'
+import {mediaFiles,clipsOf,remapClip,MAX_VTT,MAX_VIDEO,VTT} from '../src/video.ts'
+import {mediaProblem} from '../src/mediaChecks.ts'
 import {remapDialogue} from '../src/guided.ts'
 import {imagePaths, MAX_MANIFEST, parseManifest, serialize} from '../src/model.ts'
 import {assetName, digest, identity, liteProfile, parseLite, webProfile} from '../src/lite.ts'
@@ -102,10 +104,23 @@ export async function webEdition(source,destination,progress) {
     mapping.set(name,path)
     audioBytes+=raw.length
   }
+  const media=mediaFiles(clipsOf(book))
+  if(media.length)await mkdir(join(out,'clips'))
+  let mediaBytes=0
+  for(const [i,name] of media.entries()){
+    const raw=await read(root,name,VTT.test(name)?MAX_VTT:MAX_VIDEO)
+    const problem=mediaProblem(name,raw.length,raw)
+    if(problem)throw Error(name+' · '+problem.message)
+    const path='clips/'+String(i+1).padStart(5,'0')+name.slice(name.lastIndexOf('.')).toLowerCase()
+    await writeFile(join(out,path),raw,{flag:'wx'})
+    mapping.set(name,path)
+    mediaBytes+=raw.length
+  }
   book.cover=mapping.get(book.cover)
   delete book.lite
   for (const chapter of book.chapters) for (const page of chapter.pages) {
     page.src=mapping.get(page.src)
+    if(page.clips)page.clips=page.clips.map(c=>remapClip(c,name=>mapping.get(name)))
     if (page.audio) page.audio=Object.fromEntries(Object.entries(page.audio).map(([k,path])=>[k,mapping.get(path)]))
     if (page.dialogue) page.dialogue=remapDialogue(page.dialogue,path=>mapping.get(path))
     for (const t of Object.values(page.translations??{})) if (t.src) t.src=mapping.get(t.src)
@@ -113,7 +128,7 @@ export async function webEdition(source,destination,progress) {
   const json=serialize(parseManifest(book))
   if (Buffer.byteLength(json)>MAX_MANIFEST) throw new Error('清单过大，请分卷处理。')
   await writeFile(join(out,'comic.json'),json,{flag:'wx'})
-  return {images:paths.length,...(audio.length&&{audioFiles:audio.length,audioBytes}),original,bytes,savedPercent:Math.round((1-bytes/original)*1000)/10}
+  return {images:paths.length,...(media.length&&{mediaFiles:media.length,mediaBytes}),...(audio.length&&{audioFiles:audio.length,audioBytes}),original,bytes,savedPercent:Math.round((1-bytes/original)*1000)/10}
 }
 // Reuse only verified, content-addressed files from a previous release the author trusts.
 async function previousImages(folder) {

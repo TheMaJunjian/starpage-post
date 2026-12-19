@@ -1,5 +1,7 @@
 星页邮局 · 给创作者 AI 的增量发布与线上验收　版本 1
 
+离线阅读　读者可手动打包这部作品清单引用的公开文件，默认优先省流，外站片源仍需联网。只公开已确认可完整下载的文件，无需另加开关、上传 ZIP 或重新上架。
+
 阅读工具（可选）　已有 reading 或不规则画格时，按改动范围核对段号、格句、去向和提前揭晓风险。跨版本链接需另行试读。没有这些字段时无需新增。 相关说明见 https://themajunjian.github.io/starpage-post/kit/READING_PROMPT.txt 。
 已有 transcript 或 routes 时，按获准范围核对原气泡、译文、人物和顺序。分享原句用 focus=transcript 和 cue=原句编号。标题和图像文件、路径及顺序不变时，纯标注不必重压。
 
@@ -13,7 +15,7 @@
 二、本地版本和增量目录
 若涉及漫画或预告，核实顶层 feedback 的接收方式是否符合本次授权。保留已有的 feedback 设置，勿将邮箱或表单擅自改为公开 Issue。星页邮差需按作品单独申请，审核通过的来信会在原帖 @ 已登记作者。核验时对照 https://themajunjian.github.io/starpage-post/postman.json 和阅读器实际收件方。免登录演练不发信，无需添加字段或修改渠道。检查器只核对格式，必要时预览反馈去向，不要向作者、表单或仓库发送测试消息。
 
-对完整的独立发布目录检查。目录里只放作者允许公开的清单和引用文件。先按相应创作者提示词检查语言、画面、授权和实际内容。不要把创作库、含 .git 的仓库根目录或含 tools/ 的样例包整体当成发布目录。普通漫画样例先按清单另取需要的文件。小说自动识别 novel.json，漫画预告加 --require-trailer。
+对完整的独立发布目录检查。目录里只放作者允许公开的清单和引用文件。先按相应创作者提示词检查语言、画面、授权和实际内容。不要把创作库、含 .git 的仓库根目录或含 tools/ 的样例包整体当成发布目录。普通漫画样例先按清单另取需要的文件。独立视频自动识别 video.json，小说自动识别 novel.json，漫画预告加 --require-trailer。
 
 node tools/release-review.mjs release --strict
 node tools/release-review.mjs release --strict --previous previous.json
@@ -27,7 +29,7 @@ node tools/release-review.mjs release --strict --snapshot next.json
 仅在允许本机留存时运行最后一条。快照与增量都必须在发布目录以外，拒绝覆盖。等公开版本验收完成后，才能把匹配的快照作为下次基准。保留旧基准供核对。
 
 三、只读验收
-仅在获准检查公开版本时使用 --published。无须 GitHub 写入权限、令牌或 Issue。使用星页邮局阅读链接或公开 GitHub 目录地址，指定准确的分支和路径。小说仓库可加 --novel，预告加 --require-trailer。阅读器链接请保留小说的 format=novel。先读授权范围，按需组合选项。
+仅在获准检查公开版本时使用 --published。无须 GitHub 写入权限、令牌或 Issue。使用星页邮局阅读链接或公开 GitHub 目录地址，指定准确的分支和路径。视频仓库可加 --video，观看链接应含 format=video。小说仓库可加 --novel，预告加 --require-trailer。阅读器链接请保留小说的 format=novel。先读授权范围，按需组合选项。
 
 node tools/release-review.mjs --published "https://themajunjian.github.io/starpage-post/?repo=OWNER/BOOK&ref=main" --catalog
 node tools/release-review.mjs release --previous previous.json --published "https://themajunjian.github.io/starpage-post/?repo=OWNER/BOOK&ref=main" --listed --lite
@@ -35,6 +37,7 @@ node tools/release-review.mjs release --published "https://themajunjian.github.i
 
 - 若链接含 focus=spotlight，cue 指向原页的画格。保留当前链接，核对该画格和可能带有的原句编号。受托试读时对照整页原图看边界。不要把显示遮罩当作内容删减或权限控制。
 - 若漫画链接含 pace=art，请保留完整地址。phase=before 表示首句前，phase=after 表示末句后，普通台词位置省略 phase。用 published.target 核对原句与停留位置是否相符。不要删掉参数来消除报错，也不要把它们写入作品清单。受托试读时再用浏览器确认点按顺序和气泡显隐。
+- 独立视频与漫画 clips 纳入快照和增量检查。外部 HTTPS 视频只核对地址格式，--all 不访问外站。报告 media.externalUnverified 和未试播项，不把清单与时间参数有效当作实际解码、时长、播放范围或版权验证。视频观看链接按稳定 id、ch、t 核对。直链若含未获准内容请停止，不能靠起止时间隐藏。
 - 抽查封面、首尾正文。若链接指定页码、画格、台词、章节、段落或语言，还会核对目标和相关文件，见 published.target。小说章节按稳定编号定位，位置改变时看 relocatedFrom。指定完整本地发布目录时还会比较清单和所查文件的实际字节摘要。加 --previous 会一并查变动文件。超过 48 个变动素材或 64 MiB 变动量时检查 deferredChanges，未核验项如实报告。--all 会实际下载全部引用素材，仅在全量核验获准且流量足够时使用。默认不读取公告，不创建或推送任何内容。
 - --catalog 对照同一仓库、分支、路径和形式在书城的记录。matched 表示所比字段一致，changed 时按 differences 逐项报告，unlisted 表示此地址未收录，unverified 表示未能核验。独立阅读无需上架。明确要求已收录时用 --listed。其他分支见 otherRefs，不能把相似地址当作已收录。书城编辑推荐、站内封面缓存与版本文案仍需单独核对。不要自行改书城或发 Issue。
 - 有省流版时用 --lite。自定义分支加 --catalog 或 --listed 以沿用已登记位置。核对 lite.index、文件总数、原图摘要可用性、stale 和抽查结果。没有 originals 时只能比较原文件大小，不能确认同名同大小的换图。没有省流版的普通作品不必开启。

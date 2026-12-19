@@ -6,6 +6,12 @@
 
 > 我确认有权公开这部定稿，请按 https://themajunjian.github.io/starpage-post/ai.txt 发布到我的 GitHub 公开作品仓库（需要时新建），用我的账号公开提交星页书城自动上架，核实后给我阅读链接。
 
+**一种定稿就能发布。** [动画短剧](docs/video.md)可以独立按集点播。漫画也可以只给某一格关联已完成的短片，播完回到原格。有省流版的作品首次优先省流，可随时切回原图。
+
+**想离线看？** 在漫画、预告或小说的「阅读设置」里，或视频的选集区下方，点「下载离线包」。确认后只打包本作清单引用的公开资源。解压后直接打开 `index.html`。[离线阅读和文件范围](docs/offline.md)
+
+[视频分区](https://themajunjian.github.io/starpage-post/?format=video) · [试播《灯塔来信》](https://themajunjian.github.io/starpage-post/?sample=beacon) · [点播《纸船的回信》第二格](https://themajunjian.github.io/starpage-post/?sample=tide&ch=1&page=1&focus=panels&cue=dawn) · [视频 AI 教程](public/kit/VIDEO_PROMPT.txt) · [视频检查器](https://themajunjian.github.io/starpage-post/kit/check-video.mjs)
+
 还在创作时选「先看方案」，AI 只给建议。准备发布时，已有公开文件可以只加清单，私人原稿可单独整理发布副本，还可以选用已核准的素材增强阅读。默认采用改动最少的办法。[三种方案与成本](docs/ai.md#选择适合这部作品的方式)
 
 [先看方案](https://themajunjian.github.io/starpage-post/?view=guide&task=plan#ai) · [发布并上架](https://themajunjian.github.io/starpage-post/?view=guide&task=publish#ai) · [检查并提交公开清单](https://themajunjian.github.io/starpage-post/?view=guide#listing) · [自动收录说明](https://github.com/TheMaJunjian/starpage-post/blob/main/docs/catalog.md)
@@ -18,7 +24,7 @@
 
 [复制给我的 AI](https://themajunjian.github.io/starpage-post/?view=guide#ai) · [AI 教程](https://themajunjian.github.io/starpage-post/ai.txt) · [工具与样例索引](https://themajunjian.github.io/starpage-post/ai.json) · [离线演练和交接](docs/ai.md)
 
-作者只需说明本次要做什么。让 AI 用官方样例演练，或交给它已确认的成稿准备本地副本。等你明确要求发布时，才进入公开流程。漫画、小说和电影漫画预告共用上面的入口。各样例压缩包从 `START_HERE.txt` 开始。
+作者只需说明本次要做什么。让 AI 用官方样例演练，或交给它已确认的成稿准备本地副本。等你明确要求发布时，才进入公开流程。漫画、小说、动画短剧和电影漫画预告共用上面的入口。各样例压缩包从 `START_HERE.txt` 开始。
 
 [带字成稿与剧本教学](docs/printed.md) · [原图逐句试读](https://themajunjian.github.io/starpage-post/?sample=printed&ch=1&page=2&focus=transcript&cue=mine&lang=en&images=0) · [把这段交给创作者 AI](https://themajunjian.github.io/starpage-post/kit/PRINTED_PROMPT.txt) · [离线包](https://themajunjian.github.io/starpage-post/kit/printed-template.zip)
 
@@ -36,7 +42,7 @@
 
 **创作者专注于创作，AI 负责整理和发布，邮局负责阅读和分发。**
 
-星页邮局是一款支持漫画、网文小说和电影漫画预告的静态阅读器。创作者把已完成的章节保存在自己的 GitHub 公开仓库，读者打开链接就能阅读、切换译文、收藏和续读。作者可以自行整理，也可以把确认过的成稿交给 AI。发布提示词保留作者的内容、风格和编排，只处理文件、获准的翻译、检查、发布和上架。
+星页邮局是一款支持漫画、网文小说、动画短剧和电影漫画预告的静态阅读器。创作者把已完成的章节保存在自己的 GitHub 公开仓库，读者打开链接就能阅读、切换译文、收藏和续读。作者可以自行整理，也可以把确认过的成稿交给 AI。发布提示词保留作者的内容、风格和编排，只处理文件、获准的翻译、检查、发布和上架。
 
 [打开书城](https://themajunjian.github.io/starpage-post/) · [读小说《借星人》](https://themajunjian.github.io/starpage-post/?sample=stars) · [读漫画《风的来信》](https://themajunjian.github.io/starpage-post/?sample=wind) · [发布前检查](https://themajunjian.github.io/starpage-post/?view=check) · [给 Codex 和其他 AI 的入口](https://themajunjian.github.io/starpage-post/llms.txt)
 
@@ -74,7 +80,7 @@
 
 ## 让 AI 帮忙维护上架作品
 
-**首次上架时就能记住。** 漫画、小说和预告的发布提示词已包含这一步。已有成稿可直接用[首次上架提示词](https://themajunjian.github.io/starpage-post/kit/LISTING_PROMPT.txt)，也可以在[发布指南](https://themajunjian.github.io/starpage-post/?view=guide#listing)检查公开清单。需要 AI 记住后续维护时可另选本地记录。作者同意后，AI 会把这部作品的公开位置和维护约定合并到创作仓库的 `AGENTS.md`。即使还在等上架审核，也能先保存。
+**首次上架时就能记住。** 漫画、小说、视频和预告的发布提示词已包含这一步。已有成稿可直接用[首次上架提示词](https://themajunjian.github.io/starpage-post/kit/LISTING_PROMPT.txt)，也可以在[发布指南](https://themajunjian.github.io/starpage-post/?view=guide#listing)检查公开清单。需要 AI 记住后续维护时可另选本地记录。作者同意后，AI 会把这部作品的公开位置和维护约定合并到创作仓库的 `AGENTS.md`。即使还在等上架审核，也能先保存。
 
 **创作期间不打扰。** 在同一工作区说「再画一篇番外」时，AI 只负责创作。番外定稿后，你说「把这篇番外发布到星页邮局」，读取约定的 AI 才会核对公告、检查发布文件并按授权发布。无需等全书完结，也无需再次复制提示词。
 
@@ -224,7 +230,7 @@ https://themajunjian.github.io/starpage-post/?repo=OWNER/REPO
 https://themajunjian.github.io/starpage-post/?repo=OWNER/REPO&path=comics/book&ref=main&ch=2&page=1
 ```
 
-**[一个公开仓库可以放多部作品](docs/catalog.md#一个仓库可以放多少部作品)。** 每本一个目录。漫画和预告各有 `comic.json`，小说用 `novel.json`。同一部作品的卷、话和番外沿用一份清单。可以直接粘贴父目录地址，按本选择、上架和分享。不提供清单时，阅读器会尝试按图片目录分话、按数字排页，可在阅读设置里导出识别结果。详见[格式和目录说明](docs/format.md)、[JSON Schema](public/kit/comic.schema.json) 和[完整清单](public/samples/wind/comic.json)。
+**[一个公开仓库可以放多部作品](docs/catalog.md#一个仓库可以放多少部作品)。** 每本一个目录。漫画和预告各有 `comic.json`，小说用 `novel.json`，视频用 `video.json`。同一部作品的卷、话和番外沿用一份清单。可以直接粘贴父目录地址，按本选择、上架和分享。不提供清单时，阅读器会尝试按图片目录分话、按数字排页，可在阅读设置里导出识别结果。详见[格式和目录说明](docs/format.md)、[JSON Schema](public/kit/comic.schema.json) 和[完整清单](public/samples/wind/comic.json)。
 
 ## 访问与隐私
 
@@ -232,7 +238,7 @@ https://themajunjian.github.io/starpage-post/?repo=OWNER/REPO&path=comics/book&r
 - 私有作品可以在本机下载或克隆后，选择「打开仓库 → 本地文件夹」。浏览器读取本地副本，不上传文件，不生成公开链接。刷新后需要重新选择。
 - 阅读器不保存反馈草稿，公开提交的 Issue 由 GitHub 保存。GitHub 渠道预览时会查询公开仓库的状态。点击前往 GitHub 后，草稿会进入 GitHub 网址和浏览记录，请勿填写敏感内容。
 - 在线作品的书架、收藏、阅读进度和偏好存放在当前浏览器。清除站点数据会重置这些记录。不同设备不会自动同步。
-- 没有写入 `comic.json` 或 `novel.json` 的文件，在公开仓库中仍然可被访问。请勿把私密草稿、密钥或不宜公开的原稿放入公开仓库。
+- 没有写入 `comic.json`、`novel.json` 或 `video.json` 的文件，在公开仓库中仍然可被访问。请勿把私密草稿、密钥或不宜公开的原稿放入公开仓库。
 
 ## 开发和校验
 

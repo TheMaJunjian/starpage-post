@@ -2,3 +2,5 @@
 *.webp binary
 *.wav binary
 *.woff2 binary
+*.mp4 binary
+*.webm binary

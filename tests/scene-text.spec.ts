@@ -90,7 +90,7 @@ test('the movie ticket translation and the broadcast stay separate, with origina
 test('real artwork switches, strip reflow and low bandwidth never put original coordinates on translated art or download a second image',async({page})=>{
   const requests:string[]=[]
   page.on('request',r=>{if (r.resourceType()==='image') requests.push(r.url())})
-  await page.goto(wind+'&lang=en&images=1')
+  await page.goto(wind+'&lang=en&images=1&quality=original')
   await expect(page.locator('.sheet.ok img')).toHaveAttribute('src',/translations\/en/)
   await expect(page.locator('.scene-hit')).toHaveCount(0)
   await button(page,'画内文字，1 处').click()

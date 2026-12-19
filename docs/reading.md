@@ -1,5 +1,7 @@
 # 阅读工具与作品导读
 
+[动画与短剧](video.md)可独立选集观看。已有漫画动画时，播放按钮在阅读栏，不挡住画面。逐格时只提供当前格，逐句时关联原句的片段等到该句才显示。结束后留在原位。有省流版的漫画首次优先加载小图，读者可在阅读设置里切换画质。
+
 已有图片或小说正文就能阅读。阅读工具会复用作品中的文字与位置。**书城收录、普通发布、继续连载均不要求新增标注。** 只有作者选择启用并确认公开范围时，才整理额外的导读。
 
 [漫画中的信封](https://themajunjian.github.io/starpage-post/?sample=wind&ch=1&page=2) · [同一段小说](https://themajunjian.github.io/starpage-post/?sample=wind-text&ch=1&p=9) · [逐格与逐句](https://themajunjian.github.io/starpage-post/?sample=ferry&ch=1&page=1&focus=linked&cue=why) · [给创作者 AI 的教程](https://themajunjian.github.io/starpage-post/kit/READING_PROMPT.txt)
@@ -35,7 +37,7 @@
 | 09 书内搜索 | 漫画的 `text`、`alt`、逐句对白、画内文字、口述和已有译文。小说按正文或所选译文搜索 | 默认只看已读。全书搜索可能剧透，小说会逐章下载，可停止。分批显示全部匹配结果。不会偷偷对图片做文字识别 |
 | 15 点句听读与复读 | 点句子、调语速、单句复读或连续朗读。可切换现有语种，有明确逐句对应时显示原句 | 使用设备或浏览器的语音，有些语音需要联网。没有合适语音时可看文字。小说译文按各自段落显示，不猜测段落对应关系 |
 | 16 漫画口述 | 按已有画面说明、动作说明、角色、台词和画内字组织听读内容 | 逐句时默认只读当前内容。读者可主动展开全页。只有图片时不推断动作或补写对白 |
-| 18 多格式导出 | 作者从已选择的本地成稿另存 CBZ、EPUB 或 TXT | 不提供读者整书抓取。只下载到本机，不会自动提交到 GitHub |
+| 18 多格式导出 | 作者从已选择的本地成稿另存 CBZ、EPUB 或 TXT | 另有[读者单部离线包](offline.md)，按清单手动下载，首次优先省流。只保存到本机 |
 
 **漫画另存** 在本地试读的发布包确认页展开「另存为 CBZ 漫画」。按已选择的原版或译图导出，缺译图时用原页。包含 [ComicInfo](https://anansi-project.github.io/docs/comicinfo/documentation)、[ACBF](https://github.com/ACBF-Advanced-Comic-Book-Format/ACBF) 元数据和有内容时的文字稿。原图可以保留画格的外轮廓和顺序。通用阅读器能否识别取决于各自支持，挖空、动态气泡、分层、导读、打赏和反馈不会跟随。请核对整页能否独立阅读。为保留宣传声明，预告不提供 CBZ。
 

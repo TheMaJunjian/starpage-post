@@ -6,6 +6,7 @@ const help=`星页邮局 · 增量发布与线上验收
 node release-review.mjs [纯发布目录] [选项]
   默认只在本机检查完整目录，输出 JSON。不上传、不改稿、不删除文件。
   --strict               提醒也视为不通过
+  --video                指定独立视频。只核对仓库文件，外部视频直链不联网
   --novel                指定小说。没有本地目录时可用于小说仓库或教学样例
   --require-trailer      要求漫画预告资料
   --snapshot 新文件.json  保存本地文件摘要，放在发布目录以外
@@ -28,12 +29,13 @@ function parse(args) {
     if (!flag.startsWith('-')&&!options.directory) {options.directory=flag;continue}
     const key=flag==='--require-trailer'?'trailer':flag.slice(2)
     if (Object.hasOwn(options,key)) throw new Error('参数重复。')
-    if (['--strict','--novel','--require-trailer','--catalog','--listed','--lite','--all'].includes(flag)) options[key]=true
+    if (['--strict','--video','--novel','--require-trailer','--catalog','--listed','--lite','--all'].includes(flag)) options[key]=true
     else if (['--snapshot','--previous','--delta','--published'].includes(flag)&&args[i+1]&&!args[i+1].startsWith('-')) {
       options[key]=args[++i]
     } else throw new Error('参数或取值有误，请用 --help 查看用法。')
   }
   if (!options.directory&&!options.published) throw new Error('请指定纯发布目录或 --published 公开地址。')
+  if(options.video&&(options.novel||options.trailer||options.lite))throw Error('独立视频不使用小说、漫画预告或省流图参数。')
   if (options.novel&&options.trailer) throw new Error('小说和漫画预告不能混用。')
   if (!options.directory&&(options.previous||options.delta||options.snapshot)) throw new Error('增量比较和快照需要完整本地发布目录。')
   if (!options.published&&(options.catalog||options.listed||options.all||options.lite)) throw new Error('线上选项需要 --published 公开地址。')

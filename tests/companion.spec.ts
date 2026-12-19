@@ -1,3 +1,4 @@
+import {liteAsset} from './liteAsset.ts'
 import { test, expect, type Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
@@ -65,10 +66,10 @@ test('jumping to the ending omits earlier hints; explicit reveal, branch return 
   await tools(p)
   await expect(p.locator('dialog')).toContainText('还记得信封上的字吗')
   await btn(p,'回看第 1 话 · 2 页').click()
-  await expect(sheet(p)).toHaveAttribute('src',/ch01\/002/)
+  await expect(sheet(p)).toHaveAttribute('src',liteAsset('wind','ch01/002.webp'))
   await expect(p).toHaveURL(/ch=3&page=2/)
   await p.getByRole('button',{name:/回到夹页/}).click()
-  await expect(sheet(p)).toHaveAttribute('src',/ch03\/002/)
+  await expect(sheet(p)).toHaveAttribute('src',liteAsset('wind','ch03/002.webp'))
 })
 test('a paragraph guide never transfers to a different translation and shared novel routes reopen',async({page:p,context})=>{
   await p.goto(novel+'&lang=en')
@@ -152,7 +153,7 @@ test('the shelf previews visited pages before continuing and deleting history ke
   await p.goto('./?sample=wind&ch=1&page=1')
   await expect(sheet(p)).toBeVisible();await p.waitForTimeout(560)
   await btn(p,'下一页').click()
-  await expect(sheet(p)).toHaveAttribute('src',/002/);await p.waitForTimeout(560)
+  await expect(sheet(p)).toHaveAttribute('src',liteAsset('wind','ch01/002.webp'));await p.waitForTimeout(560)
   await tools(p,'')
   await btn(p,'添加书签').click()
   await p.goto('./?view=shelf')

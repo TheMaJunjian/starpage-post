@@ -46,7 +46,7 @@ export function parseRegistrations(data:unknown):Registration[] {
     } else if (s.kind==='github'&&only(s,['kind','repo','ref','path'])&&typeof s.repo==='string'&&
         typeof s.ref==='string'&&typeof s.path==='string') {
       source=repoSource(s.repo,s.ref,s.path)
-      if (source.novel||source.file||source.ref!==s.ref||source.path!==s.path||repoId===INBOX_ID) throw invalid
+      if (source.video||source.novel||source.file||source.ref!==s.ref||source.path!==s.path||repoId===INBOX_ID) throw invalid
       bind(source.repo,repoId,'repo')
     } else throw invalid
     bind(login,userId,'user')
@@ -59,7 +59,7 @@ export function parseRegistrations(data:unknown):Registration[] {
 
 export const registrations=parseRegistrations(config)
 export function registrationFor(source:Source,routes=registrations) {
-  if (source.kind==='local'||(source.kind==='github'&&(source.novel||source.file))) return
+  if (source.kind==='local'||(source.kind==='github'&&(source.video||source.novel||source.file))) return
   // Both approved teaching layouts are editions of the same work.
   const key=source.kind==='sample'&&source.id==='ferry-pages'?'sample/ferry':sourceKey(source)
   return routes.find(r=>sourceKey(r.source)===key)

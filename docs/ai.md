@@ -22,6 +22,8 @@ AI 应按[首次上架提示词](../public/kit/LISTING_PROMPT.txt)第三节完�
 
 ## 选择适合这部作品的方式
 
+按定稿选一种清单即可。成片用 `video.json`，只想让漫画的一格动起来就沿用 `comic.json` 的原页，关联获准使用的 `clips`。AI 从 [VIDEO_PROMPT.txt](../public/kit/VIDEO_PROMPT.txt) 获得现成文件的检查和上架流程。无须为漫画配视频，也无须把短剧改成漫画。
+
 [先看方案](https://themajunjian.github.io/starpage-post/?view=guide&task=plan#ai)和[发布并上架](https://themajunjian.github.io/starpage-post/?view=guide&task=publish#ai)都提供三种准备方式。选「让 AI 判断」会优先保留现有文件。选择方式或点击复制本身都不会发帖。将发布委托发给你的 AI 后才授权它执行。
 
 | 方式 | 适合的情况 | 变动与核对成本 |
@@ -44,7 +46,7 @@ AI 应按[首次上架提示词](../public/kit/LISTING_PROMPT.txt)第三节完�
 
 [复制一句话](https://themajunjian.github.io/starpage-post/?view=guide#ai) · [AI 直接读的教程](https://themajunjian.github.io/starpage-post/ai.txt) · [机器可读索引](https://themajunjian.github.io/starpage-post/ai.json)
 
-先把下面一句贴到创作对话里。用同一个入口就能处理漫画、小说、电影漫画预告和翻译。AI 需要能打开链接，或者能读取你提供的样例包。
+先把下面一句贴到创作对话里。用同一个入口就能处理漫画、小说、[独立视频或可选漫画动画](video.md)、电影漫画预告和翻译。AI 需要能打开链接，或者能读取你提供的样例包。
 
 > 请读 https://themajunjian.github.io/starpage-post/ai.txt ，用官方样例了解星页邮局的发布流程。只学习，先告诉我你能代办什么，不运行工具、不碰我的文件、不发布。
 

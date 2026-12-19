@@ -131,6 +131,7 @@
                   "properties": {
                     "title": {"type":"string","maxLength":120},
                     "episode": {"type":"integer","minimum":0,"maximum":1000000},
+                    "clips": {"type":"array","minItems":1,"maxItems":64,"items":{"$ref":"#/$defs/clip"},"description":"可选成品动画。只关联同页已有的画格或原句，时间按整段视频秒数填写。"},
                     "audio": {"type":"object","minProperties":1,"propertyNames":{"pattern":"^[A-Za-z0-9][A-Za-z0-9_-]{0,47}$"},"additionalProperties":{"type":"string","maxLength":1024,"pattern":"^(?![./])(?!.*(?:/\\.|//))[^\\\\:?#%]+\\.(?:[Ww][Aa][Vv]|[Mm][Pp]3|[Mm]4[Aa]|[Oo][Gg][Gg]|[Oo][Pp][Uu][Ss]|[Ww][Ee][Bb][Mm])$"},"description":"可选原文配音，键为本页 dialogue.lines 或 transcript 的非停顿原句 id。"},
                     "transcript": {"$ref":"#/$defs/transcript"},
                     "src": {
@@ -194,6 +195,61 @@
     }
   },
   "$defs": {
+    "clip": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "src"
+      ],
+      "properties": {
+        "title": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "src": {
+          "oneOf": [
+            {
+              "type": "string",
+              "maxLength": 1024,
+              "pattern": "^(?![./])(?!.*(?:/\\.|//))[^\\\\:?#%\\u0000-\\u001f]+\\.(?:[Mm][Pp]4|[Ww][Ee][Bb][Mm])$"
+            },
+            {
+              "type": "string",
+              "maxLength": 2048,
+              "pattern": "^https://(?:[a-zA-Z0-9-]+\\.)+[A-Za-z][A-Za-z0-9-]+/[^\\\\\\s?#@<>]*\\.(?:[Mm][Pp]4|[Ww][Ee][Bb][Mm])$"
+            }
+          ]
+        },
+        "panelId": {
+          "$ref": "#/$defs/key"
+        },
+        "lineId": {
+          "$ref": "#/$defs/key"
+        },
+        "start": {
+          "type": "number",
+          "minimum": 0
+        },
+        "end": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "subtitles": {
+          "type": "object",
+          "minProperties": 1,
+          "maxProperties": 32,
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8}){0,3}$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "maxLength": 1024,
+            "pattern": "^(?![./])(?!.*(?:/\\.|//))[^\\\\:?#%\\u0000-\\u001f]+\\.[Vv][Tt][Tt]$"
+          }
+        }
+      }
+    },
     "authorRoute": {"type":"object","required":["id","title","stops"],"additionalProperties":false,"properties":{"id":{"$ref":"#/$defs/key"},"title":{"type":"string","minLength":1,"maxLength":80,"pattern":"\\S"},"description":{"type":"string","minLength":1,"maxLength":1000,"pattern":"\\S"},"revealAt":{"$ref":"#/$defs/readingPosition"},"stops":{"type":"array","minItems":2,"maxItems":64,"items":{"type":"object","required":["at"],"additionalProperties":false,"properties":{"at":{"$ref":"#/$defs/readingPosition"},"title":{"type":"string","minLength":1,"maxLength":80,"pattern":"\\S"}}}}}},
     "inkRegions": {"type":"array","minItems":1,"maxItems":16,"items":{"type":"object","required":["rect"],"additionalProperties":false,"properties":{"rect":{"$ref":"#/$defs/panel/properties/rect"},"outline":{"$ref":"#/$defs/ring"},"holes":{"$ref":"#/$defs/panel/properties/holes"}}}},
     "printedWords": {"type":"string","minLength":1,"maxLength":2000,"pattern":"\\S"},

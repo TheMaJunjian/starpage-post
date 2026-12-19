@@ -4,6 +4,8 @@ import { availableLanguages } from './editions.ts'
 import { filmStatus, releaseLabels, releaseText, type FilmStatus } from './trailer.ts'
 import { LITE_BRANCH, type LiteSource } from './lite.ts'
 
+import { describeVideo, subtitleLanguages, type Series } from './video.ts'
+
 export type Listing = Entry & {
   added: string
   intro: string
@@ -17,14 +19,14 @@ export type Listing = Entry & {
   edition?: string
 }
 export type Ranking = 'featured' | 'relevant' | 'recent' | 'short' | 'long' | 'title'
-export type Format = 'all' | 'novel' | 'comic' | 'single' | 'series' | 'preview'
+export type Format = 'all' | 'novel' | 'comic' | 'single' | 'series' | 'preview' | 'video'
 export type Filters = { query:string; tag:string; format:Format; release:FilmStatus|''; language:string; sort:Ranking }
 export type ReadingData = { entries: Entry[]; favorites: string[]; marks: Marks }
 
 export const rankings = {
   featured:'编辑推荐', relevant:'猜你喜欢', recent:'最近上架', short:'短篇优先', long:'长篇优先', title:'按书名',
 } as const
-export const formats = {all:'全部形式',novel:'小说',comic:'全部漫画',single:'短篇漫画',series:'多话漫画',preview:'漫画预告'} as const
+export const formats = {all:'全部形式',novel:'小说',comic:'全部漫画',single:'短篇漫画',series:'多话漫画',preview:'漫画预告',video:'动画短剧'} as const
 export const defaults:Filters = {query:'',tag:'',format:'all',release:'',language:'',sort:'featured'}
 export const metadata = (source:Source,comic:Comic) => ({
   ...describe({source,comic,key:sourceKey(source)}),
@@ -32,6 +34,13 @@ export const metadata = (source:Source,comic:Comic) => ({
   ...(comic.language && {language:comic.language}),
   ...(comic.lite && source.kind==='github' && {lite:{ref:LITE_BRANCH,path:source.path}}),
   translations:availableLanguages(comic).filter(l=>l.textCount||l.imageCount).map(item=>item.code),
+})
+
+export const videoMetadata=(source:Source,video:Series)=>({
+  ...describeVideo({video,source,key:sourceKey(source)}),
+  intro:video.description.split(/\r?\n/)[0].slice(0,220),
+  ...(video.language && {language:video.language}),
+  translations:subtitleLanguages(video.chapters),
 })
 
 export const novelMetadata=(source:Source,novel:Novel)=>({
@@ -69,12 +78,12 @@ export function matches(entry:Entry,query:string,intro='') {
   const terms=normalize(query).split(/\s+/).filter(Boolean)
   if (!terms.length) return true
   const text=normalize([entry.title,entry.author,...entry.tags,intro,
-    entry.source.kind==='github'?entry.source.repo:'',entry.novel?'小说 网文 '+(entry.status==='completed'?'完结':entry.status==='ongoing'?'连载':''):entry.preview?'电影预告 漫画预告 '+releaseText(entry.film):entry.count>1?'多话漫画':'短篇漫画'].join(' '))
+    entry.source.kind==='github'?entry.source.repo:'',entry.video?'动画 短剧 视频 '+(entry.status==='completed'?'完结':entry.status==='ongoing'?'连载':''):entry.novel?'小说 网文 '+(entry.status==='completed'?'完结':entry.status==='ongoing'?'连载':''):entry.preview?'电影预告 漫画预告 '+releaseText(entry.film):entry.count>1?'多话漫画':'短篇漫画'].join(' '))
   return terms.every(term=>text.includes(term))
 }
-export const formatOf=(entry:Entry):Format=>entry.novel?'novel':entry.preview?'preview':entry.count>1?'series':'single'
+export const formatOf=(entry:Entry):Format=>entry.video?'video':entry.novel?'novel':entry.preview?'preview':entry.count>1?'series':'single'
 export function matchesFormat(entry:Entry, format:Format) {
-  return format==='all' || (format==='comic' ? !entry.novel && !entry.preview : formatOf(entry)===format)
+  return format==='all' || (format==='comic' ? !entry.video && !entry.novel && !entry.preview : formatOf(entry)===format)
 }
 const genre=(tag:string)=>!['连载','完结','连载中','已完结','短篇','长篇','漫画预告'].includes(tag)
 export function genreTags(books: Listing[]) {

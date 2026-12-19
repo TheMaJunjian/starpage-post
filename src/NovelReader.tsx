@@ -1,3 +1,4 @@
+import { OfflineDownload } from './OfflineDownload.tsx'
 import { lazy, memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { ArrowLeft, ArrowUp, BookOpen, Bookmark, Check, ChevronLeft, ChevronRight, ExternalLink, Languages, Library, List, Search, Share2, SlidersHorizontal } from 'lucide-react'
 import { message, type Progress } from './model.ts'
@@ -386,6 +387,7 @@ export default function NovelReader({book,initial,dark,leave,saved,favorite,reco
     </Modal>}
     {panel==='settings' && <Modal title="阅读设置" variant="novel-options" close={close}>
       <button className="link nt-entry" onClick={()=>{flush.current();setPanel('tools')}}><Library size={16}/>阅读工具 · 书签、听读与搜索</button>
+      <OfflineDownload book={book}/>
       <Settings prefs={prefs} dark={dark} reduce={reduce} photo={photo} change={change} unsaved={unsaved}/>
     </Modal>}
     {panel==='languages' && <Modal title="切换译文" close={close}>

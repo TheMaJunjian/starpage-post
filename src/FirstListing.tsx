@@ -16,7 +16,7 @@ export function FirstListing({source,format}:{source?:RepoSource;format:UpdateWo
   const sample=source?.repo.toLowerCase()===PROJECT.toLowerCase()
   // Do not pass raw user input, URL credentials, query strings or a demo as the publication target.
   const target=source && !sample && !source.file ? source : undefined
-  const eligible=target&&format!=='novel'
+  const eligible=target&&format!=='novel'&&format!=='video'
   const login=account.trim().replace(/^@/,'')
   const requesting=eligible&&mail==='request'
   const invalid=requesting&&!validLogin(login)
@@ -34,7 +34,7 @@ export function FirstListing({source,format}:{source?:RepoSource;format:UpdateWo
   return <section className="prompt-box listing-prompt" aria-label="首次上架">
     <div>
       <h3><BookMarked size={18}/>首次上架，让 AI 记住这部作品</h3>
-      <p>创作期间不查公告。定稿后，等你说「{format==='preview'?'发布这版预告':format==='comic'?'发布这一话':'发布这一章'}」，AI 才核对发布要求。</p>
+      <p>创作期间不查公告。定稿后，等你说「{format==='video'?'发布这一集':format==='preview'?'发布这版预告':format==='comic'?'发布这一话':'发布这一章'}」，AI 才核对发布要求。</p>
       {target && <p className="listing-target">已带入公开地址　{target.repo} · {target.ref==='HEAD'?'默认分支':target.ref}{target.path && ' / '+target.path}</p>}
       {sample && <p>示例地址不会作为你的上架目标。</p>}
       {source?.file && <p>单篇文件可直接试读。申请上架前请先准备含 novel.json 的作品目录。</p>}
@@ -60,7 +60,7 @@ export function FirstListing({source,format}:{source?:RepoSource;format:UpdateWo
           {invalid&&account?<p className="form-error" role="alert">请填一个 GitHub 个人用户名，勿填链接、邮箱或团队名。</p>:
             <p className="listing-scope">将公开用户名。这里只生成申请提示词，提交后还需星页核实。可随时申请停用。</p>}
         </>}
-      </div>:!target&&!sample&&format!=='novel'&&<p className="listing-scope">填入公开作品地址后，还可单独选择星页邮差的作者提醒。</p>}
+      </div>:!target&&!sample&&format!=='novel'&&format!=='video'&&<p className="listing-scope">填入公开作品地址后，还可单独选择星页邮差的作者提醒。</p>}
     </div>
     {invalid?<p className="listing-scope">填写用户名后即可生成提示词，也可选择稍后由 AI 询问。</p>:
       <CopyText text={prompt} label="首次上架提示词" download="下载首次上架提示词" filename="starpage-listing.txt"/>}

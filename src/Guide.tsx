@@ -2,8 +2,8 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { ArrowUpRight, BookOpen, Clapperboard, Crosshair, ChevronDown, ClipboardCheck, Download, FolderOpen, Globe2, Heart, Link2, LockKeyhole, MessageSquarePlus, Sparkles } from 'lucide-react'
 import { SupportFields } from './SupportPanel.tsx'
 import { supportFromFields, type SupportLinks } from './support.ts'
-import type { Work } from './novel.ts'
-import { example, novelExample, parseRepo, PROJECT_URL, readerLink } from './sources.ts'
+import type { LibraryWork as Work } from './video.ts'
+import { example, novelExample, videoExample, parseRepo, PROJECT_URL, readerLink } from './sources.ts'
 import { CopyButton } from './ui.tsx'
 import { inboxUrl } from './postman.ts'
 import { downloadBlob } from './library.ts'
@@ -12,6 +12,7 @@ import { AiGuide, GuidedCopy } from './AiGuide.tsx'
 import { SceneLesson } from './SceneLesson.tsx'
 import ListingCheck from './ListingCheck.tsx'
 import type { Collection } from './listingPreview.ts'
+import { VideoGuide } from './VideoGuide.tsx'
 import { FirstListing } from './FirstListing.tsx'
 
 const NovelGuide=lazy(()=>import('./NovelGuide.tsx'))
@@ -38,7 +39,7 @@ const manifest = JSON.stringify({
     { title: '灯塔之夜', pages: ['ch02/001.webp','ch02/002.webp'] },
   ],
 }, null, 2)
-export function LinkBuilder({read, trailer=false, novel=false}: {novel?:boolean; read: (s: RepoSource) => void; trailer?:boolean}) {
+export function LinkBuilder({read, trailer=false, novel=false, video=false}: {novel?:boolean;video?:boolean; read: (s: RepoSource) => void; trailer?:boolean}) {
   const [address, setAddress] = useState('')
   const [attempt, setAttempt] = useState(false)
   const [collection,setCollection]=useState<Collection>()
@@ -47,14 +48,19 @@ export function LinkBuilder({read, trailer=false, novel=false}: {novel?:boolean;
   const result = useRef<HTMLInputElement>(null)
   let source: RepoSource | undefined
   let error = ''
-  try { source = parseRepo(address); if (novel) source={...source,novel:true} } catch (e) { error = message(e) }
+  try {
+    const item=parseRepo(address)
+    if(video&&(item.novel||/\/comic\.json$/.test(address.trim()))||novel&&item.video||trailer&&item.video)
+      throw Error('请核对清单与本次选择的作品形式。')
+    source=video?{...item,video:true}:novel?{...item,novel:true}:item
+  }catch(e){error=message(e)}
   if(collection) source=collection.paths.find(s=>sourceKey(s)===picked)
   const link = source && readerLink(source)
-  const explicit=/\/(?:comic|novel)\.json$/i.test(address.trim().split(/[?#]/)[0])
-  const browse=collection||explicit?undefined:novel?'novel':trailer?'comic':'all'
-  const format=source?.novel||novel?'novel':trailer||isTrailer?'preview':'comic'
+  const explicit=/\/(?:comic|novel|video)\.json$/i.test(address.trim().split(/[?#]/)[0])
+  const browse=collection||explicit?undefined:video?'video':novel?'novel':trailer?'comic':'all'
+  const format=source?.video||video?'video':source?.novel||novel?'novel':trailer||isTrailer?'preview':'comic'
   return <div id="listing"><div className="guide-builder">
-    <p className="hint">每本一份清单，漫画和预告用 comic.json，小说用 novel.json。同库多本可填父目录，点「检查能否上架」逐本选择。</p>
+    <p className="hint">每本一份清单，漫画和预告用 comic.json，小说用 novel.json，视频用 video.json。同库多本可填父目录，点「检查能否上架」逐本选择。</p>
     <label className="field">GitHub 公开仓库或作品目录链接
       <input value={address} placeholder="https://github.com/用户名/仓库名" spellCheck={false}
         onChange={e => { setAddress(e.target.value); setAttempt(false); setCollection(undefined); pick(''); confirmTrailer(false) }} onBlur={() => setAttempt(true)}/>
@@ -65,7 +71,7 @@ export function LinkBuilder({read, trailer=false, novel=false}: {novel?:boolean;
         <select value={picked} onChange={e=>{pick(e.target.value);confirmTrailer(false)}}>
           <option value="">找到 {collection.paths.length} 份作品清单，请选择</option>
           {collection.paths.map(s=><option key={sourceKey(s)} value={sourceKey(s)}>
-            {[s.path,s.novel?'novel.json':'comic.json'].filter(Boolean).join('/')}
+            {[s.path,s.video?'video.json':s.novel?'novel.json':'comic.json'].filter(Boolean).join('/')}
           </option>)}
         </select>
       </label>
@@ -75,13 +81,13 @@ export function LinkBuilder({read, trailer=false, novel=false}: {novel?:boolean;
       <label className="field">读者链接<input ref={result} readOnly value={link} onFocus={e => e.currentTarget.select()}/></label>
       <p className="hint">链接根据地址生成，请在分享前打开并检查作品内容。</p>
       <div className="guide-buttons">
-        <button className="secondary" onClick={() => read(source)}><BookOpen size={17}/>试读</button>
+        <button className="secondary" onClick={() => read(source)}><BookOpen size={17}/>{source.video?'试播':'试读'}</button>
         <CopyButton text={link} onFail={() => result.current?.select()}/>
       </div>
       <ListingCheck source={source} key={sourceKey(source)} browse={browse} collection={collection}
         discovered={setCollection} confirmTrailer={confirmTrailer}/>
-  </> : !collection&&<button className="link" onClick={() => setAddress(novel ? novelExample : trailer ? PROJECT_URL+'/tree/main/public/samples/fog' : example)}>
-      用《{novel?'借星人':trailer?'雾里多了一站':'风的来信'}》试一试
+  </> : !collection&&<button className="link" onClick={() => setAddress(video?videoExample:novel ? novelExample : trailer ? PROJECT_URL+'/tree/main/public/samples/fog' : example)}>
+      用《{video?'灯塔来信':novel?'借星人':trailer?'雾里多了一站':'风的来信'}》试一试
     </button>}
   </div>
   {(!collection||source)&&<FirstListing key={source?sourceKey(source):'generic'} source={source}
@@ -91,9 +97,11 @@ export function LinkBuilder({read, trailer=false, novel=false}: {novel?:boolean;
 
 export default function Guide({add, read, check, preview}: {preview:(work:Work)=>void; add: () => void; read: (s: RepoSource) => void; check:()=>void}) {
   const [novel,setNovel]=useState(()=>location.hash==='#novel')
-  function switchFormat(next:boolean) {
+  const [video,setVideo]=useState(()=>location.hash==='#video')
+  function switchFormat(next:boolean,screen=false) {
+    setVideo(screen)
     setNovel(next)
-    history.replaceState(history.state,'',location.pathname+location.search+(next?'#novel':''))
+    history.replaceState(history.state,'',location.pathname+location.search+(screen?'#video':next?'#novel':''))
     window.scrollTo(0,0)
   }
   const prompt = useRef<HTMLTextAreaElement>(null)
@@ -113,6 +121,7 @@ export default function Guide({add, read, check, preview}: {preview:(work:Work)=
   useEffect(()=>{
     const reveal=()=>{
       setNovel(location.hash==='#novel')
+      setVideo(location.hash==='#video')
       if (location.hash==='#feedback') {
         const feedback=document.querySelector<HTMLDetailsElement>('details#feedback')
         if (feedback) {feedback.open=true;feedback.scrollIntoView({block:'start'})}
@@ -144,10 +153,11 @@ export default function Guide({add, read, check, preview}: {preview:(work:Work)=
   const selected = (settings?settings+'\n\n':'')+(translate ? __TRANSLATE_PROMPT__ : __PROMPT__)
   return <main className="shell guide">
     <div className="guide-switch segments" role="group" aria-label="发布形式">
-      <button aria-pressed={!novel} className={!novel?'active':''} onClick={()=>switchFormat(false)}>发布漫画</button>
+      <button aria-pressed={!novel&&!video} className={!novel&&!video?'active':''} onClick={()=>switchFormat(false)}>发布漫画</button>
       <button aria-pressed={novel} className={novel?'active':''} onClick={()=>switchFormat(true)}>发布小说</button>
+      <button aria-pressed={video} className={video?'active':''} onClick={()=>switchFormat(false,true)}>发布视频</button>
     </div>
-    {novel ? <Suspense fallback={<p role="status">正在打开小说发布工具…</p>}>
+    {video?<VideoGuide check={check}><LinkBuilder read={read} video/></VideoGuide>:novel ? <Suspense fallback={<p role="status">正在打开小说发布工具…</p>}>
       <NovelGuide preview={preview} check={check}><LinkBuilder read={read} novel/></NovelGuide>
     </Suspense> : <>
     <div className="guide-intro comic-intro">
@@ -219,7 +229,8 @@ export default function Guide({add, read, check, preview}: {preview:(work:Work)=
           {translate && <a className="link demo-translation" href="?sample=wind&ch=1&page=1&lang=en"><BookOpen size={16}/>试读中英对照版</a>}
         </section>
         <SceneLesson/>
-        <section id="dialogue" className="guided-example" aria-labelledby="guided-heading">
+        <p>已有动画时，可只关联原稿中的一格或一句。<a className="link" href="?sample=tide&ch=1&page=1&focus=panels&cue=dawn">试播《纸船的回信》第二格</a> · <a className="link" href="#video">查看视频发布说明</a></p>
+        <section id="dialogue"  className="guided-example" aria-labelledby="guided-heading">
           <div className="guided-intro">
             <a className="guided-cover" href="?sample=ferry&ch=1&page=1" aria-label="打开旁读样例">
               <img loading="lazy" src="./samples/ferry/pier.webp" alt="黄昏码头，阿宁看见了林舟" width="764" height="508"/>
@@ -371,7 +382,7 @@ export default function Guide({add, read, check, preview}: {preview:(work:Work)=
           <a className="link" href={PROJECT_URL+'/blob/main/docs/compression.md'} target="_blank" rel="noreferrer">省流版教程<ArrowUpRight size={15}/></a>
         </div>
         <h3>让读者在书城发现作品</h3>
-        <p>成稿交给 AI，选「发布并上架」。作品已经公开时，任何人都可以提交 comic.json 或 novel.json 的 GitHub 文件链接。通过检查后会自动收录，处理结果回到原帖。</p>
+        <p>成稿交给 AI，选「发布并上架」。作品已经公开时，任何人都可以提交 comic.json、novel.json 或 video.json 的 GitHub 文件链接。通过检查后会自动收录，处理结果回到原帖。</p>
         <p>署名从清单读取，封面与正文留在原仓库。自动收录不会开通提醒或进入首页推荐。作品仓库无需开启 Issues。<a className="link" href="?view=updates">作品更新清单</a>。</p>
         <div className="guide-buttons">
           <a className="primary" href="#listing">检查作品清单<ArrowUpRight size={16}/></a>

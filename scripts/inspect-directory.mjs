@@ -7,18 +7,20 @@ import {
   badEncoding, inspectComic, tooLarge,
 } from '../src/checks.ts'
 
+import { inspectVideo } from '../src/videoChecks.ts'
 import {inventory, examine} from './image-files.mjs'
 
 export function inspectDirectory(root, options={}) {
   const excluded={count:0}
   const files = new Set(inventory(root,'',excluded))
-  const novel=options.novel || (!options.infer && !files.has('comic.json') && [...files].some(f=>f.toLowerCase()==='novel.json'))
-  const name=novel?'novel.json':'comic.json'
-  const inspect=novel?inspectNovel:inspectComic
+  const novel=options.novel || (!options.video && !options.infer && !files.has('comic.json') && [...files].some(f=>f.toLowerCase()==='novel.json'))
+  const video=options.video || (!novel && !options.infer && !files.has('comic.json') && [...files].some(f=>f.toLowerCase()==='video.json'))
+  const name=video?'video.json':novel?'novel.json':'comic.json'
+  const inspect=video?inspectVideo:novel?inspectNovel:inspectComic
   const optionsForCheck = {
     release:options.release,excludedEntries:excluded.count,requireTrailer:options.requireTrailer,
     strict:options.strict,required:options.required,scope:'local',files,
-    inspect:path=>examine(path,join(root,path)),
+    inspect:(path,media)=>examine(path,join(root,path),media),
   }
   let text
   if (options.infer) {

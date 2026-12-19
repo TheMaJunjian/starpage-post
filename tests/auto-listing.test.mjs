@@ -6,6 +6,7 @@ import { autoTitle, formBody, listingForm, manifestLink, publishRequest, submiss
 import { PROJECT, PUBLIC_URL, readerLink, repoSource, rawUrl } from '../src/sources.ts'
 import { publishModes, planRequest } from '../src/publishChoices.ts'
 import { inspectComic } from '../src/checks.ts'
+import { inspectVideo } from '../src/videoChecks.ts'
 import { inspectNovel } from '../src/novelChecks.ts'
 import { sourceKey } from '../src/model.ts'
 import { INBOX_ID } from '../src/postman.ts'
@@ -33,15 +34,15 @@ const env={GITHUB_REPOSITORY:PROJECT,GITHUB_REPOSITORY_ID:String(INBOX_ID),GITHU
   GITHUB_ACTIONS:'true',GITHUB_SHA:main,GITHUB_REF:'refs/heads/main',GITHUB_EVENT_NAME:'issues',
   GITHUB_ACTOR:actor.login,GITHUB_TRIGGERING_ACTOR:actor.login,GITHUB_ACTOR_ID:String(actor.id)}
 function fixture(id='ferry',custom,path=bookSource.path) {
-  const novel=id==='stars'
-  const s={...bookSource,path,...(novel&&{novel:true})}
+  const novel=id==='stars',video=id==='beacon'
+  const s={...bookSource,path,...(video&&{video:true}),...(novel&&{novel:true})}
   const api=root+s.repo
   const folder='public/samples/'+id+'/'
-  const name=manifestName(novel)
+  const name=manifestName(novel,video)
   const manifest=custom??JSON.parse(load(folder+name))
-  const {comic,novel:story}=(novel?inspectNovel:inspectComic)({text:JSON.stringify(manifest),scope:'manifest'})
-  const book=story??comic
-  const paths=book?assetsOf(book,novel):[]
+  const {comic,novel:story,video:movie}=(video?inspectVideo:novel?inspectNovel:inspectComic)({text:JSON.stringify(manifest),scope:'manifest'})
+  const book=movie??story??comic
+  const paths=book?assetsOf(book,novel,video):[]
   const repo={id:75,full_name:s.repo,owner:{id:17,type:'Organization'},visibility:'public',private:false,fork:false,default_branch:'main'}
   const tip={name:'main',commit:{sha:revision,commit:{tree:{sha:treeId}}}}
   const tree={truncated:false,sha:treeId,tree:[]}
@@ -64,7 +65,7 @@ function fixture(id='ferry',custom,path=bookSource.path) {
 }
 
 test('any reader can index an existing GitHub manifest without claiming authorship, write permission or feature flags',async()=>{
-  for (const id of ['ferry','stars','fog']) {
+  for (const id of ['ferry','stars','fog','tide','beacon']) {
     const f=fixture(id)
     const result=await checkListing(f.issue,empty,f.read)
     assert.equal(result.total,f.paths.length)
@@ -78,6 +79,7 @@ test('any reader can index an existing GitHub manifest without claiming authorsh
     assert.deepEqual(item.community,{issue:32})
     assert.deepEqual(item.source,f.s)
     assert.equal(!!item.novel,id==='stars')
+    assert.equal(!!item.video,id==='beacon')
     assert.equal(!!item.preview,id==='fog')
     assert.equal(result.entry.ownerId,17)
     assert.equal(item.added,today())
@@ -377,4 +379,42 @@ test('the admission workflow queues requests and cannot run repository code from
   assert.doesNotMatch(yml,/pull_request_target|actions: write|npm (ci|i\b|install)|secrets\.|run: [^\n]*\$\{\{/)
   assert.equal(yml.match(/persist-credentials: false/g)?.length,4)
   assert.match(load('.github/workflows/pages.yml'),/workflow_call:/)
+})
+
+test('independent episodes pass the same admission stages, round-trip exact metadata and keep video URLs out of the catalog',async()=>{
+  for(const custom of [undefined,{title:'外站短剧',author:'作者',description:'一封来信',tags:['悬疑'],chapters:[{src:'https://cdn.example.net/show.mp4'}]}]){
+    const f=fixture('beacon',custom)
+    const {api,box}=service(f)
+    assert.equal(parseApplication(f.issue).video,true)
+    const check=await screen(f.issue,empty,f.read)
+    assert.equal(check.status,'ready')
+    assert.equal(check.total,custom?0:7)
+    const result=await register(f.issue,check.candidate,main,api,f.read,encoded(empty))
+    assert.equal(result.status,'registered')
+    const catalog=buildCatalog(undefined,box.stored)
+    assert.ok(matches(f.issue,catalog,box.stored))
+    const entry=catalog.works.at(-1)
+    assert.equal(entry.video,true)
+    assert.equal(entry.pages,0)
+    assert.equal(entry.count,custom?1:2)
+    assert.deepEqual(entry.translations,custom?[]:['zh-Hans','en'])
+    assert.doesNotMatch(JSON.stringify(entry),/\.mp4|\.webm|\.vtt|cdn\.example/)
+    assert.match(readerLink(entry.source),/format=video/)
+    assert.equal(prepareUpdates(catalog).feed.projects.at(-1).works[0].format,'video')
+    assert.equal(matches(issueFor(bookSource),catalog,box.stored),false)
+    assert.equal((await screen({...f.issue,number:33},box.stored,f.read)).status,'duplicate')
+    assert.equal((await screen({...f.issue,number:33},{...empty,withdrawn:[{repo:f.s.repo,path:f.s.path,video:true}]},f.read)).status,'review')
+    const comic=fixture()
+    assert.equal((await screen({...comic.issue,number:35},box.stored,comic.read)).status,'ready')
+  }
+})
+test('video admission rejects missing captions, disguised assets and direct movie submissions',async()=>{
+  const f=fixture('beacon')
+  f.tree.tree=f.tree.tree.filter(row=>!row.path.endsWith('night.en.vtt'))
+  assert.equal((await screen(f.issue,empty,f.read)).status,'assets')
+  const invalid=fixture('beacon',{...f.manifest,chapters:[{src:'bad.mp4'}]})
+  assert.equal((await screen(invalid.issue,empty,invalid.read)).status,'assets')
+  assert.throws(()=>parseApplication({...f.issue,body:'https://cdn.example.net/file.mp4'}))
+  const broken=fixture('beacon',{...f.manifest,chapters:[{src:'https://localhost/movie.mp4'}]})
+  assert.equal((await screen(broken.issue,empty,broken.read)).status,'manifest')
 })

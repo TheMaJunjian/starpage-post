@@ -2,7 +2,7 @@ import { PUBLIC_URL } from './sources.ts'
 import { publishRequest } from './autoListing.ts'
 
 export type PublishMode='auto'|'map'|'copy'|'enhance'
-export type Medium='comic'|'novel'|'preview'
+export type Medium='comic'|'novel'|'preview'|'video'
 type Choice={label:string;cost:string;detail:string;publish:string;plan:string}
 const url=PUBLIC_URL+'ai.txt'
 const authorized='我确认有权公开这部定稿，请按 '+url+' '
@@ -35,7 +35,8 @@ export const publishModes:Record<PublishMode,Choice>={
   },
 }
 export const enhanceHints:Record<Medium,string>={
-  comic:'例如用画格坐标逐格阅读、用剧本做对白稿、用现成录音同步配音。',
+  comic:'例如用坐标逐格阅读，用剧本做对白稿，或关联现成录音、短片。',
+  video:'例如复用已有分集、原视频和多语言字幕，不另做漫画或小说。',
   novel:'例如复用已有分章、段落译文、导读线索和逐句配音。',
   preview:'例如用已核准的无剧透预告画格、台词、画内译文和配音。',
 }

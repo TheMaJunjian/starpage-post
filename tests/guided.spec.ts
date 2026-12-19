@@ -41,7 +41,7 @@ test('the creator guide and the download lead to the same teaching book, outside
 test('seek and hide speech, switch artwork on demand, follow a speaker, change language and open the next chapter',async({page})=>{
   const requests:string[]=[]
   page.on('request',r=>{if(r.url().includes('/samples/ferry/')) requests.push(r.url().split('/').pop()!)})
-  await page.goto(start)
+  await page.goto(start+'&quality=original')
   await openFrame(page)
   await expect(speech(page)).toHaveCount(0)
   await expect(page.locator('.guided-list')).not.toContainText('明早。')
@@ -119,7 +119,7 @@ test('seek and hide speech, switch artwork on demand, follow a speaker, change l
 
 test('panel reading uses the original sheet, advances through three crops and exits to plain reading',async({page})=>{
   await page.setViewportSize({width:320,height:568})
-  await page.goto(start+'&focus=panels&cue=dusk')
+  await page.goto(start+'&focus=panels&cue=dusk&quality=original')
   await openFrame(page)
   await asset(page,'dusk')
   const frame=page.locator('.guided-frame')
@@ -149,7 +149,7 @@ test('panel reading uses the original sheet, advances through three crops and ex
 test('offline picture failures fall back from layers to frame, clean art, then the original without a duplicate bubble',async({page})=>{
   let fail=true, onlyLayers=false
   await page.route('**/samples/ferry/*.webp',r=>fail&&!r.request().url().endsWith('/dusk.webp')&&(!onlyLayers||!r.request().url().endsWith('/invite.webp'))?r.abort():r.continue())
-  await page.goto(fifth)
+  await page.goto(fifth+'&quality=original')
   await asset(page,'dusk')
   await openFrame(page)
   await expect(page.locator('.guided-warning')).toContainText('原页')

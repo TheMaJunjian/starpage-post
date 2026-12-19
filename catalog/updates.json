@@ -2,6 +2,16 @@
   "version": 1,
   "updates": [
     {
+      "id": "2026-12-video-playback",
+      "date": "2026-12-19",
+      "scope": "all",
+      "level": "info",
+      "title": "动画短剧可独立上架，漫画可选配单格动画",
+      "summary": "视频可用 video.json 分集发布。漫画可选用 clips 关联现成动画，沿用原有清单和阅读位置。一部作品只需一种形式。有省流版时首次阅读优先省流。读者可手动下载单部离线包，外站片源不打包。已有作品无需改稿、重新压图或重新上架。",
+      "steps": [],
+      "guide": "video"
+    },
+    {
       "id": "2026-12-auto-listing",
       "date": "2026-12-19",
       "scope": "all",

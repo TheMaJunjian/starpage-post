@@ -68,11 +68,11 @@ export async function register(issue,encoded,head,api,read=publicBytes,old=readF
   requireThat(sha(head)&&typeof encoded==='string'&&encoded.length<64000)
   const source=parseApplication(issue)
   const repo=await repoInfo(read,source)
-  const s=repoSource(repo.full_name,source.ref==='HEAD'?repo.default_branch:source.ref,source.path,!!source.novel)
+  const s=repoSource(repo.full_name,source.ref==='HEAD'?repo.default_branch:source.ref,source.path,!!source.novel,!!source.video)
   const entry=JSON.parse(Buffer.from(encoded,'base64').toString('utf8'))
   const {sha:revisionId}=await revision(read,s)
   requireThat(entry.revision===revisionId,'changed')
-  const name=s.novel?'novel.json':'comic.json'
+  const name=s.video?'video.json':s.novel?'novel.json':'comic.json'
   const bytes=await read(rawUrl({...s,ref:revisionId},name),MAX_MANIFEST)
   const work=catalogEntry(s,new TextDecoder('utf-8',{fatal:true}).decode(bytes),entry.work.added)
   const exact={work,revision:revisionId,ownerId:repo.owner.id,repoId:repo.id,issue:issue.number}
@@ -90,10 +90,10 @@ export function matches(issue,index,records) {
   const row=records.entries.find(e=>e.issue===issue.number)
   if (!row||index?.version!==1||!Array.isArray(index.works)) return false
   const {work}=row
-  const source=repoSource(work.repo,work.ref,work.path,!!work.novel)
+  const source=repoSource(work.repo,work.ref,work.path,!!work.novel,!!work.video)
   const requested=parseApplication(issue)
   if (source.repo.toLowerCase()!==requested.repo.toLowerCase()||source.path!==requested.path||
-    !!source.novel!==!!requested.novel||requested.ref!=='HEAD'&&requested.ref!==source.ref) return false
+    !!source.video!==!!requested.video||!!source.novel!==!!requested.novel||requested.ref!=='HEAD'&&requested.ref!==source.ref) return false
   return index.works.some(item=>item.community?.issue===issue.number&&item.key===sourceKey(source)&&
     isDeepStrictEqual(item.source,source)&&item.title===work.title&&item.author===work.author&&!item.featured)
 }
@@ -119,7 +119,7 @@ export async function acknowledge(issue,status,api,{read=publicBytes,records=rea
   const scope=positive(checked)&&positive(total)&&checked<=total?'引用文件目录已核对，实际读取 '+checked+' / '+total+' 个文件。':''
   // Only a canonical URL with encoded parameters, never applicant Markdown or mentions.
   const body=reader?
-    '已在[星页书城]('+PUBLIC_URL+'?sort=recent)核实上架。'+scope+'正文与封面仍从原仓库读取。\n\n[打开作品]('+reader+') · [公开书目]('+PUBLIC_URL+'catalog.json) · [更新或下架]('+PROJECT_URL+'/issues/new?template=listing.yml)':
+    '已在[星页书城]('+PUBLIC_URL+'?sort=recent)核实上架。'+scope+'清单与作品仍由原仓库提供。若有外站片源，请另行试播，自动检查只核对链接格式。\n\n[打开作品]('+reader+') · [公开书目]('+PUBLIC_URL+'catalog.json) · [更新或下架]('+PROJECT_URL+'/issues/new?template=listing.yml)':
     '星页书城 · '+reasons[code]+'\n\n'+
     (['form','address','manifest','assets','lite','changed','network'].includes(code)?
       '修正链接可编辑本帖正文。仅修正仓库内容时，可关闭后重新打开本帖复查。':'')+

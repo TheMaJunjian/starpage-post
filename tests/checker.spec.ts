@@ -152,7 +152,7 @@ test('checks repository inventories without downloading page images or writing c
   changed=true
   await button(page,'重新检查').click()
   await expect(report(page)).toContainText('检查通过')
-  await expect(report(page)).toContainText('未下载正文或解码图片')
+  await expect(report(page)).toContainText('未下载正文、图片、视频或字幕')
   await expect(page.getByLabel('读者链接')).toHaveValue(/repo=user\/book&ref=main&path=vol$/)
   expect(urls).toHaveLength(4)
   expect(urls.every(url=>!url.includes('webp')&&!url.includes('token'))).toBeTruthy()

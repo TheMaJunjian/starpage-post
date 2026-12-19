@@ -28,7 +28,7 @@ function updateList(updates) {
     ids.add(id)
     check(typeof level==='string' && Object.hasOwn(updateLevels,level) &&
       typeof scope==='string' && Object.hasOwn(updateScopes,scope),'影响级别或适用范围无效')
-    check(['catalog','compression','format','dialogue','check','novel','trailer','updates','postman','reading','printed'].includes(guide),'请引用正式发布文档')
+    check(['catalog','compression','format','dialogue','check','novel','trailer','updates','postman','reading','printed','video'].includes(guide),'请引用正式发布文档')
     check(Array.isArray(steps) && steps.length<=8 && (level==='info'?steps.length===0:steps.length>0),'请核对操作步骤')
     return {id,date:date(day),level,scope,title:line(title,80),summary:line(summary),
       steps:steps.map(s=>line(s)),guide:PROJECT_URL+'/blob/main/docs/'+guide+'.md'}
@@ -46,7 +46,7 @@ export function prepareUpdates(catalog=buildCatalog(),settings=registry()) {
     const key=repoId(source.repo)
     if(key===PROJECT.toLowerCase()) continue
     if (!projects.has(key)) projects.set(key,{repo:source.repo,url:PUBLIC_URL+'?view=updates&project='+source.repo,works:[],issues:[]})
-    const format=book.novel?'novel':book.preview?'preview':'comic'
+    const format=book.video?'video':book.novel?'novel':book.preview?'preview':'comic'
     const relevant=updates.filter(n=>book.added<=n.date &&
       (n.scope==='all'||n.scope===format||(n.scope==='lite'&&book.lite)))
     const checkLink=PUBLIC_URL+'?view=check&book='+encodeURIComponent(book.key)+(book.preview?'&trailer=1':'')

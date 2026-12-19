@@ -2,12 +2,15 @@ import {
   inferComic, isObject, MAX_MANIFEST, parseManifest, parseVolumes, relative, sourceKey,
   type Book, type Edition, type Position, type RepoSource, type Source, type Volume,
 } from './model.ts'
-import { MAX_SINGLE, MAX_TEXT, novelFiles, parseNovel, readChapterFile, splitBook, TEXT, textPath, validText, type NovelBook, type Place, type Work } from './novel.ts'
+import { MAX_SINGLE, MAX_TEXT, novelFiles, parseNovel, readChapterFile, splitBook, TEXT, textPath, validText, type NovelBook, type Place } from './novel.ts'
+
+import { allVideoFiles, parseVideo, type LibraryWork, type VideoBook } from './video.ts'
 
 export const PROJECT = 'TheMaJunjian/starpage-post'
 export const PROJECT_URL = 'https://github.com/' + PROJECT
 export const PUBLIC_URL = 'https://themajunjian.github.io/starpage-post/'
 export const example = PROJECT_URL + '/tree/main/public/samples/wind'
+export const videoExample = PROJECT_URL + '/blob/main/public/samples/beacon/video.json'
 export const novelExample = PROJECT_URL + '/blob/main/public/samples/stars/novel.json'
 export const encodePath = (path: string) => path.split('/').map(encodeURIComponent).join('/')
 const join = (...parts: string[]) => parts.filter(Boolean).join('/')
@@ -21,7 +24,7 @@ function checkRepo(repo: string) {
   }
   return repo
 }
-export function repoSource(repo: string, ref = 'HEAD', path = '', novel = false): RepoSource {
+export function repoSource(repo: string, ref = 'HEAD', path = '', novel = false, video = false): RepoSource {
   checkRepo(repo)
   ref = ref.trim() || 'HEAD'
   if (ref.length > 255 || /[\s\\~^:?*\[#%]|\.{2}|@\{/.test(ref) ||
@@ -32,10 +35,12 @@ export function repoSource(repo: string, ref = 'HEAD', path = '', novel = false)
   if (path) relative(path, '作品目录')
   const file=TEXT.test(path) ? textPath(path.split('/').pop()) : ''
   novel=novel || !!file || /(^|\/)novel\.json$/.test(path)
-  path=file ? path.split('/').slice(0,-1).join('/') : path.replace(/(^|\/)(comic|novel)\.json$/, '')
-  return { kind: 'github', repo, ref, path, ...(novel && {novel:true}), ...(file && {file}) }
+  video=video || /(^|\/)video\.json$/.test(path)
+  if(video&&novel)throw new Error('请只选择一种作品形式。')
+  path=file ? path.split('/').slice(0,-1).join('/') : path.replace(/(^|\/)(comic|novel|video)\.json$/, '')
+  return { kind: 'github', repo, ref, path, ...(video && {video:true}), ...(novel && {novel:true}), ...(file && {file}) }
 }
-export const sourcePath=(s:RepoSource)=>join(s.path,s.file || (s.novel ? 'novel.json' : ''))
+export const sourcePath=(s:RepoSource)=>join(s.path,s.file || (s.video?'video.json':s.novel ? 'novel.json' : ''))
 
 export function parseRepo(value: string, overrideRef = '', overridePath = ''): RepoSource {
   let address = value.trim().replace(/\/+$/, '')
@@ -64,8 +69,8 @@ export function parseRepo(value: string, overrideRef = '', overridePath = ''): R
         ref = rest.shift() || 'HEAD'
         path = rest.join('/')
       }
-      if (action !== 'tree' && !overridePath && !/(^|\/)(comic|novel)\.json$/.test(path) && !TEXT.test(path)) {
-        throw new Error('请粘贴作品文件夹、comic.json、novel.json 或 TXT、Markdown 正文的链接。')
+      if (action !== 'tree' && !overridePath && !/(^|\/)(comic|novel|video)\.json$/.test(path) && !TEXT.test(path)) {
+        throw new Error('请粘贴作品文件夹、comic.json、novel.json、video.json 或 TXT、Markdown 正文的链接。')
       }
     }
   }
@@ -73,7 +78,7 @@ export function parseRepo(value: string, overrideRef = '', overridePath = ''): R
 }
 
 export function sourceFromQuery(q: URLSearchParams): Source | undefined {
-  if (q.has('repo')) return repoSource(q.get('repo')!, q.get('ref') || 'HEAD', q.get('path') || '',q.get('format')==='novel')
+  if (q.has('repo')) return repoSource(q.get('repo')!, q.get('ref') || 'HEAD', q.get('path') || '',q.get('format')==='novel',q.get('format')==='video')
   if (q.has('sample')) return { kind: 'sample', id: q.get('sample')! }
   if (q.has('local')) return { kind: 'local', id: q.get('local')!, title: '本地作品' }
 }
@@ -85,6 +90,7 @@ export function readerLink(source: Source, pos?: Position, base = PUBLIC_URL, ed
     q.set('repo', source.repo)
     if (source.ref !== 'HEAD') q.set('ref', source.ref)
     if (source.path || source.file) q.set('path', join(source.path,source.file || ''))
+    if (source.video) q.set('format','video')
     if (source.novel) q.set('format','novel')
   } else q.set(source.kind, source.id)
   if (pos) {
@@ -106,6 +112,14 @@ export function readerLink(source: Source, pos?: Position, base = PUBLIC_URL, ed
     else if(!lite&&fixed==='original')q.set('quality','original')
   }
   return url.href.replaceAll('%2F', '/')
+}
+export function videoLink(book:VideoBook,chapter:number,seconds=0,base=PUBLIC_URL){
+  const url=new URL(readerLink(book.source,undefined,base))
+  const id=book.video.chapters[chapter]?.id
+  url.searchParams.set('ch',String(chapter+1))
+  if(id)url.searchParams.set('id',id)
+  if(Number.isFinite(seconds)&&seconds>=1)url.searchParams.set('t',String(Math.floor(seconds)))
+  return url.href.replaceAll('%2F','/')
 }
 export function novelLink(book:NovelBook,pos?:Place,base=PUBLIC_URL) {
   const url=new URL(readerLink(book.source,undefined,base))
@@ -165,7 +179,7 @@ export async function requestText(url: string, signal: AbortSignal, optional = f
     throw new Error('GitHub 暂时限制了请求。请稍后重试，或用本地文件夹打开。')
   }
   if (!response.ok) throw new Error(`GitHub 暂时无法返回文件（${response.status}），请稍后重试。`)
-  const tooLarge = chapter ? '正文超过 '+maxSize/1024/1024+' MB，请拆分成多个章节。' : '文件索引过大。请拆分成较小的目录，并在作品目录里放置 comic.json 或 novel.json。'
+  const tooLarge = chapter ? '正文超过 '+maxSize/1024/1024+' MB，请拆分成多个章节。' : '文件索引过大。请拆分成较小的目录，并在作品目录里放置 comic.json、novel.json 或 video.json。'
   if (Number(response.headers.get('Content-Length')) > maxSize) {
     await response.body?.cancel()
     throw new Error(tooLarge)
@@ -203,7 +217,7 @@ async function request(url: string, signal: AbortSignal, optional = false, maxSi
 const innerFiles = (paths: string[], dir: string) => dir ?
   paths.filter(p => p.startsWith(dir + '/')).map(p => p.slice(dir.length + 1)) : paths
 export function manifestPaths(paths: string[]) {
-  return paths.filter(p => /(^|\/)(comic|novel)\.json$/.test(p) && !p.split('/').some(dir =>
+  return paths.filter(p => /(^|\/)(comic|novel|video)\.json$/.test(p) && !p.split('/').some(dir =>
     dir.startsWith('.') || dir === 'node_modules' || dir === '__MACOSX'))
 }
 function nested(paths: string[]) {
@@ -212,7 +226,7 @@ function nested(paths: string[]) {
 export async function listRepository(s: RepoSource, signal: AbortSignal) {
   const tree = await request(`https://api.github.com/repos/${s.repo}/git/trees/${encodeURIComponent(s.ref)}?recursive=1`, signal, false, 28 * 1024 * 1024)
   if (!isObject(tree) || !Array.isArray(tree.tree) || tree.truncated) {
-    throw new Error('仓库目录不完整，请在作品目录提供 comic.json 或 novel.json，或直接粘贴清单的链接。')
+    throw new Error('仓库目录不完整，请在作品目录提供 comic.json、novel.json 或 video.json，或直接粘贴清单的链接。')
   }
   const prefix = s.path ? s.path + '/' : ''
   const index = new Map<string,{size?:number;sha?:string}>()
@@ -223,7 +237,11 @@ export async function listRepository(s: RepoSource, signal: AbortSignal) {
   if (!index.size) throw new Error('该目录为空或不存在，请检查路径的大小写和分支。')
   return index
 }
-export async function loadRepo(s: RepoSource, signal: AbortSignal, listed=false): Promise<Work> {
+export async function loadRepo(s: RepoSource, signal: AbortSignal, listed=false): Promise<LibraryWork> {
+  if (s.video) {
+    const text=await requestText(rawUrl(s,'video.json'),signal)
+    return {source:s,key:sourceKey(s),video:parseVideo(json(text!,'video.json')),image:file=>rawUrl(s,file)}
+  }
   if (s.file) {
     const body=await requestChapter(rawUrl(s,s.file),signal,MAX_SINGLE)
     return {source:s,key:sourceKey(s),image:()=>'',inferred:true,...splitBook(body,s.file,s.repo.split('/')[0])}
@@ -242,11 +260,12 @@ export async function loadRepo(s: RepoSource, signal: AbortSignal, listed=false)
   }
   if (s.novel) throw new Error('没有找到 novel.json。请核对公开仓库、分支和作品目录。')
   const files = [...(await listRepository(s,signal)).keys()]
+  if(files.includes('video.json'))return loadRepo({...s,video:true},signal)
   const choices = nested(files)
   if (choices.length > 1) throw new PickDirectory(choices)
   if (choices.length === 1) {
     const source = repoSource(s.repo,s.ref,join(s.path,choices[0]))
-    if (source.novel) return loadRepo(source,signal)
+    if (source.novel||source.video) return loadRepo(source,signal)
     return resolveRemote(source, await request(rawUrl(source, 'comic.json'), signal))
   }
   let volumes: Volume[] = []
@@ -271,16 +290,17 @@ export function localIndex(files: File[]) {
   }
   return all
 }
-export async function loadLocal(files: File[], dir = ''): Promise<Work> {
+export async function loadLocal(files: File[], dir = ''): Promise<LibraryWork> {
   const root = files[0]?.webkitRelativePath?.split('/')[0] || '本地作品'
   const all = localIndex(files)
-  if (!dir && !all.has('comic.json') && !all.has('novel.json')) {
+  if (!dir && !all.has('comic.json') && !all.has('novel.json') && !all.has('video.json')) {
     const choices = nested([...all.keys()])
     if (choices.length > 1) throw new PickDirectory(choices)
     dir = choices[0] ?? ''
   }
+  const explicitVideo=/(^|\/)video\.json$/.test(dir)
   const explicitNovel=/(^|\/)novel\.json$/.test(dir)
-  dir=dir.replace(/(^|\/)(novel|comic)\.json$/,'')
+  dir=dir.replace(/(^|\/)(novel|comic|video)\.json$/,'')
   const find = (path: string) => all.get(join(dir, path))
   const title = dir.split('/').pop() || root
   const source = { kind: 'local' as const, title, id: crypto.randomUUID() }
@@ -305,6 +325,12 @@ export async function loadLocal(files: File[], dir = ''): Promise<Work> {
   }
   const manifest=find('comic.json')
   const story=find('novel.json')
+  const movie=find('video.json')
+  if (explicitVideo || (movie&&!manifest&&!story)) {
+    const video=parseVideo(await readFile(requireFile('video.json')))
+    for(const file of allVideoFiles(video))requireFile(file)
+    return {...base,video}
+  }
   if (story && (!manifest || explicitNovel)) {
     const novel=parseNovel(await readFile(story))
     if (novel.cover) requireFile(novel.cover)

@@ -9,6 +9,7 @@ const start=PUBLIC_URL+'ai.txt'
 const topics={
   comic:{name:'漫画',sample:'《明早的船》',practice:'按互动漫画教程用《明早的船》核对检查结果、图片用量和一次标注预演'},
   novel:{name:'小说',sample:'小说《风的来信》',practice:'用小说《风的来信》核对原文、英文与发布目录'},
+  video:{name:'视频',sample:'《灯塔来信》',practice:'用《灯塔来信》核对两集视频和双语字幕，离线演练发布检查'},
   preview:{name:'漫画预告',sample:'《雾里多了一站》',practice:'用虚构样片《雾里多了一站》核对预告资料、译文与发布目录'},
 }
 const learningTasks=['learn','practice','prepare','compare','review','inventory','printed'] as const
@@ -67,7 +68,13 @@ export function AiGuide({format='comic'}:{format?:keyof typeof topics}) {
     inventory:'已有图片或正文就可以阅读。AI 能找出现成的文字和坐标，帮你判断还有哪些功能可用。',
     review:'把已公开的阅读链接一起发给 AI。默认抽查封面和首尾正文，全量核对会下载全部文件。',
   }
-  const [href,label]=(task==='compare'?more.review:more[task])??['./ai.txt','查看 AI 教程']
+  if(format==='video'){
+    messages.inventory='请读 '+start+' 和 '+PUBLIC_URL+'kit/VIDEO_PROMPT.txt ，只用已获准查看的视频成稿，在本地核验检查器后运行 --reading-plan，核对分集、已有字幕与外链。仅报告，不转制、不上传、不发布。'
+    messages.review='请按 '+start+' 只读核对我给的公开视频清单、观看链接和书城资料，区分已检验的仓库文件、未联网的外部直链与实际试播结果。不发帖、不修改。'
+    tips.inventory='核对已有视频和字幕，外部链接只检查格式。'
+    tips.review='请提供公开观看链接。抽查仓库文件会消耗流量，外部视频需要单独试播。'
+  }
+  const [href,label]=format==='video'&&['learn','practice','prepare','inventory'].includes(task)?['./kit/VIDEO_PROMPT.txt','查看视频教程']:(task==='compare'?more.review:more[task])??['./ai.txt','查看 AI 教程']
   return <section id="ai" className="ai-guide" aria-labelledby="ai-title">
     <div className="ai-top">
       <h2 id="ai-title"><MailOpen size={21} aria-hidden/>给你的 AI 一句话</h2>

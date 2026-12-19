@@ -1,6 +1,6 @@
 import { useId, useState } from 'react'
 import { ArrowUpRight, ChevronDown, Heart } from 'lucide-react'
-import type { Work } from './novel.ts'
+import type { LibraryWork as Work } from './video.ts'
 import { providers, readSupport, supportFromFields, type SupportLinks } from './support.ts'
 import './support.css'
 
@@ -9,7 +9,7 @@ import './support.css'
 export function SupportPanel({book}: {book:Work}) {
   const [expanded,setExpanded]=useState(false)
   const id=useId()
-  const links=readSupport('novel' in book ? book.novel.support : book.comic.support).links
+  const links=readSupport('video' in book ? book.video.support : 'novel' in book ? book.novel.support : book.comic.support).links
   if (!links) return null
   const options=providers.filter(p=>links[p.key])
   return <div className="patron">

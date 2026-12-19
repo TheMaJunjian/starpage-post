@@ -1,6 +1,6 @@
 import {useCallback, useEffect, useState} from 'react'
 import {listedByKey, prefersLite, type Preferences} from './library.ts'
-import {hasSampleEdition, loadLite, type LiteImages} from './lite.ts'
+import {hasSampleEdition, loadLite, selectedLite, type LiteImages} from './lite.ts'
 import {previewLite} from './publish.ts'
 import {message, type Book, type Page} from './model.ts'
 
@@ -13,7 +13,7 @@ export function useQuality(book:Book, prefs:Preferences, setPrefs:(p:Preferences
   const [lite,setLite]=useState<boolean>(()=>{
     if (proof||!supported) return false
     if (typeof history.state?.lite==='boolean') return history.state.lite
-    return available && prefersLite(prefs.quality,book.comic.chapters.reduce((n,c)=>n+c.pages.length,0))
+    return available && prefersLite(prefs.quality)
   })
   const [images,setImages]=useState<LiteImages>()
   const [local,setLocal]=useState<{page:Page;images?:LiteImages;error?:string}>()
@@ -39,9 +39,7 @@ export function useQuality(book:Book, prefs:Preferences, setPrefs:(p:Preferences
   useEffect(()=>{
     if (proof || !lite || images) return
     const request=new AbortController()
-    const fixed=history.state?.liteRef
-    const pinned=book.source.kind==='github'&&/^[a-f0-9]{40}$/.test(book.source.ref)&&typeof fixed==='string'&&/^[a-f0-9]{40}$/.test(fixed)
-    loadLite(book.source,book.comic,pinned?{ref:fixed}:listing?.lite??{},request.signal).then(result=>{
+    loadLite(book.source,book.comic,selectedLite(book.source,listing?.lite,history.state?.liteRef),request.signal).then(result=>{
       if (!request.signal.aborted) setImages(result)
     }).catch(e=>{
       if (!request.signal.aborted) setError(message(e))

@@ -78,22 +78,22 @@ export function CopyButton({text, label = '复制链接', className = 'primary',
     <span aria-live="polite">{copied ? '已复制' : error ? '请手动复制' : label}</span>
   </button>
 }
-export function Share({url, first, close, pitch, novel, postcard, locationLabel}: {locationLabel?:string; novel?:boolean; postcard?:()=>void; url: string; first: string; close: () => void; pitch?:string}) {
+export function Share({url, first, close, pitch, novel, video, postcard, locationLabel}: {locationLabel?:string; video?:boolean; novel?:boolean; postcard?:()=>void; url: string; first: string; close: () => void; pitch?:string}) {
   const [start, setStart] = useState(false)
   const input = useRef<HTMLInputElement>(null)
   const text = useRef<HTMLTextAreaElement>(null)
   const value = start ? first : url
   const invitation=pitch ? pitch+'\n'+value : ''
-  return <Modal title={novel ? '分享小说' : pitch ? '分享漫画预告' : '分享漫画'} close={close} variant="share-dialog">
+  return <Modal title={video?'分享视频':novel ? '分享小说' : pitch ? '分享漫画预告' : '分享漫画'} close={close} variant="share-dialog">
     {url !== first && <div className="segments">
-      <button className={!start ? 'active' : ''} aria-pressed={!start} onClick={() => setStart(false)}>{novel ? '当前位置' : '当前页'}</button>
-      <button className={start ? 'active' : ''} aria-pressed={start} onClick={() => setStart(true)}>从头阅读</button>
+      <button className={!start ? 'active' : ''} aria-pressed={!start} onClick={() => setStart(false)}>{novel||video ? '当前位置' : '当前页'}</button>
+      <button className={start ? 'active' : ''} aria-pressed={start} onClick={() => setStart(true)}>{video?'从头观看':'从头阅读'}</button>
     </div>}
-    <label className="field">阅读链接
+    <label className="field">{video?'观看链接':'阅读链接'}
       <input ref={input} type="text" readOnly value={value} onFocus={e => e.target.select()} />
     </label>
     {!!locationLabel&&!start&&!pitch&&<p className="hint share-place">{locationLabel}</p>}
-    <p className="hint">{pitch?'对方会先看到电影简介。链接不包含你的阅读进度。':'收到链接的人可以直接打开阅读，无需登录。'}</p>
+    <p className="hint">{video?'打开链接后由对方点播，不会自动播放。':pitch?'对方会先看到电影简介。链接不包含你的阅读进度。':'收到链接的人可以直接打开阅读，无需登录。'}</p>
     {postcard && !start && <button className="postcard-entry secondary" onClick={postcard}>
       <ImagePlus size={18}/>制作漫画明信片
     </button>}

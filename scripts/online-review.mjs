@@ -1,6 +1,9 @@
 import { createHash } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
-import { metadata, novelMetadata } from '../src/catalog.ts'
+import { inspectVideo } from '../src/videoChecks.ts'
+import { MAX_VIDEO, MAX_VTT, VTT, mediaFiles } from '../src/video.ts'
+import { mediaProblem } from '../src/mediaChecks.ts'
+import { metadata, novelMetadata, videoMetadata } from '../src/catalog.ts'
 import { inspectComic, imageProblem } from '../src/checks.ts'
 import { chapterProblem, chapterTitles, chapterLimits, inspectNovel } from '../src/novelChecks.ts'
 import { blocksOf, MAX_TEXT, TEXT } from '../src/novel.ts'
@@ -10,14 +13,14 @@ import { MAX_MANIFEST, sourceKey, imagePaths } from '../src/model.ts'
 import { LITE_BRANCH, parseLite } from '../src/lite.ts'
 import { PUBLIC_URL, encodePath, parseRepo, rawUrl, readerLink, repoSource, sourceFromQuery } from '../src/sources.ts'
 import { publicTarget } from './public-target.mjs'
-import { assetsOf, formatOf, manifestName } from './release-files.mjs'
+import { assetsOf, mediaOf, formatOf, manifestName } from './release-files.mjs'
 
 const MiB=1024*1024
 const utf8=data=>new TextDecoder('utf-8',{fatal:true}).decode(data)
-const fields=['title','author','intro','cover','tags','language','translations','count','pages','volumes','extras','status','preview','ad','film']
+const fields=['title','author','intro','cover','tags','language','translations','count','pages','volumes','extras','status','preview','ad','film','video']
 
 // Only resolve canonical reader and GitHub locations. Never fetch a URL supplied by a manifest or forward a query string.
-export function destination(input,novel) {
+export function destination(input,novel,video=false) {
   let source,quality
   if (input===PUBLIC_URL+'fog.html') return {source:{kind:'sample',id:'fog'},novel:false,lite:false}
   if (input.startsWith(PUBLIC_URL+'?')) {
@@ -27,17 +30,22 @@ export function destination(input,novel) {
     if (params.has('repo')===params.has('sample')||params.has('local')) throw new Error('请使用唯一的公开作品阅读链接。')
     source=sourceFromQuery(params)
     quality=params.get('quality')
+    if (source?.kind==='github'&&video&&!source.video)throw Error('视频请使用含 format=video 的观看链接。')
     if (source?.kind==='github'&&novel&&!source.novel) throw new Error('小说请使用含 format=novel 的阅读链接。')
   } else {
     if (/[?#]/.test(input)||/^(?!https:\/\/)[a-z]+:/i.test(input)) throw new Error('只接受公开 GitHub 地址或星页邮局的阅读链接。')
     source=parseRepo(input)
+    if (video) source={...source,video:true}
     if (novel) source={...source,novel:true}
   }
   if (source?.kind==='sample'&&/^[a-z0-9-]{1,64}$/.test(source.id)) {
+    if(video||source.id==='beacon'||new URL(input).searchParams.get('format')==='video')
+      return {source,video:true,novel:false,lite:quality==='lite'}
     return {source,novel:!!novel||['wind-text','stars'].includes(source.id)||new URL(input).searchParams.get('format')==='novel',lite:quality==='lite'}
   }
-  if (source?.kind!=='github'||source.file) throw new Error('请提供含 comic.json 或 novel.json 的公开作品地址。')
-  return {source,novel:!!source.novel,lite:quality==='lite'}
+  if (source?.kind!=='github'||source.file) throw new Error('请提供含 comic.json、novel.json 或 video.json 的公开作品地址。')
+  if(source.novel&&source.video)throw Error('小说和视频不能混用。')
+  return {source,...(source.video&&{video:true}),novel:!!source.novel,lite:quality==='lite'}
 }
 
 export function compareListing(index,expected) {
@@ -47,7 +55,7 @@ export function compareListing(index,expected) {
   if (!found.length) {
     const s=expected.source
     const otherRefs=s.kind==='github'?index.works.map(r=>r.source).filter(t=>t.kind==='github'&&
-      t.repo.toLowerCase()===s.repo.toLowerCase()&&t.path===s.path&&!!s.novel===!!t.novel).map(t=>t.ref):[]
+      t.repo.toLowerCase()===s.repo.toLowerCase()&&t.path===s.path&&!!s.video===!!t.video&&!!s.novel===!!t.novel).map(t=>t.ref):[]
     return {status:'unlisted',otherRefs}
   }
   const row=found[0]
@@ -71,7 +79,7 @@ async function request(url,max,binary=false) {
   let bytes=0
   for await (const chunk of response.body) {
     if (bytes+chunk.length>max) throw new Error('文件超过读取上限。')
-    if (!binary||bytes<80) parts.push(binary?chunk.subarray(0,80-bytes):chunk)
+    if (!binary||bytes<128) parts.push(binary?chunk.subarray(0,128-bytes):chunk)
     hash.update(chunk)
     bytes+=chunk.length
   }
@@ -90,11 +98,15 @@ function liteFile(source,listing) {
   return publicFile(repoSource(source.repo,ref,path))
 }
 
-function pick(work,novel,paths,all,local,target) {
+function pick(work,novel,paths,all,local,target,video,media) {
   if (all) return {paths,mode:'all'}
   const chapters=work.chapters
-  const selected=new Set([work.cover,novel?chapters[0].src:chapters[0].pages[0].src,
+  const selected=new Set(video?[work.cover,...mediaFiles([chapters[0],chapters.at(-1)])].filter(Boolean):[work.cover,novel?chapters[0].src:chapters[0].pages[0].src,
     novel?chapters.at(-1).src:chapters.at(-1).pages.at(-1).src].filter(Boolean))
+  if(!video&&media.size){
+    const items=[...media]
+    for(const p of [items.find(f=>!VTT.test(f)),items.find(f=>VTT.test(f))])if(p)selected.add(p)
+  }
   for (const name of target?.files??[]) selected.add(name)
   const diff=local?.diff
   if (diff) {
@@ -109,7 +121,7 @@ function pick(work,novel,paths,all,local,target) {
   return {paths:[...selected],mode:diff?'sample+changes':'sample'}
 }
 
-async function checkFiles(selected,total,resolve,verify,titles,limits) {
+async function checkFiles(selected,total,resolve,verify,titles,limits,media=new Set()) {
   const report={total,checked:0,passed:0,bytes:0,unverified:total-selected.length,problems:[],omitted:0}
   const verified=new Map()
   for (const path of selected) {
@@ -117,9 +129,10 @@ async function checkFiles(selected,total,resolve,verify,titles,limits) {
     try {
       const {url,name}=resolve(path)
       const text=TEXT.test(name)
-      const file=await request(url,text?MAX_TEXT:AUDIO.test(name)?maxClip:100*MiB,!text)
+      const audiovisual=media.has(name)
+      const file=await request(url,audiovisual?(VTT.test(name)?MAX_VTT:MAX_VIDEO):text?MAX_TEXT:AUDIO.test(name)?maxClip:100*MiB,!text&&!VTT.test(name))
       report.bytes+=file.bytes
-      const problem=text?chapterProblem(file.bytes,file.data,path,titles.get(path),limits?.get(path)):imageProblem(name,file.bytes,file.data)
+      const problem=audiovisual?mediaProblem(name,file.bytes,file.data):text?chapterProblem(file.bytes,file.data,path,titles.get(path),limits?.get(path)):imageProblem(name,file.bytes,file.data)
       if (problem) throw new Error(problem.message)
       verify(path,file)
       verified.set(path,{bytes:file.bytes,sha256:file.sha256})
@@ -159,9 +172,10 @@ async function lightEdition(source,listing,work,paths,selected,originals) {
 }
 
 export async function inspectPublished(options,prepared) {
-  const {source,novel,lite}=destination(options.published,options.novel||prepared?.snapshot.format==='novel')
+  const {source,novel,video,lite}=destination(options.published,options.novel||prepared?.snapshot.format==='novel',options.video||prepared?.snapshot.format==='video')
+  if(video&&(lite||options.lite||options.trailer||novel))throw Error('独立视频不使用小说、省流图或预告参数。')
   if (novel&&(lite||options.lite||options.trailer)) throw new Error('小说不使用省流图或预告参数。')
-  const file=publicFile(source),manifest=manifestName(novel)
+  const file=publicFile(source),manifest=manifestName(novel,video)
   const result={ok:false,reader:readerLink(source),manifest:{url:file(manifest)},browserTested:false}
   try {
     const html=utf8((await request(PUBLIC_URL,MiB)).data)
@@ -172,32 +186,34 @@ export async function inspectPublished(options,prepared) {
   try { remote=await request(file(manifest),MAX_MANIFEST) }
   catch(e) { result.manifest.error=reason(e);return result }
   const text=utf8(remote.data)
-  const inspected=(novel?inspectNovel:inspectComic)({scope:'manifest',text,strict:options.strict,requireTrailer:options.trailer})
+  const inspected=(video?inspectVideo:novel?inspectNovel:inspectComic)({scope:'manifest',text,strict:options.strict,requireTrailer:options.trailer})
   const {report}=inspected
   Object.assign(result.manifest,{sha256:remote.sha256,ok:report.ok,issues:report.issues,omitted:report.omitted})
   Object.assign(result,{summary:report.summary,languages:report.languages,guided:report.guided,sceneText:report.sceneText,printed:report.printed})
   if (!report.ok) return result
-  const work=inspected.novel??inspected.comic
-  result.format=formatOf(work,novel)
-  const paths=assetsOf(work,novel)
+  if(report.media)result.media={...report.media,playbackVerified:false}
+  const work=inspected.video??inspected.novel??inspected.comic
+  result.format=formatOf(work,novel,video)
+  const paths=assetsOf(work,novel,video)
+  const media=new Set(mediaOf(work,novel,video))
   const local=prepared&&new Map(prepared.snapshot.files.map(f=>[f.path,f]))
   if (local) result.manifest.sameBytes=local.get(manifest)?.sha256===remote.sha256
   if (options.catalog||options.listed) {
     try {
-      result.catalog=compareListing(await json(PUBLIC_URL+'catalog.json'),(novel?novelMetadata:metadata)(source,work))
+      result.catalog=compareListing(await json(PUBLIC_URL+'catalog.json'),(video?videoMetadata:novel?novelMetadata:metadata)(source,work))
       result.catalog.ok=result.catalog.status==='matched'||(result.catalog.status==='unlisted'&&!options.listed)
     } catch(e) {result.catalog={ok:false,status:'unverified',error:reason(e)}}
   }
   let target
   try {
-    target=publicTarget(options.published,source,work,novel)
+    target=publicTarget(options.published,source,work,novel,video)
     if (target) result.reader=target.reader
   } catch(e) {
     result.target={ok:false,error:reason(e)}
     return result
   }
   const titles=novel?chapterTitles(work):undefined
-  const selection=pick(work,novel,paths,options.all,prepared?.local,target)
+  const selection=pick(work,novel,paths,options.all,prepared?.local,target,video,media)
   result.mode=selection.mode
   if (selection.deferred) result.deferredChanges=selection.deferred
   if (!options.all) result.sample=selection.paths
@@ -208,18 +224,18 @@ export async function inspectPublished(options,prepared) {
       if(target.cut&&!validCut(proseText(block.text,!/\.txt$/i.test(path)),target.cut))throw new Error('阅读链接的选句与当前版本不符。')
     }
     if (local&&local.get(path)?.sha256!==asset.sha256) throw new Error('公开文件与本地发布副本的 SHA-256 不一致。')
-  },titles,novel?chapterLimits(work):undefined)
+  },titles,novel?chapterLimits(work):undefined,media)
   result.files=files
   if (target) {
     const {reader,...position}=target
     result.target={...position,ok:target.files.every(p=>verified.has(p))}
   }
   if (options.lite||lite) {
-    try { result.lite=await lightEdition(source,result.catalog,work,imagePaths(work),selection.paths.filter(p=>!AUDIO.test(p)),local??verified) }
+    try { result.lite=await lightEdition(source,result.catalog,work,imagePaths(work),selection.paths.filter(p=>!media.has(p)&&!AUDIO.test(p)),local??verified) }
     catch(e) {result.lite={ok:false,error:reason(e)}}
   }
   result.ok=result.readerAvailable&&result.manifest.sameBytes!==false&&files.ok&&!selection.deferred&&
     result.catalog?.ok!==false&&result.lite?.ok!==false
-  result.complete=result.ok&&files.unverified===0
+  result.complete=result.ok&&files.unverified===0&&!report.media?.externalUnverified
   return result
 }

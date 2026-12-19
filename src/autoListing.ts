@@ -9,7 +9,7 @@ export const manualForm=PROJECT_URL+'/issues/new?template=listing.yml'
 export const formBody=(manifest:string)=>'### 公开清单\n\n'+manifest
 
 export const manifestLink=(source:RepoSource)=>'https://github.com/'+source.repo+'/blob/'+
-  encodePath([source.ref,source.path,source.novel?'novel.json':'comic.json'].filter(Boolean).join('/'))
+  encodePath([source.ref,source.path,source.video?'video.json':source.novel?'novel.json':'comic.json'].filter(Boolean).join('/'))
 
 export function acceptsSource(source:RepoSource) {
   return !source.file&&source.repo.toLowerCase()!==PROJECT.toLowerCase()&&

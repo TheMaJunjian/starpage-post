@@ -7,7 +7,7 @@ import { browse, defaults, formats, genreTags, matches, matchesFormat, personalB
   type Filters, type Format, type Ranking } from './catalog.ts'
 import { releaseLabels, releaseText, type FilmStatus } from './trailer.ts'
 import { languageName } from './editions.ts'
-import type { Work } from './novel.ts'
+import { videoTime, type LibraryWork as Work } from './video.ts'
 import { ReaderSubscriptions } from './ReaderSubscriptions.tsx'
 import { type Entry, type Progress, type Source } from './model.ts'
 import { manualForm } from './autoListing.ts'
@@ -66,11 +66,11 @@ type Common = {
   setQuality: (q: 'lite'|'original') => void
 }
 const highlights=catalog.filter(item=>item.featured)
-const mediaTabs={all:'全部作品',comic:'漫画',novel:'小说',preview:'预告'} as const
+const mediaTabs={all:'全部作品',comic:'漫画',novel:'小说',video:'视频',preview:'预告'} as const
 const releases={ '':'全部', ...releaseLabels }
 const languages=[...new Set(catalog.flatMap(b=>b.translations))]
 const personalTabs={all:'全部',reading:'在读',finished:'已读完',saved:'收藏'}
-const readText=(mark?:Progress,book?:Entry)=>mark?.finished?(book?.status==='ongoing'?'查看更新':'重新阅读'):mark?'继续阅读':'开始阅读'
+const readText=(mark?:Progress,book?:Entry)=>book?.video?(mark?.finished?'重新观看':mark?'继续观看':'开始观看'):mark?.finished?(book?.status==='ongoing'?'查看更新':'重新阅读'):mark?'继续阅读':'开始阅读'
 
 function Hero({ data, read, favorite, quality, setQuality, cache, format }: Common & {format:Format}) {
   const matching=highlights.filter(b=>matchesFormat(b,format==='single'||format==='series'?'comic':format))
@@ -83,7 +83,7 @@ function Hero({ data, read, favorite, quality, setQuality, cache, format }: Comm
   const srcSet=sample ? sample.image('banner-1440.webp')+' 1440w, '+url+' 2172w' : undefined
   const work=cache.get(book.key)
   const hasLite=work && 'comic' in work ? work.comic.lite??!!book.lite : !!book.lite
-  const lite=hasLite && prefersLite(quality,book.pages)
+  const lite=hasLite && prefersLite(quality)
   const mark = data.marks[book.key]
   const saved = data.favorites.includes(book.key)
   const touch = useRef({x: 0, y: 0})
@@ -93,12 +93,13 @@ function Hero({ data, read, favorite, quality, setQuality, cache, format }: Comm
     const y = e.changedTouches[0].clientY - touch.current.y
     if (Math.abs(x) > Math.max(48, Math.abs(y) * 2)) move(x < 0 ? 1 : -1)
   }
-  return <section className="featured" aria-label={book.novel?'精选小说':'精选漫画'} aria-roledescription="轮播"
+  const feature=book.video?'精选视频':book.novel?'精选小说':'精选漫画'
+  return <section className="featured" aria-label={feature} aria-roledescription="轮播"
     onTouchStart={e => { touch.current = {x: e.touches[0].clientX, y: e.touches[0].clientY} }}
     onTouchEnd={swipe}>
     <div className={'hero hero-' + (book.novel?'novel':sample ? demo : 'cover')}>
       <picture>
-        {book.coverSmall && !book.novel && <source media={quality==='lite'?'all':'(max-width: 640px)'} srcSet={'./'+book.coverSmall}/>}
+        {book.coverSmall && !book.novel && <source media={prefersLite(quality)?'all':'(max-width: 640px)'} srcSet={'./'+book.coverSmall}/>}
         <img className="hero-art" src={url} fetchPriority="high" alt="" key={book.key} referrerPolicy="no-referrer"
           srcSet={srcSet} sizes={srcSet?'(max-width: 515px) 640px, (max-width: 850px) 840px, (max-width: 1366px) 80vw, 1095px':undefined}/>
       </picture>
@@ -108,7 +109,7 @@ function Hero({ data, read, favorite, quality, setQuality, cache, format }: Comm
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor">
             <path d="M10 1C11 9 12 10 19 11C12 12 11 13 10 21C9 13 8 12 1 11C8 10 9 9 10 1ZM19 13C19.6 17 20 18 24 18.5C20 19 19.6 20 19 24C18.4 20 18 19 14 18.5C18 18 18.4 17 19 13Z"/>
           </svg>
-          {book.novel?'精选小说':'精选漫画'}
+          {feature}
         </span>
         <h1 title={book.title}>{book.title}</h1>
         <div className="hero-meta">
@@ -119,7 +120,7 @@ function Hero({ data, read, favorite, quality, setQuality, cache, format }: Comm
           <button className="primary" onClick={() => read(book.source)}><BookOpen size={20}/>
             {readText(mark,book)}
           </button>
-          <IconButton label={saved ? '取消收藏' : book.novel?'收藏小说':'收藏漫画'} aria-pressed={saved} className="save-feature" onClick={() => favorite(book.key)}>
+          <IconButton label={saved ? '取消收藏' : book.video?'收藏视频':book.novel?'收藏小说':'收藏漫画'} aria-pressed={saved} className="save-feature" onClick={() => favorite(book.key)}>
             <Bookmark size={20} fill={saved ? 'currentColor' : 'none'}/>
           </IconButton>
           {hasLite && <button className="lite-choice" aria-pressed={lite} onClick={()=>setQuality(lite?'original':'lite')}
@@ -153,6 +154,7 @@ type ShelfProps = Common & {
 }
 
 function progressText(entry:Entry,mark: Progress) {
+  if (entry.video) return mark.finished?'已看完':'第 '+(mark.chapter+1)+' 集 · '+videoTime(mark.seconds??0)
   if (mark.finished) return entry.novel && entry.status==='ongoing'?'已追平':'已读完'
   if (entry.novel) return '第 '+(mark.chapter+1)+' 章'+(mark.percent?' · '+mark.percent+'%':'')
   return comicLocation(mark.chapterTitle,mark.chapter,{title:mark.pageTitle,episode:mark.episode},mark.page,'shelf')
@@ -214,12 +216,12 @@ function BookCard({row,props,eager}:{row:Row;props:ShelfProps;eager:boolean}) {
   const title=entry.title+(entry.key==='sample/wind-text'?' · 小说版':'')
   const origin=store?entry.tags.slice(0,2).join(' · '):entry.source.kind==='local'?'本地':
     entry.source.kind==='github'?entry.source.repo:entry.tags.join(' · ')
-  const kind=entry.preview?'预告':entry.novel?'小说':'漫画'
+  const kind=entry.video?'视频':entry.preview?'预告':entry.novel?'小说':'漫画'
   const length=entry.preview?entry.pages+' 页':lengthLabel(entry)
   const release=entry.preview?releaseText(entry.film):''
   return <article className="book">
     <button className={inChannel?'cover-link wide-cover':'cover-link'} onClick={()=>read(entry.source)}
-      aria-label={'阅读「'+title+'」 '+(entry.ad?'广告 · ':'')+kind+(release?' '+release:'')+(progress?' '+progress:'')}>
+      aria-label={(entry.video?'观看「':'阅读「')+title+'」 '+(entry.ad?'广告 · ':'')+kind+(release?' '+release:'')+(progress?' '+progress:'')}>
       <Cover url={url} title={entry.title} key={inChannel?'wide:'+url:url} eager={eager}/>
     </button>
     <div className="book-info">
@@ -259,6 +261,8 @@ export function Shelf(props: ShelfProps) {
   const filters=store?props.storeFilters:localFilters
   const activeMedia=filters.format==='single'||filters.format==='series'?'comic':filters.format
   const previews=store && activeMedia==='preview'
+  const cinema=store&&activeMedia==='video'
+  const lessons=cinema&&!catalog.some(b=>b.video)&&!filters.query&&!filters.tag&&!filters.language
   const query=filters.query
   function change(patch:Partial<Filters>) {
     const next={...filters,...patch}
@@ -267,7 +271,7 @@ export function Shelf(props: ShelfProps) {
     if (patch.format && next.tag && !catalog.some(b=>matchesFormat(b,next.format) && b.tags.includes(next.tag))) next.tag=''
     props.setStoreFilters(next)
     const url=storePath(location.pathname,next)
-    if (previews!==(next.format==='preview')) {
+    if (previews!==(next.format==='preview')||cinema!==(next.format==='video')) {
       window.history.pushState(null,'',url)
       window.scrollTo(0,0)
     } else window.history.replaceState(null,'',url)
@@ -276,7 +280,7 @@ export function Shelf(props: ShelfProps) {
   const personalList=store?[]:personalBooks(catalog,data).filter(b=>!isHistory||data.marks[b.key])
   const {selection,personal}=browse(store?catalog:[],filters,data)
   const list:Row[]=store?selection.map(({book,reason})=>({book,reason:filters.sort==='recent'?
-    book.added+' 上架':['short','long'].includes(filters.sort)?(book.novel?book.count+' 章':book.pages+' 页'):reason})):
+    book.added+' 上架':['short','long'].includes(filters.sort)?(book.video?book.count+' 集':book.novel?book.count+' 章':book.pages+' 页'):reason})):
     personalList.filter(book=>{
       const mark=data.marks[book.key]
       return matches(book,query) && (tab==='all' || (tab==='saved' && data.favorites.includes(book.key)) ||
@@ -289,7 +293,14 @@ export function Shelf(props: ShelfProps) {
         <p>读几页开场，看看这部电影合不合你的口味。</p>
       </div>
       <button className="secondary" onClick={()=>go('studio')}><PenLine size={16}/>发布漫画预告</button>
-    </div> : store && <Hero {...props} key={filters.format} format={filters.format}/>}
+    </div> : cinema ? <section className="cinema-channel">
+      <div><span>星页放映室</span><h1>动画与短剧</h1>
+        <p>按集观看，随时续播。视频只在按下播放后加载。</p>
+        <div><button className="ink-button" onClick={()=>props.read({kind:'sample',id:'beacon'})}>试看《灯塔来信》</button>
+        <a className="link" href="?view=guide&task=publish#video">发布视频<ArrowRight size={16}/></a></div>
+      </div>
+      <img src="./samples/beacon/poster.webp" alt=""/>
+    </section> : store && <Hero {...props} key={filters.format} format={filters.format}/>}
     <section className="collection" aria-labelledby="shelf-title">
       <div className="shelf-toolbar">
         <div className="section-title">
@@ -297,8 +308,8 @@ export function Shelf(props: ShelfProps) {
             <div role="group" aria-label="书城分区" className="media-tabs">
               {(Object.keys(mediaTabs) as (keyof typeof mediaTabs)[]).map(format=>
                 <span className="media-tab" key={format}>
-                  <button aria-pressed={format===activeMedia} onClick={()=>change({format,tag:''})}>{mediaTabs[format]}</button>
-                  {format===activeMedia && <span className="book-count" role="status">{list.length}<span className="visually-hidden"> 部作品</span></span>}
+                  <button aria-label={mediaTabs[format]} aria-pressed={format===activeMedia} onClick={()=>change({format,tag:''})}>{format==='all'?<>全部<span className="media-long">作品</span></>:mediaTabs[format]}</button>
+                  {format===activeMedia&&!lessons && <span className="book-count" role="status">{list.length}<span className="visually-hidden"> 部作品</span></span>}
                 </span>)}
             </div></>:<h1 id="shelf-title">{isHistory?'阅读历史':'我的书架'}</h1>}
           {!store && <span className="book-count" aria-live="polite">{list.length}</span>}
@@ -317,7 +328,7 @@ export function Shelf(props: ShelfProps) {
           </div>
         </div>
       </div>
-      {store?<StoreFilters filters={filters} change={change} reset={reset} personal={personal}/>:
+      {lessons?null:store?<StoreFilters filters={filters} change={change} reset={reset} personal={personal}/>:
         isHistory?<p className="history-hint">阅读记录仅保存在此浏览器中。</p>:
         <div className="personal-bar">
           <div className="tag-bar" aria-label="书架筛选" role="group">
@@ -329,7 +340,18 @@ export function Shelf(props: ShelfProps) {
       {!store&&!isHistory&&props.active&&<ReaderSubscriptions books={personalList} open={props.openChapter}/>}
       {list.length ? <div className={'book-list '+layout}>
         {list.map((row,i)=><BookCard key={row.book.key} row={row} props={props} eager={i<5}/>)}
-      </div>:<div className="empty">
+      </div>:lessons?<section className={'cinema-demos '+layout} aria-label="官方教学样例">
+        <h2>两种观看方式</h2>
+        <a href="?sample=beacon&ch=2&id=dawn">
+          <img src="./samples/beacon/poster.webp" alt=""/>
+          <div><small>独立视频 · 竖屏</small><h3>灯塔来信</h3><p>第 2 集　晨光回信</p></div><ChevronRight size={18}/>
+        </a>
+        <a href="?sample=tide&ch=1&page=1&focus=panels&cue=dawn">
+          <img src="./samples/tide/sheet.webp" loading="lazy" alt=""/>
+          <div><small>漫画片段 · 逐格</small><h3>纸船的回信</h3><p>第 2 格　灯光越过海面</p></div><ChevronRight size={18}/>
+        </a>
+        <p>以上是官方教学样例。作者上架的视频会显示在这个分区。</p>
+      </section>:<div className="empty">
         {query || store?<Search/>:tab==='saved'?<Bookmark/>:isHistory?<History/>:<LibraryBig/>}
         <h2>{previews?'没有符合条件的预告':query || store?'没有找到相关作品':isHistory?'还没有阅读记录':tab==='saved'?'还没有收藏的作品':
           tab==='all'?'书架还是空的':'这里暂时没有作品'}</h2>
@@ -338,12 +360,12 @@ export function Shelf(props: ShelfProps) {
           {previews?'查看全部预告':store?'查看全部作品':query?'清除搜索':'去书城逛逛'}</button>
       </div>}
       {store && <div className="list-work"><span>有作品想与读者分享？</span>
-        <a className="link" href="?view=guide&task=publish#ai">让 AI 发布并上架<ArrowRight size={16}/></a>
+        <a className="link" href={cinema?"?view=guide&task=publish#video":"?view=guide&task=publish#ai"}>让 AI 发布并上架<ArrowRight size={16}/></a>
         <a className="link" href="?view=guide#listing">提交作品清单</a>
         <a className="link" href={manualForm} target="_blank" rel="noreferrer">纠错或撤回</a>
       </div>}
       {view==='shelf' && <div className="add-line">
-        <button onClick={add}><CirclePlus size={18}/>从 GitHub 仓库或本地添加漫画和小说</button>
+        <button onClick={add}><CirclePlus size={18}/>从 GitHub 仓库或本地添加作品</button>
       </div>}
     </section>
   </main>

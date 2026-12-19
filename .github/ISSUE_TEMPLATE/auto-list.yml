@@ -1,5 +1,5 @@
 name: 新作自动上架
-description: 提交一条公开作品清单链接，漫画、小说、漫画预告通过检查后自动进入书城。
+description: 提交一条公开作品清单链接，漫画、小说、视频和漫画预告通过检查后自动进入书城。
 title: "[星页自动上架] "
 body:
   - type: markdown
@@ -13,7 +13,7 @@ body:
     id: manifest
     attributes:
       label: 公开清单
-      description: 公开仓库中 comic.json 或 novel.json 的 GitHub 文件链接。请用分支名，HEAD 表示默认分支。
+      description: 公开仓库中 comic.json、novel.json 或 video.json 的 GitHub 文件链接。请用分支名，HEAD 表示默认分支。
       placeholder: https://github.com/OWNER/REPO/blob/main/comic.json
     validations:
       required: true

@@ -5,12 +5,15 @@ import { inspectDirectory } from './inspect-directory.mjs'
 import { AUDIO,audioFiles } from '../src/audioFiles.ts'
 import { imagePaths, IMG, isObject, relative as localPath } from '../src/model.ts'
 import { novelFiles, TEXT } from '../src/novel.ts'
+import { clipsOf, mediaFiles, allVideoFiles, VIDEO, VTT } from '../src/video.ts'
 import { guidedAssets } from '../src/guided.ts'
 
 export const sha256=value=>createHash('sha256').update(value).digest('hex')
-export const manifestName=novel=>novel?'novel.json':'comic.json'
-export const assetsOf=(work,novel)=>[...(novel?[...(work.cover?[work.cover]:[]),...novelFiles(work)]:imagePaths(work)),...audioFiles(work)]
-export const formatOf=(work,novel)=>novel?'novel':work.trailer?'preview':'comic'
+export const manifestName=(novel,video=false)=>video?'video.json':novel?'novel.json':'comic.json'
+export const mediaOf=(work,novel,video=false)=>mediaFiles(video?work.chapters:novel?[]:clipsOf(work))
+export const assetsOf=(work,novel,video=false)=>video?allVideoFiles(work):
+  [...(novel?[...(work.cover?[work.cover]:[]),...novelFiles(work)]:imagePaths(work)),...audioFiles(work),...mediaOf(work,novel)]
+export const formatOf=(work,novel,video=false)=>video?'video':novel?'novel':work.trailer?'preview':'comic'
 
 async function measure(root,path) {
   let bytes=0
@@ -36,20 +39,21 @@ function previous(file,current) {
   if (data.workSha256!==current.workSha256||data.format!==current.format) {
     throw new Error('书名、署名或类型与快照不一致。请核对版本，改名后可完整核验并另存新快照。')
   }
-  const manifest=manifestName(data.format==='novel')
+  const manifest=manifestName(data.format==='novel',data.format==='video')
   const seen=new Set()
   for (const item of data.files) {
     if (!isObject(item)||typeof item.path!=='string'||seen.has(item.path)||!hex(item.sha256)||
         !Number.isSafeInteger(item.bytes)||item.bytes<1||
-        (item.path!==manifest&&!IMG.test(item.path)&&!AUDIO.test(item.path)&&!(data.format==='novel'&&TEXT.test(item.path)))) throw new Error(invalid)
+        (item.path!==manifest&&!IMG.test(item.path)&&!AUDIO.test(item.path)&&!VIDEO.test(item.path)&&!VTT.test(item.path)&&!(data.format==='novel'&&TEXT.test(item.path)))) throw new Error(invalid)
     seen.add(portable(item.path))
   }
-  if (!seen.has(manifest)||seen.size<2) throw new Error(invalid)
+  if (!seen.has(manifest)||(data.format!=='video'&&seen.size<2)) throw new Error(invalid)
   return data
 }
-function chapterFiles(ch,novel) {
+function chapterFiles(ch,novel,video) {
+  if(video)return mediaFiles([ch])
   if (novel) return [...novelFiles({chapters:[ch]}),...Object.values(ch.audio??{})]
-  return ch.pages.flatMap(p=>[p.src,...Object.values(p.audio??{}),...guidedAssets(p).map(entry=>entry.src),
+  return ch.pages.flatMap(p=>[p.src,...mediaFiles(p.clips??[]),...Object.values(p.audio??{}),...guidedAssets(p).map(entry=>entry.src),
     ...Object.values(p.translations??{}).flatMap(t=>t.src?[t.src]:[])])
 }
 function changes(work,snapshot,prior) {
@@ -66,7 +70,7 @@ function changes(work,snapshot,prior) {
   }
   const changed=new Set([...added,...modified])
   const chapters=snapshot.chapters.flatMap((hash,i)=>hash!==prior.chapters[i]||
-    chapterFiles(work.chapters[i],snapshot.format==='novel').some(p=>changed.has(p))?[i+1]:[])
+    chapterFiles(work.chapters[i],snapshot.format==='novel',snapshot.format==='video').some(p=>changed.has(p))?[i+1]:[])
   // An old filename is only a review hint. It is never used to read, copy or remove anything.
   return {added,modified,removed:[...old.keys()],unchanged:snapshot.files.length-changed.size,
     transferBytes,unchangedBytes,chapters,previousChapters:prior.chapters.length}
@@ -74,13 +78,13 @@ function changes(work,snapshot,prior) {
 
 export async function prepare(directory,options) {
   const root=realpathSync(directory)
-  const {report,comic,novel}=inspectDirectory(root,{release:true,strict:options.strict,novel:options.novel,requireTrailer:options.trailer})
-  const local={ok:report.ok,summary:report.summary,issues:report.issues,omitted:report.omitted,languages:report.languages,sceneText:report.sceneText}
+  const {report,comic,novel,video}=inspectDirectory(root,{release:true,strict:options.strict,novel:options.novel,video:options.video,requireTrailer:options.trailer})
+  const local={ok:report.ok,summary:report.summary,issues:report.issues,omitted:report.omitted,languages:report.languages,sceneText:report.sceneText,media:report.media}
   if (!report.ok) return {local}
-  const work=novel??comic
-  const format=formatOf(work,!!novel)
+  const work=video??novel??comic
+  const format=formatOf(work,!!novel,!!video)
   const files=[]
-  const names=[manifestName(novel),...assetsOf(work,!!novel)]
+  const names=[manifestName(novel,video),...assetsOf(work,!!novel,!!video)]
   for (const path of names) files.push(await measure(root,portable(path)))
   const snapshot={version:1,format,workSha256:sha256(JSON.stringify([format,work.title,work.author])),
     chapters:work.chapters.map(c=>sha256(JSON.stringify(c))),files}

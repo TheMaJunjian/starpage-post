@@ -2,10 +2,11 @@ import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useSta
 import { BookOpen, Bookmark, Check, ChevronRight, ExternalLink, Languages, Share2, Trash2 } from 'lucide-react'
 import { atEnd, type Focus } from './guided.ts'
 import { describe, message, positionFor, resumePosition, sourceKey, type Book, type Edition, type Entry, type Position, type Progress, type RepoSource, type Source } from './model.ts'
-import { describeWork, initialPlace, novelLanguages, type NovelBook, type Place, type Work } from './novel.ts'
+import { initialScreening, type LibraryWork, type Screening, type VideoBook } from './video.ts'
+import { initialPlace, novelLanguages, type NovelBook, type Place, type Work } from './novel.ts'
 import { languageName, availableLanguages, resolveEdition } from './editions.ts'
-import { chapterLabel, coverUrl, lengthLabel, listedByKey, loadPreferences, loadShelf, sampleByKey, saveShelf, writeSaved } from './library.ts'
-import { introductionLink, loadRepo, novelLink, PickDirectory, readerLink, sourceFromQuery, sourcePage } from './sources.ts'
+import { chapterLabel, coverUrl, lengthLabel, listedByKey, loadPreferences, loadShelf, libraryByKey, libraryEntry, saveShelf, writeSaved } from './library.ts'
+import { introductionLink, loadRepo, videoLink, novelLink, PickDirectory, readerLink, sourceFromQuery, sourcePage } from './sources.ts'
 import { defaults, filtersFrom } from './catalog.ts'
 import { trailerPitch } from './trailer.ts'
 import { Footer, Header, Shelf, type View } from './Shelf.tsx'
@@ -26,6 +27,7 @@ type Dialog = {type: 'import'; state?: ImportState} | {type: 'info'; book: Work}
 
 const Reader=lazy(()=>import('./Reader.tsx').then(m=>({default:m.Reader})))
 const BeforeReading=lazy(()=>import('./Readback.tsx'))
+const VideoReader=lazy(()=>import('./VideoReader.tsx'))
 const NovelReader = lazy(()=>import('./NovelReader.tsx'))
 const CoordinateTool=lazy(()=>import('./CoordinateTool.tsx'))
 const Guide = lazy(()=>import('./Guide.tsx'))
@@ -44,6 +46,7 @@ export function App() {
   const [data, setData] = useState(loadShelf)
   const [view, setView] = useState<View>(() => viewName(new URLSearchParams(location.search)))
   const [reading, setReading] = useState<Reading>()
+  const [watching,setWatching]=useState<{book:VideoBook;initial:Screening}>()
   const [story,setStory]=useState<{book:NovelBook;initial:Place}>()
   const [storeFilters,setStoreFilters]=useState(()=>filtersFrom(new URLSearchParams(location.search)))
   const previewChannel=view==='store' && storeFilters.format==='preview'
@@ -56,7 +59,7 @@ export function App() {
     return !q.has('sample') && !q.has('local') && !q.has('repo')
   })
   const [toast, setToast] = useState('')
-  const cache = useRef(new Map(sampleByKey))
+  const cache = useRef(new Map(libraryByKey))
   const request = useRef<AbortController | null>(null)
   const shelfTop = useRef(0)
   const unsaved=useRef(false)
@@ -73,12 +76,13 @@ export function App() {
   }, [prefs.dark])
   useEffect(() => {
     const book = reading?.book ?? preview
-    const title = (story?.book || book)?.source.kind === 'local' ? '本地试读' :
+    const title = (watching?.book || story?.book || book)?.source.kind === 'local' ? '本地试读' :
+      watching ? watching.book.video.title+' · 视频' :
       story ? story.book.novel.title+' · 小说' :
       book ? book.comic.title + (book.comic.trailer ? ' · 漫画预告' : '') :
       previewChannel ? '漫画预告' : view === 'studio' ? '发布漫画预告' : view === 'coordinates' ? '画格与气泡标注' : view === 'guide' ? '发布指南' : view === 'updates' ? '上架作品更新' : view === 'check' ? '发布前检查' : view === 'history' ? '阅读历史' : view === 'shelf' ? '我的书架' : ''
-    document.title = title ? title + ' · 星页邮局' : '星页邮局 Starpage Post · 漫画、小说与预告'
-  }, [reading?.book, preview, story?.book, view, previewChannel])
+    document.title = title ? title + ' · 星页邮局' : '星页邮局 Starpage Post · 漫画、小说、视频与预告'
+  }, [reading?.book, preview, story?.book, watching?.book, view, previewChannel])
   useEffect(() => {
     if (!saveShelf(data)) setToast('浏览器存储不可用，进度仅在本次阅读中保留。')
   }, [data])
@@ -97,7 +101,7 @@ export function App() {
     if (next!=='coordinates'&&!mayLeaveDesk()) return
     cancel()
     const target=next==='trailer'?'store':next
-    dismiss(); setHomeReady(true); setStory(undefined); setReading(undefined); setPreview(undefined); setView(target)
+    dismiss(); setHomeReady(true); setWatching(undefined); setStory(undefined); setReading(undefined); setPreview(undefined); setView(target)
     if (target==='store') {
       setStoreKey(n=>n+1)
       setStoreFilters(next==='trailer'?{...defaults,format:'preview'}:defaults)
@@ -107,8 +111,11 @@ export function App() {
     window.scrollTo(0, 0)
   }
   function favorite(key: string) {
-    setData(d => ({ ...d, favorites: d.favorites.includes(key) ?
-      d.favorites.filter(k => k !== key) : [key, ...d.favorites] }))
+    const demo=cache.current.get(key)
+    setData(d => ({ ...d,
+      entries:demo?.source.kind==='sample'&&!listedByKey.has(key)&&!d.entries.some(e=>e.key===key)
+        ?[libraryEntry(demo),...d.entries]:d.entries,
+      favorites:d.favorites.includes(key)?d.favorites.filter(k=>k!==key):[key,...d.favorites] }))
   }
   function remove(b: Entry) {
     forgetNotes(b.key)
@@ -121,13 +128,13 @@ export function App() {
       return { entries: d.entries.filter(e => e.key !== b.key), marks, favorites: d.favorites.filter(k => k !== b.key) }
     })
     dismiss()
-    if (preview?.key === b.key) go('shelf')
+    if (preview?.key === b.key || watching?.book.key===b.key) go('shelf')
     setToast('已从书架移除')
   }
-  function remember(book: Work) {
+  function remember(book: LibraryWork) {
     cache.current.set(book.key, book)
     if (book.source.kind !== 'sample') {
-      setData(d => ({...d, entries: [describeWork(book), ...d.entries.filter(e => e.key !== book.key)]}))
+      setData(d => ({...d, entries: [libraryEntry(book), ...d.entries.filter(e => e.key !== book.key)]}))
     }
   }
   const record = useCallback((book: Book, pos: Position, edition: Edition) => {
@@ -139,9 +146,9 @@ export function App() {
       marks: {...d.marks, [book.key]: { ...pos, edition, updated: Date.now(), finished,
       src: ch.pages[page].src, chapterTitle: ch.title, pageTitle: ch.pages[page].title, episode: ch.pages[page].episode }}}))
   }, [])
-  const recordNovel=useCallback((book:NovelBook,progress:Progress)=>{
+  const recordProgress=useCallback((book:NovelBook|VideoBook,progress:Progress)=>{
     setData(d=>({...d,
-      entries:book.source.kind==='sample'&&!d.entries.some(e=>e.key===book.key)?[describeWork(book),...d.entries]:d.entries,
+      entries:book.source.kind==='sample'&&!d.entries.some(e=>e.key===book.key)?[libraryEntry(book),...d.entries]:d.entries,
       marks:{...d.marks,[book.key]:progress}}))
   },[])
   // Opening an introduction must not mark a page as read or share a late reveal.
@@ -152,12 +159,28 @@ export function App() {
       shelfTop.current=window.scrollY
       history.pushState(null, '', url)
     }
-    remember(book); dismiss(); setStory(undefined); setReading(undefined); setHomeReady(true); setPreview(book)
+    remember(book); dismiss(); setWatching(undefined); setStory(undefined); setReading(undefined); setHomeReady(true); setPreview(book)
     window.scrollTo(0,0)
   }
-  function enter(book: Work, target?: Position, fromUrl = false, language?: string) {
+  function enter(book: LibraryWork, target?: Position, fromUrl = false, language?: string) {
     // Preserve an incoming route until the mounted reader has validated it.
     const invite=fromUrl && location.hash.startsWith('#route=') && location.hash.length<=16000 ? location.hash : ''
+    if ('video' in book) {
+      const params=new URLSearchParams(fromUrl?location.search:'')
+      if(target&&!fromUrl)params.set('ch',String(target.chapter+1))
+      const initial=initialScreening(book.video,params,latest.current.marks[book.key])
+      remember(book); dismiss(); setReading(undefined); setPreview(undefined); setStory(undefined)
+      const url=videoLink(book,initial.chapter,initial.seconds,location.href)
+      if(fromUrl)history.replaceState(history.state,'',url)
+      else {
+        shelfTop.current=window.scrollY
+        history.pushState({fromShelf:true,fromStore:view==='store'&&listedByKey.has(book.key)},'',url)
+      }
+      setWatching({book,initial})
+      window.scrollTo(0,0)
+      return
+    }
+    setWatching(undefined)
     if ('novel' in book) {
       const params=new URLSearchParams(fromUrl?location.search:'')
       if (target && !fromUrl) params.set('ch',String(target.chapter+1))
@@ -217,7 +240,7 @@ export function App() {
       history.replaceState(null, '', homeLink('shelf'))
       setHomeReady(true)
       setView('shelf')
-      setStory(undefined)
+      setWatching(undefined); setStory(undefined)
       setReading(undefined)
       window.scrollTo(0,0)
     }
@@ -235,7 +258,7 @@ export function App() {
       }
       if (job.signal.aborted) return
       if (!book) throw new Error(source.kind === 'local' ? '本地文件只在本次打开时有效，请重新选择文件夹。' : '这部示例作品不存在。')
-      if (options.info && ('novel' in book || !book.comic.trailer)) {
+      if (options.info && !('video' in book) && ('novel' in book || !book.comic.trailer)) {
         cache.current.set(book.key, book)
         setDialog({type: 'info', book})
       } else enter(book, options.target, options.fromUrl)
@@ -272,7 +295,7 @@ export function App() {
         history.pushState(null,'',homeLink('coordinates'))
         return
       }
-      cancel(); dismiss(); setStory(undefined); setPreview(undefined)
+      cancel(); dismiss(); setWatching(undefined); setStory(undefined); setPreview(undefined)
       const q = new URLSearchParams(location.search)
       try {
         const source = sourceFromQuery(q)
@@ -288,7 +311,7 @@ export function App() {
           setReading(undefined)
           setView(viewName(q))
           setStoreFilters(filtersFrom(q))
-          if (viewName(q)!=='guide' || !['#support','#catalog','#listing','#dialogue','#ai'].includes(location.hash)) {
+          if (viewName(q)!=='guide' || !['#support','#catalog','#listing','#dialogue','#ai','#video'].includes(location.hash)) {
             requestAnimationFrame(() => window.scrollTo(0, shelfTop.current))
           }
         }
@@ -311,11 +334,11 @@ export function App() {
   const details = dialog?.type === 'info' ? dialog.book : null
   const info=details && ('novel' in details ? details.novel : details.comic)
   const isNovel=details && 'novel' in details
-  const entry=details && describeWork(details)
+  const entry=details && libraryEntry(details)
   const languages = details ? 'novel' in details ? novelLanguages(details.novel).map(code=>({code,name:languageName(code)})) : availableLanguages(details.comic) : []
   const saved = details ? data.favorites.includes(details.key) : false
   const mark = details ? data.marks[details.key] : undefined
-  const showHome = !reading && !story
+  const showHome = !reading && !story && !watching
   return <>
     {homeReady && <div hidden={!showHome}>
       <Header view={preview || previewChannel ? 'trailer' : view} go={go} dark={prefs.dark} setDark={() => setPrefs({...prefs, dark: !prefs.dark})} add={add}/>
@@ -348,12 +371,17 @@ export function App() {
       <Reader key={reading.book.key} {...reading} backToStore={history.state?.fromStore} prefs={prefs} setPrefs={setPrefs} leave={leave}
         move={move} saved={data.favorites.includes(reading.book.key)} favorite={() => favorite(reading.book.key)}/>
     </Suspense>}
+    {watching && <Suspense fallback={<div className="shell" role="status"><Spinner/> 正在打开放映室…</div>}>
+      <VideoReader key={watching.book.key} {...watching} leave={leave} record={recordProgress}
+        saved={data.favorites.includes(watching.book.key)} favorite={()=>favorite(watching.book.key)}
+        remove={()=>setDialog({type:'remove',entry:libraryEntry(watching.book)})}/>
+    </Suspense>}
     {story && <Suspense fallback={<div className="shell" role="status"><Spinner/> 正在展开书页…</div>}>
-      <NovelReader key={story.book.key} {...story} dark={prefs.dark} leave={leave} record={recordNovel}
+      <NovelReader key={story.book.key} {...story} dark={prefs.dark} leave={leave} record={recordProgress}
         saved={data.favorites.includes(story.book.key)} favorite={()=>favorite(story.book.key)}/>
     </Suspense>}
     {dialog?.type === 'import' && <ImportDialog initial={dialog.state} close={dismiss} opened={b => {
-      if (('novel' in b || !b.comic.trailer) && view==='store' && !listedByKey.has(b.key)) go('shelf')
+      if (('video' in b || 'novel' in b || !b.comic.trailer) && view==='store' && !listedByKey.has(b.key)) go('shelf')
       enter(b)
     }} guide={() => go('guide')}/>}
     {loading && <Modal title="正在读取作品" close={() => {

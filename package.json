@@ -16,6 +16,7 @@
     "updates": "node scripts/updates.mjs",
     "postman": "node scripts/postman.mjs",
     "compress": "node scripts/compress-comic.mjs",
+    "check:video": "node scripts/check-comic.mjs --video",
     "check:novel": "node scripts/check-comic.mjs --novel",
     "check:comic": "node scripts/check-comic.mjs",
     "review:release": "node scripts/release-review.mjs",

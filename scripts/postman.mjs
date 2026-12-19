@@ -25,7 +25,7 @@ export function publicPostman(catalog,routes=registrations) {
     const key=sourceKey(source)
     if (source.kind==='github') {
       const listing=catalog.works.find(w=>w.key===key)
-      check(catalog.version===1&&listing&&!listing.novel&&isDeepStrictEqual(listing.source,source)&&
+      check(catalog.version===1&&listing&&!listing.novel&&!listing.video&&isDeepStrictEqual(listing.source,source)&&
         format===(listing.preview?'preview':'comic'),'收件登记与书城不符。下架作品时请移除对应登记。')
     }
     return {key,source,format,login}
@@ -39,7 +39,7 @@ export async function prepareRegistration(address,login,catalog,get=readPublicJS
   check(validLogin(login),'请提供经本人确认的个人用户名，不加 @。')
   const hint=address.startsWith(PUBLIC_URL+'?')?sourceFromQuery(new URL(address).searchParams):parseRepo(address)
   const work=hint&&catalog.works.find(w=>w.key===sourceKey(hint))
-  check(work&&!work.novel&&work.source.kind==='github','请按本地已核对的书目提供准确的漫画或预告地址，含分支和目录。')
+  check(work&&!work.novel&&!work.video&&work.source.kind==='github','请按本地已核对的书目提供准确的漫画或预告地址，含分支和目录。')
   const {source}=work
   const repo=await get(api(source.repo))
   check(repo.full_name===source.repo&&repo.private===false&&!repo.disabled&&!repo.archived,'请核对作品仓库的名称与公开状态。')

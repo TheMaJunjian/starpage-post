@@ -2,7 +2,8 @@ import { parseCut } from '../src/audioFiles.ts'
 import { itemText, readingSteps } from '../src/transcript.ts'
 import { resolveEdition } from '../src/editions.ts'
 import { focusOf, focusPosition, sceneAt } from '../src/guided.ts'
-import { novelLink, PUBLIC_URL, readerLink } from '../src/sources.ts'
+import { mediaFiles,externalVideo } from '../src/video.ts'
+import { videoLink, novelLink, PUBLIC_URL, readerLink } from '../src/sources.ts'
 
 function index(params,key) {
   if (!params.has(key)) return 0
@@ -12,13 +13,25 @@ function index(params,key) {
 }
 
 // The reader gracefully recovers from stale links. An acceptance report must say when it would do so.
-export function publicTarget(input,source,work,novel) {
+export function publicTarget(input,source,work,novel,video=false) {
   if (!input.startsWith(PUBLIC_URL+'?')) return
   const q=new URL(input).searchParams
-  const keys=['ch','id','page','p','sel','lang','images','focus','cue','line','pace','phase']
+  const keys=['ch','t','id','page','p','sel','lang','images','focus','cue','line','pace','phase']
   if (!keys.some(k=>q.has(k))) return
   const ch=index(q,'ch')
   const language=q.get('lang')??''
+  if(video){
+    if(keys.some(k=>!['id','ch','t'].includes(k)&&q.has(k)))throw Error('视频观看位置含有其他作品的参数。')
+    const chapter=q.has('id')?work.chapters.findIndex(c=>c.id===q.get('id')):ch
+    const episode=work.chapters[chapter]
+    if(!episode)throw Error('视频集数或编号不存在。')
+    if(q.has('t')&&(!/^\d+$/.test(q.get('t'))||!Number.isSafeInteger(Number(q.get('t')))))throw Error('播放时间需要非负整数秒。')
+    const seconds=Number(q.get('t')??0)
+    return {reader:videoLink({source,video:work},chapter,seconds),files:mediaFiles([episode]),chapter:chapter+1,
+      ...(episode.id&&{id:episode.id}),seconds,externalUnverified:externalVideo(episode.src),timeVerified:false,
+      ...(q.has('ch')&&chapter!==ch&&{relocatedFrom:ch+1})}
+  }
+  if(q.has('t'))throw Error('非视频作品不支持视频时间参数。')
   if (novel) {
     if (['page','images','focus','cue','line','pace','phase'].some(k=>q.has(k))) throw new Error('小说阅读位置含有漫画参数。')
     const chapter=q.has('id')?work.chapters.findIndex(c=>c.id===q.get('id')):ch

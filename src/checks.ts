@@ -8,6 +8,7 @@ import { readFeedback, type Contact } from './feedbackChannel.ts'
 import { providers, readSupport } from './support.ts'
 
 import { guideSummary } from './readingPlan.ts'
+import { checkMedia } from './mediaChecks.ts'
 export type Scope = 'local' | 'repository' | 'manifest'
 export type Coverage = 'any' | 'text' | 'images' | 'scene'
 export type Needed = { code: string; kind: Coverage }
@@ -37,6 +38,8 @@ export type Report = {
   trailer?: string
   requireTrailer?: boolean
   novel?: true
+  video?: true
+  media?: {items:number;videoFiles:number;subtitleFiles:number;externalUnverified:number;languages:{code:string;covered:number}[]}
   reading?: ReturnType<typeof guideSummary>
 }
 export type Problem = {code: string; message: string}
@@ -46,7 +49,7 @@ export type Input = CheckOptions & {
   manifestProblem?: Problem
   files?: ReadonlySet<string>
   excludedEntries?: number
-  inspect?: (path: string) => Problem | undefined
+  inspect?: (path: string,media?:boolean) => Problem | undefined
 }
 export const tooLarge = {code:'manifest_too_large',message:'comic.json 超过 4 MiB，请将作品分卷。'}
 export const badEncoding = {code:'invalid_encoding',message:'请将 comic.json 保存为 UTF-8 编码。'}
@@ -78,9 +81,9 @@ export function imageProblem(path: string, size: number, head?: Uint8Array): Pro
   if (!looksValid) return {code:'invalid_image',message:'文件头与图片扩展名不符，或文件不完整。请核对格式并重新导出。'}
 }
 
-export function locationOf(issue: Place, novel=false) {
+export function locationOf(issue: Place, novel=false,video=false) {
   return [
-    issue.chapter && '第 ' + issue.chapter + (novel ? ' 章' : ' 话'), issue.page && '第 ' + issue.page + ' 页', issue.language,
+    issue.chapter && '第 ' + issue.chapter + (video?' 集':novel ? ' 章' : ' 话'), issue.page && '第 ' + issue.page + ' 页', issue.language,
   ].filter(Boolean).join(' · ')
 }
 
@@ -152,18 +155,18 @@ function extraFields(data:unknown) {
   for (const ch of data.chapters) {
     if (unexpected(ch,['title','pages'])) return true
     for (const page of ch.pages) {
-      if (unexpected(page,['src','text','alt','translations','postcard','panels','dialogue','sceneText','episode','title','transcript','audio'])) return true
+      if (unexpected(page,['src','text','alt','translations','postcard','panels','dialogue','sceneText','episode','title','transcript','audio','clips'])) return true
       if (isObject(page?.translations) && Object.values(page.translations).some(t=>unexpected(t,['text','src','alt','postcard','lines','sceneText']))) return true
     }
   }
   return false
 }
 
-export function beginCheck(input:Input,novel=false) {
-  const name=novel?'novel.json':'comic.json'
+export function beginCheck(input:Input,novel=false,video=false) {
+  const name=video?'video.json':novel?'novel.json':'comic.json'
   const {text,scope,files,strict=false,release=false,required=[],requireTrailer=false} = input
   const report: Report = {
-    version:1,scope,ok:false,strict,release,required,...(novel && {novel:true as const}),...(requireTrailer && {requireTrailer}),
+    version:1,scope,ok:false,strict,release,required,...(video&&{video:true as const}),...(novel && {novel:true as const}),...(requireTrailer && {requireTrailer}),
     summary:{title:'',chapters:0,pages:0,transcripts:0,images:0,checkedFiles:0,duplicates:0,errors:0,warnings:0},
     languages:[],issues:[],omitted:0,
   }
@@ -182,7 +185,7 @@ export function beginCheck(input:Input,novel=false) {
   if (input.manifestProblem) return bad(input.manifestProblem)
   if (text === undefined) {
     const candidate = files && [...files].find(f=>f.toLowerCase() === name)
-    return candidate ? bad({code:'path_case',message:'请把清单文件名改为全小写 comic.json。'},{path:candidate,suggestion:name}) : bad(novel?{code:'missing_manifest',message:'找不到 novel.json，请选择小说清单所在目录。'}:missingManifest)
+    return candidate ? bad({code:'path_case',message:'请把清单文件名改为全小写 comic.json。'},{path:candidate,suggestion:name}) : bad(video?{code:'missing_manifest',message:'找不到 video.json，请选择视频清单所在目录。'}:novel?{code:'missing_manifest',message:'找不到 novel.json，请选择小说清单所在目录。'}:missingManifest)
   }
   if (new TextEncoder().encode(text).length > MAX_MANIFEST) return bad(tooLarge)
   const raw = text.replace(/^\uFEFF/,'')
@@ -196,7 +199,7 @@ export function beginCheck(input:Input,novel=false) {
   const repeated=repeatedKey(raw)
   if (repeated) return bad({code:'duplicate_key',message:`第 ${repeated} 行有重复的 JSON 字段。请合并同一个对象中重复的字段或语言，以免内容丢失。`})
   if (isObject(data)) {
-    if (!novel) {
+    if (!novel&&!video) {
       const {problem,channel}=readFeedback(data.feedback)
       if (problem) bad({code:'invalid_feedback',message:problem},{field:'feedback'})
       else if (channel!==undefined) report.feedbackChannel=channel===false?'off':'email' in channel?'email':'form'
@@ -342,10 +345,12 @@ export function inspectComic(input: Input): {report: Report; comic?: Comic} {
   image(book.cover,{field:'cover'})
   s.images=[...paths].filter(path=>!AUDIO.test(path)).length
   if(s.images<paths.size)s.audioFiles=paths.size-s.images
+  checkMedia(input,report,add,paths,book.chapters.flatMap((ch,i)=>ch.pages.flatMap((page,j)=>
+    (page.clips??[]).map((item,k)=>({item,chapter:i+1,page:j+1,field:'chapters['+i+'].pages['+j+'].clips['+k+']'})))))
   if (release && files) {
     let extra=input.excludedEntries ?? 0
     for (const path of files) if (path!=='comic.json' && !paths.has(path)) extra++
-    if (extra) bad({code:'extra_files',message:'发布目录中有 '+extra+' 项不在清单内。请另建空目录，只复制 comic.json 和确认发布的引用图片与音频，保留原件。'},{field:'发布目录'})
+    if (extra) bad({code:'extra_files',message:'发布目录中有 '+extra+' 项不在清单内。请另建空目录，只复制 comic.json 和确认发布的引用图片、音视频与字幕，保留原件。'},{field:'发布目录'})
     if (extraFields(data)) bad({code:'extra_fields',message:'清单中有阅读器不使用的字段。请核对并在发布副本中移除多余字段，避免公开创作笔记。'})
   }
   if ((stats.size || sceneCounts.size) && !book.language && all.some(({item})=>item.translations)) warn('missing_original_language','有翻译但未声明原文语言。请在顶层填写 language，例如 zh-Hans。',{field:'language'})
