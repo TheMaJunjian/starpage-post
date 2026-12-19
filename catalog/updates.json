@@ -7,7 +7,7 @@
       "scope": "all",
       "level": "info",
       "title": "新增创作委托与作品分工",
-      "summary": "可自愿接单，独立制作并在自己的仓库发布成稿。漫画、小说、预告和视频都能用 credits 记录获准公开的分工与 AI 工具，commission 关联原帖。已有作品无需更改或重新上架。",
+      "summary": "星页与作品广场共用创作委托。可自愿接单，独立制作并在自己的仓库发布成稿。漫画、小说、预告和视频都能用 credits 记录获准公开的分工与 AI 工具，commission 关联原帖。已有作品无需更改或重新上架。",
       "steps": [],
       "guide": "commissions"
     },

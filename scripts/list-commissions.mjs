@@ -1,8 +1,8 @@
 import {getCommission,listCommissions,listReplies} from '../src/commissionFeed.ts'
-import {board,issueUrl,shareUrl,workUrl} from '../src/commissions.ts'
+import {board,detailUrl,issueUrl,shareUrl,workUrl} from '../src/commissions.ts'
 
-const describe=c=>({...c,url:shareUrl(c.number),post:issueUrl(c.number)})
-const help='node list-commissions.mjs [open|closed|委托编号] [页码]\n只读取星页公开委托，一次一页。传入编号时一并读取一页有效回复。'
+const describe=c=>({...c,url:shareUrl(c.number),gallery:detailUrl(c.number),post:issueUrl(c.number)})
+const help='node list-commissions.mjs [open|closed|委托编号] [页码]\n只读取作品广场的公开创作委托，一次一页。传入编号时一并读取一页有效回复。'
 async function run([mode='open',page='1',...extra]) {
   if (mode==='--help') return console.log(help)
   if (extra.length||!/^[1-9]\d{0,4}$/.test(page)||Number(page)>10000) throw Error(help)

@@ -4,8 +4,8 @@ import { readAttribution, creditText, type Attribution, type Credit } from './at
 import { CopyButton } from './ui.tsx'
 import './credits.css'
 
-export function CreditFields({value,change,original,copy=false}:{
-  value:Attribution;change:(value:Attribution)=>void;original?:Attribution;copy?:boolean
+export function CreditFields({value,change,original,copy=false,fixedIssue=false}:{
+  value:Attribution;change:(value:Attribution)=>void;original?:Attribution;copy?:boolean;fixedIssue?:boolean
 }) {
   const code=useRef<HTMLTextAreaElement>(null)
   const rows=value.credits??[]
@@ -34,8 +34,8 @@ export function CreditFields({value,change,original,copy=false}:{
       <button className="icon-btn" type="button" aria-label={'移除第 '+(i+1)+' 项分工'} onClick={()=>setRows(rows.filter((_,n)=>n!==i))}><Trash2 size={17}/></button>
     </div>)}
     <button disabled={rows.length>=32} className="link" type="button" onClick={()=>setRows([...rows,{role:'',name:''}])}><Plus size={15}/>添加分工</button>
-    <label className="credit-ref">委托原帖编号
-      <input type="text" inputMode="numeric" placeholder="无委托就留空" maxLength={9} value={value.commission??''}
+    <label className="credit-ref">委托原帖编号{fixedIssue&&"（当前委托）"}
+      <input type="text" inputMode="numeric" placeholder="无委托就留空" maxLength={9} readOnly={fixedIssue} value={value.commission??''}
         onChange={e=>{const v=e.target.value;if (/^\d{0,9}$/.test(v)) change({credits:value.credits,commission:v?Number(v):undefined})}}/>
     </label>
     {error&&<p className="form-error">{error}</p>}
@@ -49,6 +49,6 @@ export function CreditFields({value,change,original,copy=false}:{
 }
 
 export function CreditBuilder({commission}:{commission?:number}) {
-  const [data,change]=useState<Attribution>({commission})
-  return <CreditFields value={data} change={change} copy/>
+  const [data,change]=useState<Attribution>({})
+  return <CreditFields value={commission===undefined?data:{...data,commission}} change={change} fixedIssue={commission!==undefined} copy/>
 }

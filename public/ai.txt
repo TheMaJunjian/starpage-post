@@ -8,7 +8,7 @@
 
 如果你已在同一创作对话读过本文件，作者也可直接说「发布并上架」。已有明确的公开范围、目标与提交授权就沿用。未经授权不要新建仓库或代发公开 Issue。作者指定已有作品集时只处理指定的书。
 
-创作委托（只在用户明确指定此任务时使用）　读 https://themajunjian.github.io/starpage-post/kit/COMMISSION_PROMPT.txt 和 https://themajunjian.github.io/starpage-post/commissions.json 。仅挑选委托时只读，接单人使用自己的设备和账号。接单不授权上传。只有确认定稿且明确要求发布时才进入发布流程。在三类清单顶层可用 credits 记录获准公开的创作分工、故事构思、委托人、AI 模型和用途，用 commission 关联真实的委托原帖编号。主署名仍用 author，未提供则询问，不根据仓库名推断。自动上架和原帖交付分别查重、分别授权。原作或普通上架无需添加任何委托字段。
+创作委托（只在用户明确指定此任务时使用）　读 https://themajunjian.github.io/starpage-post/kit/COMMISSION_PROMPT.txt 和 https://themajunjian.github.io/starpage-post/commissions.json 。原帖和交付只用 TheMaJunjian/portfolio-gallery，星页只展示其中的创作类。通用任务见 https://themajunjian.github.io/portfolio-gallery/commissions/ai.txt 。仅挑选委托时只读，接单人使用自己的设备和账号。接单不授权上传。只有确认定稿且明确要求发布时才进入发布流程。在三类清单顶层可用 credits 记录获准公开的创作分工、故事构思、委托人、AI 模型和用途，用 commission 关联真实的委托原帖编号。主署名仍用 author，未提供则询问，不根据仓库名推断。自动上架和原帖交付分别查重、分别授权。原作或普通上架无需添加任何委托字段。
 
 收到「先看方案」、创作中想了解怎样适配或仅想比较成本时，读 https://themajunjian.github.io/starpage-post/kit/PUBLISH_OPTIONS.txt 。只根据当前对话和已获准查看的资料比较原样接入、整理发布副本和增强阅读。说明能复用什么、需要改什么、要核对多少处，推荐改动最少的做法。只给建议，不改文件、不查公告或 Issue、不发布。选方案本身不表示授权发布。
 

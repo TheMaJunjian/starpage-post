@@ -9,7 +9,7 @@
     "chapters"
   ],
   "properties": {
-    "commission": {"type":"integer","minimum":1,"maximum":999999999,"description":"星页创作委托的原帖编号。仅作者声明关联。"},
+    "commission": {"type":"integer","minimum":1,"maximum":999999999,"description":"作品广场创作委托的原帖编号。仅作者声明关联。"},
     "credits": {
       "type":"array","minItems":1,"maxItems":32,"description":"可选的公开分工。author 仍为主署名。",
       "items":{"type":"object","required":["role","name"],"additionalProperties":false,"properties":{

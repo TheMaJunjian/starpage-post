@@ -6,7 +6,7 @@ import { catalog, download, listedByKey } from './library.ts'
 import { message, sourceKey } from './model.ts'
 import { PROJECT_URL, readerLink } from './sources.ts'
 import { getCommission, listCommissions, listReplies, type State } from './commissionFeed.ts'
-import { activity, allPosts, board, browsePrompt, example, hall, issueUrl, kinds, promptUrl, shareUrl, workUrl,
+import { activity, allPosts, board, browsePrompt, detailUrl, example, galleryHall, hall, issueUrl, kinds, promptUrl, shareUrl, workUrl,
   type Commission, type ResponseItem } from './commissions.ts'
 import { Compose, CopyField, Participate } from './CommissionForms.tsx'
 import { GitHub, Spinner } from './ui.tsx'
@@ -51,9 +51,9 @@ function Board({state}:{state:State}) {
   return <>
     <header className="co-heading">
       <div>
-        <span className="co-kicker"><HandHelping size={16}/>创作委托</span>
+        <span className="co-kicker"><HandHelping size={16}/>作品广场 · 创作专区</span>
         <h1>委托大厅</h1>
-        <p>写下想看的故事，或挑一件你愿意做的事。可以有多个人交出不同版本。</p>
+        <p>这里展示与作品广场同步的创作委托。<a className="link" href={galleryHall} {...external}>浏览全部委托，包括工具和游戏<ArrowUpRight size={14}/></a></p>
       </div>
       <a className="primary" href={newPost}><FilePlus2 size={18}/>发起委托</a>
     </header>
@@ -128,12 +128,15 @@ function Replies({post}:{post:Commission}) {
     {(page.next||page.error||page.busy)?<small>回复尚未全部读取，接单状态可能有变化。</small>:
       <p>正在接单　{joined.length?joined.map(r=>r.login).join('、'):'暂无'}</p>}
     {sent.map(r=>{
-      const source=r.source!
-      const listed=listedByKey.get(sourceKey(source))
+      if (r.action!=='deliver') return null
+      const source=r.source
+      const listed=source&&listedByKey.get(sourceKey(source))
       return <div key={r.id} className="co-work">
         <a href={issueUrl(post.number)+'#issuecomment-'+r.id} {...external}>{r.login} 的交付回复<ArrowUpRight size={13}/></a>
-        <a className="link" href={workUrl(source)} {...external}><BookOpen size={15}/>{listed?'阅读《'+listed.title+'》':'打开作品'}</a>
-        <small>{source.repo}{source.path&&'/'+source.path} · {listed?'书城已收录':'未匹配书目'}</small>
+        {source?<><a className="link" href={workUrl(source)} {...external}><BookOpen size={15}/>{listed?'阅读《'+listed.title+'》':'打开作品'}</a>
+          <small>{source.repo}{source.path&&'/'+source.path} · {listed?'书城已收录':'未匹配书目'}</small></>:
+          <><a className="link" href={r.url} target="_blank" rel="ugc noreferrer">站外成果 · <bdi>{new URL(r.url).hostname}</bdi><ArrowUpRight size={13}/></a>
+            <small><bdi>{r.url}</bdi> · 打开前请核对来源</small></>}
       </div>
     })}
     {!page.busy&&!page.error&&!sent.length&&<small>已读取的回复里暂无交付链接。</small>}
@@ -167,7 +170,8 @@ function Thread({number}:{number:number}) {
           <p>署名意愿　<bdi>{post.byline}</bdi></p>
           <CopyField label="委托链接" text={shareUrl(post.number)}/>
         </>:error?<p role="alert">{error}</p>:<p role="status"><Spinner/> 正在核对委托…</p>}
-        <a className="link" href={issueUrl(number)} {...external}>查看 GitHub 原帖<ArrowUpRight size={15}/></a>
+        <div className="co-links"><a className="link" href={issueUrl(number)} {...external}>查看 GitHub 原帖<ArrowUpRight size={15}/></a>
+          <a className="link" href={detailUrl(number)} {...external}>在作品广场查看<ArrowUpRight size={15}/></a></div>
       </section>
       {post&&<Replies post={post}/>}
       {!!works.length&&<section className="co-paper">
@@ -219,7 +223,7 @@ export default function CommissionHall() {
     {id!==null?/^[1-9]\d{0,8}$/.test(id)&&validIssue(Number(id))?<Thread number={Number(id)}/>:<p role="alert">委托编号无效。</p>:
       params.has('new')?<Compose/>:params.has('demo')?<Lesson/>:<Board state={params.get('closed')==='1'?'closed':'open'}/>}
     <footer>
-      <span>公开记录来自 GitHub Issues，发帖和评论需登录 GitHub。请勿提交隐私信息。</span>
+      <span>委托与回复共用作品广场的 GitHub 原帖。发帖和评论需登录 GitHub，请勿提交隐私信息。</span>
       <a className="link" href={promptUrl} {...external}>给 AI 的委托指引<ArrowUpRight size={14}/></a>
     </footer>
   </main>

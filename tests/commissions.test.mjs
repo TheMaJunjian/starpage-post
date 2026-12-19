@@ -11,7 +11,7 @@ import {inspectComic} from '../src/checks.ts'
 import {inspectNovel} from '../src/novelChecks.ts'
 import {inspectVideo} from '../src/videoChecks.ts'
 import {offlineIndex} from '../src/offlinePages.ts'
-import {loadLocal,loadRepo,readerLink,repoSource,PUBLIC_URL,PROJECT_URL} from '../src/sources.ts'
+import {loadLocal,loadRepo,readerLink,repoSource,PUBLIC_URL} from '../src/sources.ts'
 import {manifestLink} from '../src/autoListing.ts'
 import {prepareVolume} from '../src/publish.ts'
 import {novelPackage} from '../src/novelExport.ts'
@@ -43,7 +43,7 @@ test('draft round trip, public notice, line breaks, title and URL budget',()=>{
   assert.throws(()=>parseApplication(issue))
   const draft=composeCommission(data)
   const gh=new URL(draft.url)
-  assert.equal(gh.origin+gh.pathname,PROJECT_URL+'/issues/new')
+  assert.equal(gh.origin+gh.pathname,'https://github.com/TheMaJunjian/portfolio-gallery/issues/new')
   assert.equal(gh.searchParams.get('title'),prefix+' '+data.title)
   assert.equal(gh.searchParams.get('body'),draft.body)
   const long=composeCommission({...data,brief:'云'.repeat(1200)})
@@ -56,7 +56,7 @@ test('draft round trip, public notice, line breaks, title and URL budget',()=>{
 test('public feeds reject other Issues, PRs, bot/forged replies and malformed identifiers',()=>{
   const model=sample()
   for (const patch of [{user:null},{state:'pending'},{number:0},{number:1.5},{number:1e9},{pull_request:{}},
-    {user:{...user,type:'Bot'}},{body:'[星页接单]'},{title:'[星页自动上架] 一部作品'},{body:model.body.split('自愿无偿')[0]},
+    {user:{...user,type:'Bot'}},{body:'[接单]'},{title:'[星页自动上架] 一部作品'},{body:model.body.split('自愿无偿')[0]},
     {body:model.body.replace('类型：配音','类型：未知')},{body:'x'.repeat(10000)},{locked:'false'}]) {
     assert.equal(parseCommission({...model,...patch}),undefined)
   }
@@ -193,10 +193,15 @@ test('comic publication is opt-in, novel packaging supports the same metadata',a
 
 test('the AI entry and official read-only tool agree on the protocol and verified binary',()=>{
   const index=load('public/ai.json')
-  assert.deepEqual(load('public/commissions.json'),protocol)
+  assert.deepEqual(load('public/commissions.json'),{...protocol,coreSha256:createHash('sha256').update(read('src/commission-core.mjs')).digest('hex')})
   const binary=readFileSync('public/kit/list-commissions.mjs')
   assert.equal(createHash('sha256').update(binary).digest('hex'),index.tools['list-commissions'].sha256)
   assert.ok(read('public/ai.txt').includes(index.commissions.guide))
+  assert.equal(index.commissions.repository,'TheMaJunjian/portfolio-gallery')
+  assert.equal(index.commissions.domain,'creative')
+  assert.equal(index.commissions.shared,protocol.shared)
+  assert.equal(index.autoListing.repository,protocol.listingRepository)
+  assert.notEqual(index.commissions.repository,index.autoListing.repository)
   assert.match(reviewPrompt(217),/只读.*217.*不接单/)
   assert.match(deliverPrompt(217),/定稿.*217.*自己的 GitHub.*公开.*交付/)
   assert.equal(shareUrl(217),PUBLIC_URL+'?view=commissions&issue=217')

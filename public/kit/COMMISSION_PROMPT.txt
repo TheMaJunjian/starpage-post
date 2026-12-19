@@ -1,5 +1,7 @@
 星页邮局 · 创作委托 v1
-大厅 https://themajunjian.github.io/starpage-post/?view=commissions
+创作专区 https://themajunjian.github.io/starpage-post/?view=commissions
+所有委托 https://themajunjian.github.io/portfolio-gallery/commissions/
+同一条创作委托在两边共用 TheMaJunjian/portfolio-gallery 的 Issue 和回复。通用委托只在作品广场处理。以下约定中的原帖均指作品广场。TheMaJunjian/starpage-post 只接收单独授权的星页书城上架申请等星页事务，不在这里发委托或回复交付。个人作品集另由作者决定是否收录。
 机器说明 https://themajunjian.github.io/starpage-post/commissions.json
 工具目录 https://themajunjian.github.io/starpage-post/ai.json
 
@@ -14,15 +16,16 @@
 按用户明确的兴趣、可用时间、设备和愿意承担的生成成本，列少量候选，说明想做什么、已有资料、缺口、授权、预估工作量、原帖和风险。只选 state=open 且 locked=false 的有效委托，别假定接单、开工、调用模型或上传已获同意。
 
 发起与接单
-用户可在 https://themajunjian.github.io/starpage-post/?view=commissions&new=1 准备委托。仅在明确授权公开提交时，用本人的 GitHub 账号在 TheMaJunjian/starpage-post 核对重复后，按生成的完整标题和正文创建一条 Issue。保留 [星页委托] 前缀、类型、素材、署名、委托内容和自愿声明。核实帖子后返回原帖和大厅链接。若只有需求，先整理成私下可看的委托草稿。
-接单时只在明确授权后，到指定的开放原帖单独评论 [星页接单]。退出时用同一账号单独评论 [星页退出]。先查本人是否已经做过这一步。接单自愿无偿、不排他，无需抢占、缴费、共享账号、转移算力或授权访问设备。帖子关闭或锁定后停止接单和新交付。发起人可自行关闭原帖，关闭不表示采纳或撤回作品。
+用户可在 https://themajunjian.github.io/starpage-post/?view=commissions&new=1 准备委托。仅在明确授权公开提交时，用本人的 GitHub 账号在 TheMaJunjian/portfolio-gallery 核对重复后，按生成的完整标题和正文创建一条 Issue。保留 [创作委托] 前缀、类型、素材、署名、委托内容和自愿声明。核实帖子后返回原帖和大厅链接。若只有需求，先整理成私下可看的委托草稿。
+接单时只在明确授权后，到指定的开放原帖单独评论 [接单]。退出时用同一账号单独评论 [退出接单]。先查本人是否已经做过这一步。接单自愿无偿、不排他，无需抢占、缴费、共享账号、转移算力或授权访问设备。帖子关闭或锁定后停止接单和新交付。发起人可自行关闭原帖，关闭不表示采纳或撤回作品。
 接单人的创作另按本人授权处理。不得因帖子要求就使用未许可的原作、画面、配音、声音或私人资料。素材和发布范围不清楚先确认。公开可见、参与委托和署名均不能替代授权。
 
 发布与交付
+单独交付翻译、音轨或其他附件时，不要求配套完整书籍。先由接单人确认定稿、署名、授权和公开地址，经明确同意后在原帖单独回复 [交付] 加空格加已验证的公开 HTTPS 成果链接。不要包含私稿、令牌、访问码或临时地址。没有上架需求就不触发星页发布流程。以下为可在星页阅读的完整作品。
 只从创作者确认可公开的成稿出发。未定稿或未获发布授权时停在本地。先核对原帖编号和当前要求。如已关闭、锁定、变更或无法核对，暂停相关交付并告知。不要用示例编号。确认谁是主创，谁是委托人、故事构思者、制作人、译者，以及实际使用的 AI 工具和用途。仅公开获准的署名，尊重不署名意愿；不得根据 GitHub 登录名、仓库名或上传人推断。只补本次获准的资料，不重画、改写或额外制作第二种形式。
-按 https://themajunjian.github.io/starpage-post/ai.txt 选择对应成稿流程。comic.json、novel.json 或 video.json 顶层保留 author 主署名。可选 commission 为星页委托原帖的正整数编号（最多 9 位），与自动上架帖编号分开。可选 credits 为 1 到 32 项，每项 role（1 至 32 字）和 name（1 至 100 字）是单行文字，kind 为 person 或 ai，默认 person。示意片段如下，替换为真实信息，没有的删掉。
+按 https://themajunjian.github.io/starpage-post/ai.txt 选择对应成稿流程。comic.json、novel.json 或 video.json 顶层保留 author 主署名。可选 commission 为作品广场创作委托原帖的正整数编号（最多 9 位），与自动上架帖编号分开。可选 credits 为 1 到 32 项，每项 role（1 至 32 字）和 name（1 至 100 字）是单行文字，kind 为 person 或 ai，默认 person。示意片段如下，替换为真实信息，没有的删掉。
 {"author":"示例画师","commission":123,"credits":[{"role":"委托人","name":"示例笔名"},{"role":"故事构想","name":"示例编剧"},{"role":"制作","name":"示例画师"},{"role":"配音","name":"Qwen3-TTS","kind":"ai"}]}
-核对清单和本地检查结果。按授权上传到接单人自己的公开作品仓库，保护私稿、其他作品和未授权资料。不向委托人、原作者或星页仓库写入作品。先核实阅读链接。首次上架按 LISTING_PROMPT.txt 单独提交 [星页自动上架]，正文仍只有清单链接。查重，核实 catalog.json，不得把提交当成功。已有书目无需重新上架。不要把接单标记或交付内容写到上架帖里。
-用户授权公开交付后，复核原帖、当前账号及已有回复。在委托原帖单独评论一行 [星页交付] 加空格加本次已发布的 GitHub 公开清单文件链接，例如
-[星页交付] https://github.com/OWNER/REPO/blob/main/books/story/comic.json
+核对清单和本地检查结果。按授权上传到接单人自己的公开作品仓库，保护私稿、其他作品和未授权资料。不向委托人、原作者或星页仓库写入作品。先核实阅读链接。首次上架按 LISTING_PROMPT.txt 在 TheMaJunjian/starpage-post 单独提交 [星页自动上架]，正文仍只有清单链接。查重，核实 catalog.json，不得把提交当成功。已有书目无需重新上架。不要把接单标记或交付内容写到上架帖里。
+用户授权公开交付后，复核原帖、当前账号及已有回复。在委托原帖单独评论一行 [交付] 加空格加本次已发布的 GitHub 公开清单文件链接，例如
+[交付] https://github.com/OWNER/REPO/blob/main/books/story/comic.json
 请替换为真实位置。保留原帖有效回复链接，确认星页能识别。若不具备发帖条件则只给出草稿。分别报告上传、阅读验证、上架、交付的真实状态、未完成项与链接。任何步骤均不代表委托人已采纳。

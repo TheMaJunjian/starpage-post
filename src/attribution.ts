@@ -21,7 +21,7 @@ export function readAttribution(input:Raw,reading=false):Attribution {
   const {credits,commission}=input
   const out:Attribution={}
   if (commission!==undefined) {
-    if (!validIssue(commission)) throw Error('commission 应填写星页创作委托原帖的正整数编号，最多 9 位。')
+    if (!validIssue(commission)) throw Error('commission 应填写作品广场创作委托原帖的正整数编号，最多 9 位。')
     out.commission=commission
   }
   if (credits!==undefined) {

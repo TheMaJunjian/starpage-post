@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs'
 import {resolve} from 'node:path'
 import {unzipSync} from 'fflate'
 import {actions,api,composeCommission,example,hall,parseCommission,shareUrl} from '../src/commissions.ts'
-import {PROJECT_URL,PUBLIC_URL} from '../src/sources.ts'
+import {PUBLIC_URL} from '../src/sources.ts'
 
 const route='.'+hall
 const gh='https://github.com/Example/Books/blob/main/library/'
@@ -41,7 +41,7 @@ test('commission drafts stay on device, require disclosure and link only to the 
   await submit.click()
   const link=p.getByRole('link',{name:/去 GitHub 确认发帖/})
   const draft=new URL((await link.getAttribute('href'))!)
-  expect(draft.origin+draft.pathname).toBe(PROJECT_URL+'/issues/new')
+  expect(draft.origin+draft.pathname).toBe('https://github.com/TheMaJunjian/portfolio-gallery/issues/new')
   expect(parseCommission({...post,title:draft.searchParams.get('title'),body:draft.searchParams.get('body')}))
     .toMatchObject({kind:'漫画预告',title:'海边的第 42 号信箱',byline:'看海的猫'})
   await button(p,'复制委托正文').click()
@@ -67,7 +67,7 @@ test('hall reads only on demand, shows valid issues, pages, filters, exports and
     const address=r.request().url()
     requests.push(address)
     const link={...headers,Link:'<https://bad.example/page2>; rel="next"'}
-    return address.includes('page=2')?r.fulfill({headers,json:[{...post,number:127,title:'[星页委托] 猫的脚步声'}]}):
+    return address.includes('page=2')?r.fulfill({headers,json:[{...post,number:127,title:'[创作委托] 猫的脚步声'}]}):
       r.fulfill({headers:link,json:[{...post,pull_request:{}},{...post,title:'[星页来信] unrelated'},post]})
   })
   await p.goto('./')
@@ -88,7 +88,7 @@ test('hall reads only on demand, shows valid issues, pages, filters, exports and
   const result=JSON.parse(readFileSync(await file.path(),'utf8'))
   expect(result.untrusted).toBe(true)
   expect(result.domain).toBe('creative')
-  expect('https://github.com/'+result.repository).toBe(PROJECT_URL)
+  expect('https://github.com/'+result.repository).toBe('https://github.com/TheMaJunjian/portfolio-gallery')
   expect(result.items.map((item:{number:number})=>item.number)).toEqual([127])
   await button(p,'复制挑选指令').click()
   expect(await clip(p)).toContain('不要接单')
@@ -108,7 +108,7 @@ test('join, leave, credit and deliver isolate untrusted material without submitt
     if(req.url()===api+'/125') return r.fulfill({headers,json:post})
     if(req.url().startsWith(api+'/125/comments?')) return r.fulfill({headers,json:[
       comment(1,actions.join),comment(2,actions.join,{...user,login:'Painter',id:83}),
-      comment(3,'[星页交付] https://bad.example/who'),comment(4,actions.deliver+' '+gh+'novel.json'),
+      comment(3,'[交付] https://bad.example/who'),comment(4,actions.deliver+' '+gh+'novel.json'),
       comment(5,'hello'),comment(6,actions.join,{...user,type:'Bot'}),
     ]})
     return r.abort()
@@ -126,6 +126,9 @@ test('join, leave, credit and deliver isolate untrusted material without submitt
   await button(p,'复制退出标记').click()
   expect(await clip(p)).toBe(actions.leave)
   await p.locator('.credit-fields summary').click()
+  const fixed=p.getByLabel(/委托原帖编号/)
+  await expect(fixed).toHaveValue('125')
+  await expect(fixed).not.toBeEditable()
   await button(p,'添加分工').click()
   await p.getByLabel('第 1 项类别').selectOption('ai')
   await p.getByLabel('第 1 项分工',{exact:true}).fill('字幕')
@@ -161,7 +164,7 @@ test('closed, locked and malformed threads and outages cannot masquerade as new 
   limit=false
   await button(p,'重试').click()
   await expect(p.locator('.co-empty')).toBeVisible()
-  for(const [id,text] of [[126,'已停止接单'],[127,'原帖已锁定'],[128,'不符合创作委托格式'],['0','编号无效']] as const){
+  for(const [id,text] of [[126,'已停止接单'],[127,'原帖已锁定'],[128,'不符合委托格式'],['0','编号无效']] as const){
     await p.goto(route+'&issue='+id)
     await expect(p.locator('main')).toContainText(text)
     await expect(button(p,'复制接单标记')).toHaveCount(0)

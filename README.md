@@ -56,7 +56,7 @@
 
 [委托大厅](https://themajunjian.github.io/starpage-post/?view=commissions) · [发起创作委托](https://themajunjian.github.io/starpage-post/?view=commissions&new=1) · [用《明早的船》看流程](https://themajunjian.github.io/starpage-post/?view=commissions&demo=1) · [给 AI 的指引](public/kit/COMMISSION_PROMPT.txt)
 
-发起人写下希望看到的成果。接单人自行选题、使用自己的设备和账号制作，在自己的公开作品仓库发布经确认的成稿，回原帖交付。自愿无偿，允许多人完成不同版本。浏览无需登录，公开发帖和评论需登录 GitHub。
+[作品广场](https://themajunjian.github.io/portfolio-gallery/commissions/)接收各类委托，星页同步其中的创作类。两站共用一份原帖与回复。发起人写下希望看到的成果。接单人自行选题、使用自己的设备和账号制作，在自己的公开作品仓库发布经确认的成稿，回原帖交付。自愿无偿，允许多人完成不同版本。浏览无需登录，公开发帖和评论需登录 GitHub。
 
 > 请按 https://themajunjian.github.io/starpage-post/kit/COMMISSION_PROMPT.txt 只读查看开放的委托，结合我的兴趣和时间推荐几项，先别接单或制作。
 

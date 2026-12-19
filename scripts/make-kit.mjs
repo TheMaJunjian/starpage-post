@@ -97,9 +97,13 @@ const rehearsals={
     reader:PUBLIC_URL+'?sample=tide&ch=1&page=1&focus=panels&cue=dawn'},
   preview:{args:[checkArgs('--require-trailer','--require-scene','en')],checkedFiles:4},
 }
-writeFileSync('public/commissions.json',json(protocol))
+writeFileSync('public/commissions.json',json({...protocol,coreSha256:checksum(readFileSync('src/commission-core.mjs'))}))
 const index=json({
-  commissions:{guide:guide('COMMISSION'),protocol:PUBLIC_URL+'commissions.json',hall:protocol.hall,tool:'list-commissions',readOnlyByDefault:true,optionalFields:['credits','commission']},
+  commissions:{
+    guide:guide('COMMISSION'),protocol:PUBLIC_URL+'commissions.json',hall:protocol.hall,tool:'list-commissions',
+    repository:protocol.repository,domain:protocol.domain,gallery:protocol.gallery,shared:protocol.shared,
+    readOnlyByDefault:true,optionalFields:['credits','commission'],
+  },
   version:1,start:PUBLIC_URL+'ai.txt',defaultTask:'learn',workflows,
   autoListing:{
     version:1,request:publishRequest,guide:guide('LISTING'),repository:PROJECT,form:listingForm,manual:manualForm,
