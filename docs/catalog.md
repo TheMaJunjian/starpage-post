@@ -4,6 +4,8 @@
 
 ## 读者怎样找书
 
+书城搜索也匹配已公开的分工、笔名、所用 AI 和委托编号。作品清单的 `author`、`credits`、`commission` 均由作品方填写。提交人和仓库拥有者不自动成为主创。委托原帖号与自动上架帖 `community.issue` 各自独立。[委托大厅及交付说明](commissions.md)
+
 书城展示自动收录和编辑收录的公开漫画、[小说](https://themajunjian.github.io/starpage-post/?format=novel)、[动画短剧](https://themajunjian.github.io/starpage-post/?format=video)和[电影漫画预告](https://themajunjian.github.io/starpage-post/?format=preview)。各类作品在「全部作品」中一起展示，点「漫画」只看普通漫画。小说或视频未提供封面时显示书名。可搜索书名、作者、仓库、标签、简介，或组合题材、形式和翻译语言。例如[只看有英文翻译的科幻短篇](https://themajunjian.github.io/starpage-post/?tag=科幻&format=single&translation=en)。复制地址就能分享筛选条件。
 
 预告专区可按[已上映](https://themajunjian.github.io/starpage-post/?format=preview&release=released)、[未上映](https://themajunjian.github.io/starpage-post/?format=preview&release=upcoming)、[概念预告](https://themajunjian.github.io/starpage-post/?format=preview&release=concept)和[待确认](https://themajunjian.github.io/starpage-post/?format=preview&release=unknown)筛选，还能叠加题材和翻译语言。状态、上映地区与日期显示在片名下方，广告另行标明。点击海报先看简介。

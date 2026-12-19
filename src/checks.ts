@@ -1,3 +1,4 @@
+import { attributionSummary } from './attribution.ts'
 import {
   type Comic, type Page, MAX_CHAPTERS, MAX_MANIFEST, MAX_PAGES,
   allowsPostcard, isObject, languageCode, message, parseManifest, parsePage,
@@ -35,6 +36,7 @@ export type Report = {
   postcards?: {original:number;translations:number}
   feedbackChannel?: Contact
   supportProviders?: string[]
+  attribution?: ReturnType<typeof attributionSummary>
   trailer?: string
   requireTrailer?: boolean
   novel?: true
@@ -121,7 +123,7 @@ function explainInvalid(data: unknown, reason: unknown, add: Add) {
   // Reuse the reader parsers to isolate independent mistakes instead of stopping at the first bad page.
   if (isObject(data)) {
     const stub = { title:'示例', chapters:[{pages:['1.png']}] }
-    for (const field of ['version','title','author','description','language','cover','tags','mode','direction','lite']) {
+    for (const field of ['version','title','author','credits','commission','description','language','cover','tags','mode','direction','lite']) {
       try { parseManifest({...stub,[field]:data[field]}) } catch(e) { fail(field,message(e)) }
     }
     if (!Array.isArray(data.chapters) || !data.chapters.length || data.chapters.length > MAX_CHAPTERS) {
@@ -151,7 +153,7 @@ function explainInvalid(data: unknown, reason: unknown, add: Add) {
 function extraFields(data:unknown) {
   const unexpected=(obj:unknown, fields:string[])=>isObject(obj) && Object.keys(obj).some(key=>!fields.includes(key))
   if (!isObject(data) || !Array.isArray(data.chapters)) return true
-  if (unexpected(data,['version','title','author','description','language','tags','cover','direction','mode','chapters','support','trailer','lite','feedback','reading','routes'])) return true
+  if (unexpected(data,['version','title','author','credits','commission','description','language','tags','cover','direction','mode','chapters','support','trailer','lite','feedback','reading','routes'])) return true
   for (const ch of data.chapters) {
     if (unexpected(ch,['title','pages'])) return true
     for (const page of ch.pages) {
@@ -199,6 +201,10 @@ export function beginCheck(input:Input,novel=false,video=false) {
   const repeated=repeatedKey(raw)
   if (repeated) return bad({code:'duplicate_key',message:`第 ${repeated} 行有重复的 JSON 字段。请合并同一个对象中重复的字段或语言，以免内容丢失。`})
   if (isObject(data)) {
+    if (data.credits!==undefined||data.commission!==undefined) {
+      try { report.attribution=attributionSummary(data) }
+      catch (e) { return bad({code:'invalid_attribution',message:message(e)},{field:message(e).startsWith('commission')?'commission':'credits'}) }
+    }
     if (!novel&&!video) {
       const {problem,channel}=readFeedback(data.feedback)
       if (problem) bad({code:'invalid_feedback',message:problem},{field:'feedback'})

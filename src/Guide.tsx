@@ -14,6 +14,7 @@ import ListingCheck from './ListingCheck.tsx'
 import type { Collection } from './listingPreview.ts'
 import { VideoGuide } from './VideoGuide.tsx'
 import { FirstListing } from './FirstListing.tsx'
+import { CreditBuilder } from './CreditFields.tsx'
 
 const NovelGuide=lazy(()=>import('./NovelGuide.tsx'))
 
@@ -90,6 +91,7 @@ export function LinkBuilder({read, trailer=false, novel=false, video=false}: {no
       用《{video?'灯塔来信':novel?'借星人':trailer?'雾里多了一站':'风的来信'}》试一试
     </button>}
   </div>
+  <CreditBuilder/>
   {(!collection||source)&&<FirstListing key={source?sourceKey(source):'generic'} source={source}
     format={format}/>}
   </div>

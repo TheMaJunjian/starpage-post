@@ -12,6 +12,7 @@
     "preview": "vite preview",
     "test": "node --test tests/*.test.mjs",
     "test:e2e": "playwright test",
+    "commissions": "node scripts/list-commissions.mjs",
     "catalog:entry": "node scripts/catalog.mjs",
     "updates": "node scripts/updates.mjs",
     "postman": "node scripts/postman.mjs",

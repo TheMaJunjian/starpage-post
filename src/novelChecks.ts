@@ -58,7 +58,7 @@ export function chapterTitles(novel:Novel) {
 }
 function extraFields(data:unknown) {
   const extra=(obj:unknown,fields:string[])=>isObject(obj) && Object.keys(obj).some(k=>!fields.includes(k))
-  if (!isObject(data) || !Array.isArray(data.chapters) || extra(data,['version','title','author','description','language','tags','status','cover','chapters','support','reading'])) return true
+  if (!isObject(data) || !Array.isArray(data.chapters) || extra(data,['version','title','author','credits','commission','description','language','tags','status','cover','chapters','support','reading'])) return true
   for (const ch of data.chapters) {
     if (extra(ch,['id','title','src','translations','audio'])) return true
     if (isObject(ch?.translations) && Object.values(ch.translations).some(t=>extra(t,['title','src']))) return true

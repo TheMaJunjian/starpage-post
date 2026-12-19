@@ -1,3 +1,4 @@
+import { creditText } from './attribution.ts'
 import { trailerLabel } from './trailer.ts'
 import { blocksOf } from './novel.ts'
 import { contentOf, type OfflineContent } from './offlinePlan.ts'
@@ -58,7 +59,8 @@ function nav(i:number,n:number){
 export function offlineIndex(content:OfflineContent,external:number,lite:boolean){
   const w=contentOf(content)
   return doc(w.title,'<small>✦ 星页邮局 · 离线阅读'+(lite?' · 省流版':'')+'</small><h1>'+esc(w.title)+'</h1>'+
-    disclosure(content)+(w.author?'<p>'+esc(w.author)+'</p>':'')+(w.description?'<p>'+esc(w.description)+'</p>':'')+
+    disclosure(content)+(w.author?'<p>'+esc(w.author)+'</p>':'')+
+    (creditText(w)?'<p>'+esc(creditText(w))+'</p>':'')+(w.description?'<p>'+esc(w.description)+'</p>':'')+
     (external?'<p>有 '+external+' 个外站视频源需联网点播，包内不含这些视频文件。</p>':'')+
     '<ol>'+w.chapters.map((ch,i)=>'<li><a href="read/'+chapter(i)+'">'+esc(ch.title)+'</a></li>').join('')+'</ol>'+
     '<small>解压整个文件夹后阅读。也可在星页邮局通过「打开仓库」中的本地文件夹入口打开解压目录，使用完整阅读工具。请尊重作者的使用许可。</small>')

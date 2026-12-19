@@ -1,5 +1,7 @@
 # 星页邮局 · 发布前检查
 
+三类检查工具都能校验可选的 [credits 与 commission](commissions.md)，线上验收会比较书目快照与当前清单。检查只验证格式和字段差异，不请求委托帖，不核实身份、许可或采纳结果。未提供这些字段不会阻止上架。
+
 ## 视频与漫画片段
 
 [视频教程](video.md) · [下载独立视频检查器](https://themajunjian.github.io/starpage-post/kit/check-video.mjs) · [校验摘要](https://themajunjian.github.io/starpage-post/kit/check-video.mjs.sha256)

@@ -52,6 +52,16 @@
 | 漫画 | [发布指南](https://themajunjian.github.io/starpage-post/?view=guide) | [整理并发布](https://themajunjian.github.io/starpage-post/kit/AI_PROMPT.txt) · [补充翻译](https://themajunjian.github.io/starpage-post/kit/TRANSLATE_PROMPT.txt) | [多语漫画](https://themajunjian.github.io/starpage-post/kit/manga-template.zip) |
 | 电影漫画预告 | [发布预告](https://themajunjian.github.io/starpage-post/?view=studio) | [预告发布提示词](https://themajunjian.github.io/starpage-post/kit/TRAILER_PROMPT.txt) | [虚构电影](https://themajunjian.github.io/starpage-post/kit/trailer-template.zip) |
 
+## 我想发委托，或自愿完成一项委托
+
+[委托大厅](https://themajunjian.github.io/starpage-post/?view=commissions) · [发起创作委托](https://themajunjian.github.io/starpage-post/?view=commissions&new=1) · [用《明早的船》看流程](https://themajunjian.github.io/starpage-post/?view=commissions&demo=1) · [给 AI 的指引](public/kit/COMMISSION_PROMPT.txt)
+
+发起人写下希望看到的成果。接单人自行选题、使用自己的设备和账号制作，在自己的公开作品仓库发布经确认的成稿，回原帖交付。自愿无偿，允许多人完成不同版本。浏览无需登录，公开发帖和评论需登录 GitHub。
+
+> 请按 https://themajunjian.github.io/starpage-post/kit/COMMISSION_PROMPT.txt 只读查看开放的委托，结合我的兴趣和时间推荐几项，先别接单或制作。
+
+所有作品都可在主署名之外标明委托人、故事构想、创作分工和所用 AI。参见[公开署名格式、交付和只读工具](docs/commissions.md)。已有作品无需修改。
+
 ## 在书城发现作品
 
 [书城](https://themajunjian.github.io/starpage-post/) · [个人书架](https://themajunjian.github.io/starpage-post/?view=shelf) · [试读《我与白龙娘的深夜对话》](https://themajunjian.github.io/starpage-post/?repo=TheMaJunjian/astra-after-hours-comic&ref=main) · [自动上架](docs/catalog.md) · [制作省流版](docs/compression.md)

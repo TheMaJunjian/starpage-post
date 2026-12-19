@@ -1,6 +1,7 @@
 import { basename, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { contactOptions } from '../src/feedbackChannel.ts'
+import { attributionNotice } from '../src/attribution.ts'
 import { serialize } from '../src/model.ts'
 import { comicPassages } from '../src/readingText.ts'
 import { readingPlan } from '../src/readingPlan.ts'
@@ -101,6 +102,7 @@ export function run(args) {
       if (report.video) console.log((report.ok?'✓ 通过':'✗ 未通过')+'  '+(s.title||'video.json')+' · '+s.chapters+' 集 · '+s.checkedFiles+' 个文件')
       else if (report.novel) console.log((report.ok?'✓ 通过':'✗ 未通过')+'  '+(s.title||'novel.json')+' · '+s.chapters+' 章 · '+s.checkedFiles+' 个文件')
       else console.log(`${report.ok?'✓ 通过':'✗ 未通过'}  ${s.title||'comic.json'} · ${s.chapters} 话 · ${s.pages} 页 · ${s.checkedFiles} 个文件`)
+      if (report.attribution) console.log('  '+attributionNotice(report.attribution))
       if (s.audioFiles) console.log('  作者配音 · '+s.audioFiles+' 份音频，请按原文核对播放顺序和公开授权。')
       if(report.media){
         const m=report.media

@@ -1,3 +1,4 @@
+import { Credits } from './Credits.tsx'
 import { useState } from 'react'
 import {
   ArrowUpRight, BookOpen, Bookmark, Clapperboard, ExternalLink, Film, Languages, PenLine,
@@ -88,6 +89,7 @@ export function TrailerPage({book,mark,read,go,saved,favorite,share,remove}:Prop
           {!demo && <button onClick={remove}><Trash2 size={14}/>移出书架</button>}
         </div>
         <p className="film-notice">{trailer.kind==='fictional'?'这是虚构电影的概念预告，暂无正片。':'上映状态、影片信息与授权情况由发布者声明。各地区的档期和观看渠道请以片方信息为准。'}</p>
+        <Credits work={comic}/>
         <FilmDestination trailer={trailer}/>
         <SupportPanel book={book}/>
       </section>

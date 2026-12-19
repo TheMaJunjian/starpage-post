@@ -10,6 +10,7 @@ import { assetName, identity } from '../src/lite.ts'
 import { novelFiles, parseNovel } from '../src/novel.ts'
 import { PROJECT, PUBLIC_URL } from '../src/sources.ts'
 import { publishRequest, listingForm, manualForm, autoTitle, formBody } from '../src/autoListing.ts'
+import { protocol } from '../src/commissions.ts'
 import { publishModes } from '../src/publishChoices.ts'
 import { original, applyChanges, changeSet, assess, fingerprint } from '../src/annotations.ts'
 import { trailerLabel } from '../src/trailer.ts'
@@ -45,6 +46,7 @@ writeFileSync('public/kit/check-novel.mjs',program)
 writeFileSync('public/kit/check-novel.mjs.sha256',checksum(program)+'  check-novel.mjs\n')
 writeFileSync('public/kit/check-video.mjs',program)
 writeFileSync('public/kit/check-video.mjs.sha256',checksum(program)+'  check-video.mjs\n')
+await utility('list-commissions.mjs')
 await utility('mark-comic.mjs')
 await utility('release-review.mjs')
 
@@ -63,11 +65,12 @@ writeFileSync('public/kit/compress-comic.mjs.sha256',createHash('sha256').update
 const kit=name=>PUBLIC_URL+'kit/'+name
 const guide=name=>kit(name+'_PROMPT.txt')
 const workflows={
+  commission:guide('COMMISSION'),
   comic:guide('AI'), printed:guide('PRINTED'), guided:guide('GUIDED'), novel:guide('NOVEL'), video:guide('VIDEO'), preview:guide('TRAILER'),
   translate:guide('TRANSLATE'), sceneText:guide('SCENE_TEXT'), compress:guide('LITE'), listing:guide('LISTING'), update:guide('UPDATE'),
   options:kit('PUBLISH_OPTIONS.txt'),preparation:guide('ART_PREP'),review:guide('RELEASE'),reading:guide('READING'),dubbing:guide('DUBBING'),
 }
-const utilityList=['check-comic','check-novel','check-video','mark-comic','compress-comic','release-review'].map(key=>{
+const utilityList=['check-comic','check-novel','check-video','mark-comic','compress-comic','release-review','list-commissions'].map(key=>{
   const file=key+'.mjs'
   return [key,{url:kit(file),sha256:checksum(readFileSync('public/kit/'+file)),
     ...(key==='compress-comic'?{node:24,requires:['sharp@0.35.6']}:{node:20,requires:[]})}]
@@ -94,7 +97,9 @@ const rehearsals={
     reader:PUBLIC_URL+'?sample=tide&ch=1&page=1&focus=panels&cue=dawn'},
   preview:{args:[checkArgs('--require-trailer','--require-scene','en')],checkedFiles:4},
 }
+writeFileSync('public/commissions.json',json(protocol))
 const index=json({
+  commissions:{guide:guide('COMMISSION'),protocol:PUBLIC_URL+'commissions.json',hall:protocol.hall,tool:'list-commissions',readOnlyByDefault:true,optionalFields:['credits','commission']},
   version:1,start:PUBLIC_URL+'ai.txt',defaultTask:'learn',workflows,
   autoListing:{
     version:1,request:publishRequest,guide:guide('LISTING'),repository:PROJECT,form:listingForm,manual:manualForm,
@@ -153,7 +158,7 @@ for (const chapter of template.chapters) for (const page of chapter.pages) {
   delete page.postcard
   for (const art of Object.values(page.translations??{})) delete art.postcard
 }
-const maintenance=['VIDEO_PROMPT.txt','PUBLISH_OPTIONS.txt','READING_PROMPT.txt','DUBBING_PROMPT.txt','RELEASE_PROMPT.txt','release-review.mjs','release-review.mjs.sha256','LISTING_PROMPT.txt','UPDATE_PROMPT.txt','AGENTS.example.md']
+const maintenance=['COMMISSION_PROMPT.txt','VIDEO_PROMPT.txt','PUBLISH_OPTIONS.txt','READING_PROMPT.txt','DUBBING_PROMPT.txt','RELEASE_PROMPT.txt','release-review.mjs','release-review.mjs.sha256','LISTING_PROMPT.txt','UPDATE_PROMPT.txt','AGENTS.example.md']
 const tools=[...maintenance,'AI_PROMPT.txt','LITE_PROMPT.txt','TRANSLATE_PROMPT.txt','comic.schema.json','check-comic.mjs','check-comic.mjs.sha256']
 writeFileSync('public/kit/manga-template.zip',zipSync({
   ...introduction,

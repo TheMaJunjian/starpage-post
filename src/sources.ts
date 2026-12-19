@@ -240,11 +240,11 @@ export async function listRepository(s: RepoSource, signal: AbortSignal) {
 export async function loadRepo(s: RepoSource, signal: AbortSignal, listed=false): Promise<LibraryWork> {
   if (s.video) {
     const text=await requestText(rawUrl(s,'video.json'),signal)
-    return {source:s,key:sourceKey(s),video:parseVideo(json(text!,'video.json')),image:file=>rawUrl(s,file)}
+    return {source:s,key:sourceKey(s),video:parseVideo(json(text!,'video.json'),{reading:true}),image:file=>rawUrl(s,file)}
   }
   if (s.file) {
     const body=await requestChapter(rawUrl(s,s.file),signal,MAX_SINGLE)
-    return {source:s,key:sourceKey(s),image:()=>'',inferred:true,...splitBook(body,s.file,s.repo.split('/')[0])}
+    return {source:s,key:sourceKey(s),image:()=>'',inferred:true,...splitBook(body,s.file)}
   }
   if (!s.novel) {
     // A missing catalog manuscript is not an invitation to open a different
@@ -274,7 +274,6 @@ export async function loadRepo(s: RepoSource, signal: AbortSignal, listed=false)
     catch (e) { if (signal.aborted) throw e }
   }
   const comic = inferComic(files, (s.path || s.repo).split('/').pop()!, volumes)
-  comic.author = s.repo.split('/')[0]
   return { source: s, key: sourceKey(s), comic, image: file => rawUrl(s, file), inferred: true }
 }
 

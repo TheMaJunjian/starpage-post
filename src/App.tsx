@@ -1,3 +1,4 @@
+import { Credits } from './Credits.tsx'
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { BookOpen, Bookmark, Check, ChevronRight, ExternalLink, Languages, Share2, Trash2 } from 'lucide-react'
 import { atEnd, type Focus } from './guided.ts'
@@ -32,13 +33,14 @@ const NovelReader = lazy(()=>import('./NovelReader.tsx'))
 const CoordinateTool=lazy(()=>import('./CoordinateTool.tsx'))
 const Guide = lazy(()=>import('./Guide.tsx'))
 const CheckPage = lazy(()=>import('./CheckPage.tsx'))
+const CommissionHall = lazy(()=>import('./CommissionHall.tsx'))
 const UpdatePage = lazy(()=>import('./UpdatePage.tsx'))
 const TrailerStudio = lazy(()=>import('./TrailerStudio.tsx'))
 const start = {chapter: 0, page: 0}
 const homeLink = (view: View) => window.location.pathname + (view === 'store' ? '' : view === 'trailer' ? '?format=preview' : '?view=' + view)
 function viewName(params: URLSearchParams): View {
   const view = params.get('view')
-  return view === 'history' || view === 'guide' || view === 'coordinates' || view === 'check' || view === 'updates' || view === 'studio' || view === 'shelf' ? view : 'store'
+  return view === 'commissions' || view === 'history' || view === 'guide' || view === 'coordinates' || view === 'check' || view === 'updates' || view === 'studio' || view === 'shelf' ? view : 'store'
 }
 
 export function App() {
@@ -80,7 +82,7 @@ export function App() {
       watching ? watching.book.video.title+' · 视频' :
       story ? story.book.novel.title+' · 小说' :
       book ? book.comic.title + (book.comic.trailer ? ' · 漫画预告' : '') :
-      previewChannel ? '漫画预告' : view === 'studio' ? '发布漫画预告' : view === 'coordinates' ? '画格与气泡标注' : view === 'guide' ? '发布指南' : view === 'updates' ? '上架作品更新' : view === 'check' ? '发布前检查' : view === 'history' ? '阅读历史' : view === 'shelf' ? '我的书架' : ''
+      previewChannel ? '漫画预告' : view === 'commissions' ? '委托大厅' : view === 'studio' ? '发布漫画预告' : view === 'coordinates' ? '画格与气泡标注' : view === 'guide' ? '发布指南' : view === 'updates' ? '上架作品更新' : view === 'check' ? '发布前检查' : view === 'history' ? '阅读历史' : view === 'shelf' ? '我的书架' : ''
     document.title = title ? title + ' · 星页邮局' : '星页邮局 Starpage Post · 漫画、小说、视频与预告'
   }, [reading?.book, preview, story?.book, watching?.book, view, previewChannel])
   useEffect(() => {
@@ -102,6 +104,7 @@ export function App() {
     cancel()
     const target=next==='trailer'?'store':next
     dismiss(); setHomeReady(true); setWatching(undefined); setStory(undefined); setReading(undefined); setPreview(undefined); setView(target)
+    if (target==='commissions') setStoreKey(n=>n+1)
     if (target==='store') {
       setStoreKey(n=>n+1)
       setStoreFilters(next==='trailer'?{...defaults,format:'preview'}:defaults)
@@ -347,7 +350,9 @@ export function App() {
         saved={data.favorites.includes(preview.key)} favorite={()=>favorite(preview.key)}
         remove={()=>setDialog({type:'remove',entry:describe(preview)})}
         share={()=>setDialog({type:'share',url:introductionLink(preview.source,location.href),pitch:trailerPitch(preview.comic)})}/> :
-        view === 'updates' ? <Suspense fallback={<div className="shell" role="status"><Spinner/> 正在打开作品更新…</div>}>
+        view === 'commissions' ? <Suspense fallback={<div className="shell" role="status"><Spinner/> 正在打开委托大厅…</div>}>
+          <CommissionHall key={location.search}/>
+        </Suspense> : view === 'updates' ? <Suspense fallback={<div className="shell" role="status"><Spinner/> 正在打开作品更新…</div>}>
           <UpdatePage/>
         </Suspense> : view === 'studio' ? <Suspense fallback={<div className="shell" role="status"><Spinner/> 正在加载预告指南…</div>}>
           <TrailerStudio add={addLocal} read={open}/>
@@ -437,6 +442,7 @@ export function App() {
           </div>
         </div>
       </div>
+      <Credits work={info}/>
       {info.description && <p className="description">{info.description}</p>}
       {mark&&details.source.kind!=='local'&&<Suspense fallback={null}>
         <BeforeReading book={details} prefs={prefs}/>

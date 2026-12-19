@@ -209,3 +209,31 @@
   .masthead nav button { font-size:12px; padding:0 2px; }
   .hero-cover .hero-copy p { font-size:12px; }
 }
+
+.book-info .book-byline { font-weight:550; color:var(--ink); }
+.book-info .book-byline + .book-origin { margin-top:2px; }
+@media (min-width:931px) and (max-width:1280px) {
+  .masthead nav { gap:clamp(14px,1.75vw,21px); margin-left:clamp(20px,2.4vw,30px); }
+  .masthead nav button { gap:5px; font-size:14px; }
+}
+@media (min-width:931px) and (max-width:1060px) {
+  .masthead nav button svg { display:none; }
+}
+@media (min-width:641px) and (max-width:700px) {
+  .mast-inner { display:grid; grid-template-columns:1fr auto; height:auto; padding-top:12px; }
+  .mast-inner .brand { justify-self:start; }
+  .mast-inner .header-actions { grid-column:2; grid-row:1; }
+  .masthead .mast-inner nav { grid-column:1/-1; grid-row:2; margin:0; justify-content:space-between; height:52px; }
+}
+@media (min-width:701px) and (max-width:810px) {
+  .masthead nav { gap:12px; margin-left:15px; }
+  .masthead nav button { font-size:13px; }
+  .masthead .hall-suffix { display:none; }
+}
+@media (max-width:640px) {
+  .masthead nav button svg { display:none; }
+}
+@media (max-width:415px) {
+  .masthead nav button { padding-inline:1px; font-size:clamp(12px,3.5vw,14px); }
+  .masthead .hall-suffix { display:none; }
+}

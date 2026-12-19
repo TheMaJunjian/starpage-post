@@ -1,5 +1,7 @@
 # 动画与短剧
 
+独立视频可在 `video.json` 顶层用 [credits 与 commission](commissions.md) 说明制作人、构思者、委托人和使用的 AI。关联到漫画的短片沿用漫画清单，不用另立作品。
+
 [试看两集《灯塔来信》](https://themajunjian.github.io/starpage-post/?sample=beacon) · [播放《纸船的回信》第二格](https://themajunjian.github.io/starpage-post/?sample=tide&ch=1&page=1&focus=panels&cue=dawn) · [发布视频](https://themajunjian.github.io/starpage-post/?view=guide&task=publish#video) · [给创作者 AI 的教程](https://themajunjian.github.io/starpage-post/kit/VIDEO_PROMPT.txt)
 
 **一部作品有一种形式就够了。** 已经有独立动画或短剧，可以原样按集发布。已经有漫画，只想给一格配动画，沿用原画与原作品链接。普通漫画、小说和漫画预告无需改动，也无需另做视频。

@@ -2,6 +2,10 @@
   "version": 1,
   "title": "明早的船",
   "author": "星页邮局编辑部",
+  "credits": [
+    {"role":"创作","name":"星页邮局编辑部"},
+    {"role":"角色配音","name":"Qwen3-TTS-12Hz-1.7B-CustomVoice","kind":"ai"}
+  ],
   "description": "末班船已经离岸。阿宁却在码头遇见了本该在船上的林舟。\n星页邮局原创教学样例，使用 AI 辅助绘制。",
   "language": "zh-Hans",
   "tags": [

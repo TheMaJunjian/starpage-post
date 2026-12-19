@@ -1,5 +1,7 @@
 # 首次上架时记住作品，定稿后准备发布时再核对
 
+[创作委托](commissions.md)与维护提醒分开。自愿接单不会触发发布或更新流程。只在成稿已确认且用户授权公开交付时，由接单人或其 AI 回复相应原帖。
+
 [查看作品更新](https://themajunjian.github.io/starpage-post/?view=updates) · [维护提示词](../public/kit/UPDATE_PROMPT.txt) · [仓库约定示例](../public/kit/AGENTS.example.md) · [更新清单](https://themajunjian.github.io/starpage-post/updates.json)
 
 **只有这次要发布的内容已经定稿，而且作者要求发布、申请上架或更新公开版本时，AI 才主动核对邮局要求。** 连载可以逐话、逐章发布。完成一次创作本身不代表作者要公开作品。

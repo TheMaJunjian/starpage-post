@@ -1,3 +1,4 @@
+import { readAttribution, type Attribution } from './attribution.ts'
 import { readClips, type Clip } from './video.ts'
 import { readAudio, type AudioMap } from './audioFiles.ts'
 import { filmInfo, parseTrailer, type FilmInfo, type Trailer } from './trailer.ts'
@@ -18,7 +19,7 @@ export type Translation = { sceneText?: Record<string,string>; lines?: Record<st
 export type Edition = { language: string; images: boolean }
 export type Page = { src: string; clips?:Clip[]; audio?:AudioMap; title?:string; episode?:number; transcript?:TranscriptItem[]; sceneText?: SceneText[]; dialogue?: Dialogue; panels?: ArtPanel[]; postcard?: boolean; alt?: string; text?: string; translations?: Record<string, Translation> }
 export type Chapter = { title: string; pages: Page[] }
-export type Comic = {
+export type Comic = Attribution & {
   reading?: GuideItem[]
   routes?: AuthorRoute[]
   title: string
@@ -48,7 +49,7 @@ export type Book = {
   localFile?: (path: string) => File | undefined
   release?: () => void
 }
-export type Entry = {
+export type Entry = Attribution & {
   key: string
   source: Source
   title: string
@@ -92,7 +93,7 @@ export function volumeInfo(c:Comic) {
 export function describe(book: Pick<Book,'comic'|'key'|'source'>): Entry {
   const { comic: c } = book
   return {
-    key: book.key, source: book.source, title: c.title, author: c.author,
+    key: book.key, source: book.source, title: c.title, author: c.author, ...readAttribution(c),
     cover: c.cover, tags: c.tags, count: c.chapters.length, ...volumeInfo(c),
     ...(c.trailer && {preview:true,ad:c.trailer.ad,film:filmInfo(c.trailer)}),
     pages: c.chapters.reduce((n, ch) => n + ch.pages.length, 0),
@@ -214,7 +215,7 @@ export function parseManifest(data: unknown, options?: { reading?: boolean }): C
   const support=readSupport(data.support).links
   const {channel:feedback}=readFeedback(data.feedback)
   const summary = {
-    author: label(data.author, 'author', 100),
+    author: label(data.author, 'author', 100), ...readAttribution(data,options?.reading),
     description: label(data.description, 'description', 2000),
     tags: tags.map(t => label(t, '标签', 30)).filter(Boolean),
   }

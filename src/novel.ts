@@ -1,3 +1,4 @@
+import { readAttribution, type Attribution } from './attribution.ts'
 import { parseCut, readAudio, type AudioMap } from './audioFiles.ts'
 import { describe, isObject, label, languageCode, picture, relative, type Book, type Entry, type Progress, type Source } from './model.ts'
 import { readSupport, type SupportLinks } from './support.ts'
@@ -16,7 +17,7 @@ export type Part = {
   src: string
   translations?: Record<string, Translation>
 }
-export type Novel = {
+export type Novel = Attribution & {
   reading?:GuideItem[]
   title:string
   author:string
@@ -84,7 +85,7 @@ export function parseNovel(data:unknown,options?:{reading?:boolean}):Novel {
   if (!Array.isArray(tags) || tags.length>10) throw new Error('tags 最多填写 10 个标签。')
   const support=readSupport(data.support).links
   return {
-    title, author:label(data.author,'author',120), description:label(data.description,'description',4000),
+    title, ...readAttribution(data,options?.reading), author:label(data.author,'author',120), description:label(data.description,'description',4000),
     cover:data.cover===undefined ? '' : picture(data.cover,'cover'), chapters, language, status:data.status,
     ...guideFields(data.reading,chapters,options?.reading),
     tags:tags.map(t=>label(t,'标签',30)).filter(Boolean), ...(support && {support}),
@@ -94,7 +95,7 @@ export const novelLanguages=(n:Novel)=>[...new Set(n.chapters.flatMap(c=>Object.
 export const novelFiles=(n:Novel)=>[...new Set(n.chapters.flatMap(c=>[c.src,...Object.values(c.translations || {}).map(t=>t.src)]))]
 export function describeNovel(novel:Novel,source:Source,key:string):Entry {
   const {title,author,cover,tags,chapters,status}=novel
-  return {title,author,cover,tags,source,key,novel:true,count:chapters.length,pages:0,...(status && {status})}
+  return {title,author,...readAttribution(novel),cover,tags,source,key,novel:true,count:chapters.length,pages:0,...(status && {status})}
 }
 export const describeWork=(book:Work)=>'novel' in book?describeNovel(book.novel,book.source,book.key):describe(book)
 export function initialPlace(n:Novel,params:URLSearchParams,mark?:Progress):Place {

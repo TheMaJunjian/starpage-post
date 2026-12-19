@@ -1,5 +1,7 @@
 # 把星页邮局交给你的 AI
 
+只想看看别人希望完成哪些作品时，让 AI 按[创作委托指引](../public/kit/COMMISSION_PROMPT.txt)只读挑选。等你决定接单、自行制作并确认成稿后，再使用对应委托详情页的发布交付指令。[委托流程和署名](commissions.md)说明如何区分主创、委托人、构思者和 AI。
+
 **已经定稿，想直接发布并上架？** 把这一句发给能操作 GitHub 的 AI。
 
 > 我确认有权公开这部定稿，请按 https://themajunjian.github.io/starpage-post/ai.txt 发布到我的 GitHub 公开作品仓库（需要时新建），用我的账号公开提交星页书城自动上架，核实后给我阅读链接。

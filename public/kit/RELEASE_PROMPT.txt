@@ -2,6 +2,8 @@
 
 离线阅读　读者可手动打包这部作品清单引用的公开文件，默认优先省流，外站片源仍需联网。只公开已确认可完整下载的文件，无需另加开关、上传 ZIP 或重新上架。
 
+可选分工　author 保留真实主署名。作者确认后才在顶层 credits 记录公开分工、笔名和所用 AI（role、name，AI 工具加 kind=ai）。commission 只填星页委托原帖编号。没有就省略，不以仓库账号推断，不要求重压图片或重新上架。仅在本次涉及创作委托时另读 https://themajunjian.github.io/starpage-post/kit/COMMISSION_PROMPT.txt 。接单、发布、自动上架和原帖交付分别核对授权，普通上架帖仍只提交清单链接。
+
 阅读工具（可选）　已有 reading 或不规则画格时，按改动范围核对段号、格句、去向和提前揭晓风险。跨版本链接需另行试读。没有这些字段时无需新增。 相关说明见 https://themajunjian.github.io/starpage-post/kit/READING_PROMPT.txt 。
 已有 transcript 或 routes 时，按获准范围核对原气泡、译文、人物和顺序。分享原句用 focus=transcript 和 cue=原句编号。标题和图像文件、路径及顺序不变时，纯标注不必重压。
 

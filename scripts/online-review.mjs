@@ -17,7 +17,7 @@ import { assetsOf, mediaOf, formatOf, manifestName } from './release-files.mjs'
 
 const MiB=1024*1024
 const utf8=data=>new TextDecoder('utf-8',{fatal:true}).decode(data)
-const fields=['title','author','intro','cover','tags','language','translations','count','pages','volumes','extras','status','preview','ad','film','video']
+const fields=['title','author','credits','commission','intro','cover','tags','language','translations','count','pages','volumes','extras','status','preview','ad','film','video']
 
 // Only resolve canonical reader and GitHub locations. Never fetch a URL supplied by a manifest or forward a query string.
 export function destination(input,novel,video=false) {

@@ -1,3 +1,5 @@
+import { creditText } from './attribution.ts'
+import { CreditFields } from './CreditFields.tsx'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowRight, CheckCircle2, ChevronLeft, ChevronRight, ClipboardCheck, Download, ShieldCheck } from 'lucide-react'
 import { imagePaths, message, type Book } from './model.ts'
@@ -42,6 +44,7 @@ function Review({volume}: {volume:Volume}) {
   const show = (n:number) => { setIndex(n); setFailed(false) }
   return <div className="release-review">
     <h3>{comic.title}{comic.author && <small>　{comic.author}</small>}</h3>
+    {creditText(comic)&&<p>{creditText(comic)}</p>}
     {comic.trailer && <p>漫画预告 · {trailerLabel(comic.trailer)}</p>}
     <p>{comic.chapters.length} 话 · {pageCount} 页 · {list.length} 张图片 · 1 份清单</p>
     <p>{languages.map(l=>[l.name,l.textCount ? l.textCount+' 页译文':'',l.imageCount ? l.imageCount+' 页译图':'',l.sceneCount?l.sceneCount+' 处画内译文':''].filter(Boolean).join(' ')).join('，') || '未包含译文或译图'}</p>
@@ -255,6 +258,7 @@ export function PublishDialog({book, close}: {book: Book; close: () => void}) {
         <label><input type="checkbox" checked={!!options.trailer} onChange={e=>setOptions({...options,trailer:e.target.checked})}/>
           确认公开以上预告资料与声明</label>
       </section>}
+      <CreditFields original={comic} value={options.attribution??{}} change={attribution=>setOptions({...options,attribution})}/>
       <div className="publish-select"><strong>选择章节和页码 · {selection.pages} 页</strong>
         <button className="link" onClick={()=>selectChapters(selected.map(()=>!all))}>{all ? '清空选择' : '全选'}</button>
       </div>

@@ -1,3 +1,4 @@
+import { readAttribution, type Attribution } from './attribution.ts'
 import { id, items, row } from './guideFields.ts'
 import { isObject, label, languageCode, picture, relative } from './manifest.ts'
 import { readSupport, type SupportLinks } from './support.ts'
@@ -15,7 +16,7 @@ export type Episode=Media & {title:string;id?:string}
 export type Clip=Media & {
   title?:string; panelId?:string; lineId?:string; start?:number; end?:number
 }
-export type Series={
+export type Series=Attribution & {
   title:string; author:string; description:string; tags:string[]; language?:string
   cover:string; chapters:Episode[]; support?:SupportLinks; status?:'ongoing'|'completed'
 }
@@ -53,8 +54,8 @@ function media(value:Record<string,unknown>,where:string):Media{
   }
   return {src,subtitles}
 }
-export function parseVideo(data:unknown):Series{
-  const v=row(data,['version','title','author','description','tags','language','status','cover','support','chapters'],'video.json')
+export function parseVideo(data:unknown,options?:{reading?:boolean}):Series{
+  const v=row(data,['version','title','author','credits','commission','description','tags','language','status','cover','support','chapters'],'video.json')
   if(v.version!==undefined&&v.version!==1)throw Error('目前支持 video.json 的 version 1。')
   const title=label(v.title,'title',120)
   if(!title)throw Error('请在 video.json 填写作品名 title。')
@@ -71,7 +72,7 @@ export function parseVideo(data:unknown):Series{
     return {...part,...(key&&{id:key}),title:label(ch.title,where+'.title',120,'第 '+keys.size+' 集')}
   })
   const {links:support}=readSupport(v.support)
-  return {title,author:label(v.author,'author',100),description:label(v.description,'description',2000),
+  return {title,...readAttribution(v,options?.reading),author:label(v.author,'author',100),description:label(v.description,'description',2000),
     tags:tags.map(t=>label(t,'题材',30)).filter(Boolean),cover:v.cover===undefined?'':picture(v.cover,'封面'),
     ...(v.language!==undefined&&{language:languageCode(v.language)}),...(v.status&&{status:v.status}),
     ...(support&&{support}),chapters}
@@ -110,7 +111,7 @@ export function allVideoFiles(video:Series){
 export const subtitleLanguages=(media:Media[])=>[...new Set(media.flatMap(m=>Object.keys(m.subtitles??{})))]
 export const describeVideo=(book:Pick<VideoBook,'key'|'source'|'video'>):Entry=>{
   const {key,source,video:v}=book
-  return {key,source,title:v.title,author:v.author,cover:v.cover,tags:v.tags,video:true,
+  return {key,source,title:v.title,author:v.author,...readAttribution(v),cover:v.cover,tags:v.tags,video:true,
     count:v.chapters.length,pages:0,...(v.status&&{status:v.status})}
 }
 export function videoTime(seconds:number){

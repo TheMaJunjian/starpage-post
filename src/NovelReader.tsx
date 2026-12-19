@@ -1,3 +1,4 @@
+import { Credits } from './Credits.tsx'
 import { OfflineDownload } from './OfflineDownload.tsx'
 import { lazy, memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { ArrowLeft, ArrowUp, BookOpen, Bookmark, Check, ChevronLeft, ChevronRight, ExternalLink, Languages, Library, List, Search, Share2, SlidersHorizontal } from 'lucide-react'
@@ -41,6 +42,7 @@ function Contents({book,chapter,select}:{book:NovelBook;chapter:number;select:(i
   const text=query.trim().toLocaleLowerCase()
   const chapters=novel.chapters.map((ch,i)=>({ch,i})).filter(({ch,i})=>!text || String(i+1)===text || ch.title.toLocaleLowerCase().includes(text))
   return <>
+    <Credits work={novel}/>
     <p className="story-summary">{novel.title} · {novel.chapters.length} 章{novel.status==='ongoing'?' · 连载中':novel.status==='completed'?' · 已完结':''}</p>
     {novel.chapters.length>8 && <label className="search"><Search size={16}/><input type="search" placeholder="搜索章名或输入章号"
       aria-label="搜索章节" maxLength={160} value={query} onChange={e=>setQuery(e.target.value)}/></label>}

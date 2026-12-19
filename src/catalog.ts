@@ -1,3 +1,4 @@
+import { creditText } from './attribution.ts'
 import { describe, sourceKey, type Comic, type Entry, type Marks, type Source } from './model.ts'
 import { describeNovel, novelLanguages, type Novel } from './novel.ts'
 import { availableLanguages } from './editions.ts'
@@ -77,7 +78,7 @@ const normalize=(value:string)=>value.normalize('NFKC').toLocaleLowerCase().trim
 export function matches(entry:Entry,query:string,intro='') {
   const terms=normalize(query).split(/\s+/).filter(Boolean)
   if (!terms.length) return true
-  const text=normalize([entry.title,entry.author,...entry.tags,intro,
+  const text=normalize([entry.title,entry.author,creditText(entry),...entry.tags,intro,
     entry.source.kind==='github'?entry.source.repo:'',entry.video?'动画 短剧 视频 '+(entry.status==='completed'?'完结':entry.status==='ongoing'?'连载':''):entry.novel?'小说 网文 '+(entry.status==='completed'?'完结':entry.status==='ongoing'?'连载':''):entry.preview?'电影预告 漫画预告 '+releaseText(entry.film):entry.count>1?'多话漫画':'短篇漫画'].join(' '))
   return terms.every(term=>text.includes(term))
 }

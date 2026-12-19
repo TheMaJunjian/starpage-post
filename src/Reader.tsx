@@ -1,3 +1,4 @@
+import { Credits } from './Credits.tsx'
 import { OfflineDownload } from './OfflineDownload.tsx'
 import { lazy, memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type TouchEvent } from 'react'
 import {
@@ -634,6 +635,7 @@ export function Reader({book, pos, edition, prefs, setPrefs, move:advance, leave
     {panel === 'chapters' && <Modal title="章节目录" action={feedback} close={close} variant="reader-panel chapter-dialog">
       {!proof&&<button className="link nt-entry" onClick={()=>setPanel('tools')}><Library size={16}/>阅读工具 · 书签与回看</button>}
       <p>{book.comic.title} · {lengthLabel(entry)} · {entry.pages} 页</p>
+      <Credits work={book.comic}/>
       <p className="reader-location">当前 · {locationTitle}</p>
       {ch.pages.some(t=>t.title||t.episode!==undefined)&&<details className="nt-scope">
         <summary>本章页目 · {ch.pages.length} 页</summary>

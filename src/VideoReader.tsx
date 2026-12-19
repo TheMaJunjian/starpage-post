@@ -1,3 +1,4 @@
+import { Credits } from './Credits.tsx'
 import { OfflineDownload } from './OfflineDownload.tsx'
 import { useRef, useState } from 'react'
 import { ArrowLeft, Bookmark, ChevronRight, ExternalLink, Film, Play, Share2 } from 'lucide-react'
@@ -73,6 +74,7 @@ export default function VideoReader({book,initial,leave,saved,favorite,remove,re
           {video.author&&<p>{video.author}</p>}
           {video.description&&<p>{video.description}</p>}
         </div>
+        <Credits work={video}/>
         {many&&<nav aria-label="选集">{video.chapters.map((ch,i)=>
           <button key={episodeKey(ch)} aria-current={i===chapter?'true':undefined} onClick={()=>select(i)}>
             <span>{String(i+1).padStart(2,'0')}</span>{ch.title}{chapter===i&&<Play size={15} fill="currentColor"/>}

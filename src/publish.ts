@@ -1,3 +1,4 @@
+import { readAttribution, type Attribution } from './attribution.ts'
 import { remapClip, VTT, MAX_VIDEO, MAX_VTT } from './video.ts'
 import { mediaProblem } from './mediaChecks.ts'
 import { audioProblem,maxClip } from './audioFiles.ts'
@@ -15,6 +16,7 @@ export type ReleaseOptions = {
   cover?: boolean
   chapterTitles?: boolean
   intro?: boolean
+  attribution?:Attribution
   trailer?: boolean
   sceneText?: boolean
   transcripts?: boolean
@@ -196,6 +198,7 @@ export function prepareVolume(book: Book, selected: boolean[], title: string, au
   const output=parseManifest({
     title,author,chapters,cover,language:comic.language,mode:comic.mode,direction:comic.direction,support:support.links,
     feedback:feedback.channel,
+    ...(options.attribution&&readAttribution(options.attribution)),
     ...options.routes&&comic.routes&&{routes:comic.routes},
     ...options.reading&&comic.reading&&{reading:comic.reading},
     ...(format==='dual' && {lite:true}),

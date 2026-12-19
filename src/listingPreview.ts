@@ -70,6 +70,6 @@ export async function previewListing(source:RepoSource,signal:AbortSignal,browse
   const missing=[!work.author&&'署名',!work.intro.trim()&&'简介首行',!work.tags.length&&'题材'].filter(Boolean)
   if (missing.length) throw Error('清单可以试读，上架还需要'+missing.join('、')+'。')
   if (work.tags.length>10||work.tags.some(t=>t.length>30)) throw Error('书城最多展示 10 个题材，每项最多 30 字。')
-  return {preview:{...(report.media?.externalUnverified&&{external:true}),trailer:!!work.preview,title:work.title,author:work.author,kind:video?'动画短剧':novel?'小说':work.preview?'漫画预告':'漫画',
+  return {preview:{...(report.media?.externalUnverified&&{external:true}),trailer:!!work.preview,title:work.title,author:work.author,credits:work.credits,commission:work.commission,kind:video?'动画短剧':novel?'小说':work.preview?'漫画预告':'漫画',
     length:video?work.count+' 集':novel?work.count+' 章':work.pages+' 页',name}}
 }

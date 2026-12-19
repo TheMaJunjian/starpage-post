@@ -1,5 +1,8 @@
 blank_issues_enabled: true
 contact_links:
+  - name: 星页创作委托 · 请人自愿完成作品
+    url: https://themajunjian.github.io/starpage-post/?view=commissions&new=1
+    about: 填写公开委托单，可由多人分别接单，在自己的仓库发布并回帖交付。
   - name: 星页来信 · 反馈漫画问题
     url: https://themajunjian.github.io/starpage-post/?view=guide#feedback
     about: 在作品阅读设置里选择「反馈问题」，附上话页、画格和阅读链接。公开提交前请检查隐私。

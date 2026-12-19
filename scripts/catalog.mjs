@@ -1,3 +1,4 @@
+import {readAttribution} from '../src/attribution.ts'
 import {existsSync, readFileSync, writeFileSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'
 import {MAX_PARTS,parseNovel} from '../src/novel.ts'
@@ -61,7 +62,7 @@ function githubEntry(item) {
     rawUrl(source,item.cover)
   }
   const b={
-    key:sourceKey(source),source,title:line(item.title,120),author:line(item.author,100),
+    key:sourceKey(source),source,title:line(item.title,120),author:line(item.author,100),...readAttribution(item),
     ...(item.video && {video:true,...(item.status && {status:item.status})}),
     ...(item.novel && {novel:true,...(item.status && {status:item.status})}),
     intro:line(item.intro,220),cover:item.cover||'',tags:item.tags.map(t=>line(t,30)),count,pages,

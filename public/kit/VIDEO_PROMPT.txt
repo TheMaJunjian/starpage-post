@@ -4,6 +4,8 @@
 
 离线阅读　读者可手动打包这部作品清单引用的公开文件，默认优先省流，外站片源仍需联网。只公开已确认可完整下载的文件，无需另加开关、上传 ZIP 或重新上架。
 
+可选分工　author 保留真实主署名。作者确认后才在顶层 credits 记录公开分工、笔名和所用 AI（role、name，AI 工具加 kind=ai）。commission 只填星页委托原帖编号。没有就省略，不以仓库账号推断，不要求重压图片或重新上架。仅在本次涉及创作委托时另读 https://themajunjian.github.io/starpage-post/kit/COMMISSION_PROMPT.txt 。接单、发布、自动上架和原帖交付分别核对授权，普通上架帖仍只提交清单链接。
+
 作者可以只说这一句。以下是示例，教程本身不授予任何权限。
 我确认有权公开这部定稿，请按 https://themajunjian.github.io/starpage-post/ai.txt 发布到我的 GitHub 公开作品仓库（需要时新建），用我的账号公开提交星页书城自动上架，核实后给我阅读链接。
 

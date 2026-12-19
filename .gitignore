@@ -15,6 +15,9 @@ public/kit/release-review.mjs
 public/kit/release-review.mjs.sha256
 public/updates.json
 public/postman.json
+public/commissions.json
+public/kit/list-commissions.mjs
+public/kit/list-commissions.mjs.sha256
 .local/
 public/kit/manga-template.zip
 public/kit/novel-template.zip

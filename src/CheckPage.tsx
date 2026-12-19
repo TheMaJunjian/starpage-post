@@ -4,6 +4,7 @@ import {
   Download, FileJson, FolderOpen, Languages, RotateCcw, ShieldCheck, Sparkles, Terminal, TriangleAlert,
 } from 'lucide-react'
 import { contactOptions } from './feedbackChannel.ts'
+import { attributionNotice } from './attribution.ts'
 import { inspectVideo, looksLikeVideo } from './videoChecks.ts'
 import { inspectNovel, looksLikeNovel } from './novelChecks.ts'
 import { inspectComic, locationOf, requiredLanguages, type Coverage, type Report, type Scope } from './checks.ts'
@@ -74,6 +75,7 @@ function ReportView({report,scopeNote,preview,previewing,url}:{
           <p>请试播确认能否解码，核对画面、声音、字幕与片段起止时间。</p></div>}
         {report.trailer && <p>漫画预告 · {report.trailer}。请人工核对上映资料、授权、片方声明、链接，以及每张画面和译文是否剧透。</p>}
         {report.sceneText && <p>画内文字 · {report.sceneText.pages} 页，共 {report.sceneText.regions} 处。请点原图核对位置、原文和译文。</p>}
+        {report.attribution&&<p>{attributionNotice(report.attribution)}</p>}
         {report.reading && <p>作品导读 · {Object.values(report.reading).reduce((sum,n)=>sum+n,0)} 项。请试读揭晓位置、去向和跨版本对应关系。小说段号需要在本机选择正文文件才能核对。</p>}
         {report.printed&&<p>带字成稿 · {report.printed.pages} 页文字稿，{report.printed.entries} 步，{report.printed.regions} 个原字定位框，{report.printed.routes} 条作者路线。请在本地试读核对台词顺序与遮挡。</p>}
         {!!s.audioFiles&&<p>作者配音 · {s.audioFiles} 份音频。请试听台词、切格时机和停顿，核对公开授权。</p>}

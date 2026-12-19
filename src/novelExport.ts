@@ -1,10 +1,11 @@
 import { imageProblem } from './checks.ts'
+import type { Attribution } from './attribution.ts'
 import { inspectNovel } from './novelChecks.ts'
 import { blocksOf, MAX_PARTS, MAX_SINGLE, MAX_TEXT, parseNovel, readChapterFile, splitBook, textPath } from './novel.ts'
 import { IMG } from './model.ts'
 
 export type Draft={name:string; title:string; body:string; extension:string}
-export type BookFields={title:string;author:string;description:string;tags:string;language:string;status:'ongoing'|'completed'}
+export type BookFields=Attribution & {title:string;author:string;description:string;tags:string;language:string;status:'ongoing'|'completed'}
 export async function arrange(files:File[],split:boolean) {
   if (!files.length) throw new Error('请选择 TXT 或 Markdown 正文。')
   if (files.length>MAX_PARTS || files.reduce((n,f)=>n+f.size,0)>32*1024*1024) {

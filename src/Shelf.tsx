@@ -1,7 +1,7 @@
 import { comicLocation } from './comicLabels.ts'
 import { useRef, useState, type TouchEvent } from 'react'
 import { ArrowRight, BookOpen, Bookmark, ChevronLeft, ChevronRight, CirclePlus, Clapperboard, Ellipsis,
-  Compass, History, LayoutGrid, LibraryBig, List, Moon, PenLine, Search, Sun, Trash2, X } from 'lucide-react'
+  Compass, HandHelping, History, LayoutGrid, LibraryBig, List, Moon, PenLine, Search, Sun, Trash2, X } from 'lucide-react'
 import { catalog, coverUrl, lengthLabel, listedByKey, prefersLite, samples, timeLabel, type Preferences, type ShelfData } from './library.ts'
 import { browse, defaults, formats, genreTags, matches, matchesFormat, personalBooks, rankings, storePath,
   type Filters, type Format, type Ranking } from './catalog.ts'
@@ -14,13 +14,14 @@ import { manualForm } from './autoListing.ts'
 import { PROJECT_URL } from './sources.ts'
 import { Cover, GitHub, IconButton } from './ui.tsx'
 
-export type View = 'store' | 'shelf' | 'history' | 'guide' | 'check' | 'trailer' | 'studio' | 'updates' | 'coordinates'
+export type View = 'store' | 'shelf' | 'history' | 'guide' | 'check' | 'trailer' | 'studio' | 'commissions' | 'updates' | 'coordinates'
 type HeaderProps = {view: View; go: (v: View) => void; dark: boolean; setDark: () => void; add: () => void }
 const sections = [
   {id: 'store', label: '书城', Icon: Compass},
   {id: 'shelf', label: '书架', Icon: LibraryBig},
   {id: 'trailer', label: '漫画预告', Icon: Clapperboard},
   {id: 'history', label: '阅读历史', Icon: History},
+  {id: 'commissions', label: '委托大厅', Icon: HandHelping},
   {id: 'guide', label: '发布指南', Icon: PenLine},
 ] as const
 export function Header({view, go, dark, setDark, add}: HeaderProps) {
@@ -33,8 +34,8 @@ export function Header({view, go, dark, setDark, add}: HeaderProps) {
       </button>
       <nav aria-label="主导航">
         {sections.map(({id,label,Icon}) => <button key={id} className={section === id ? 'current' : ''}
-          aria-current={view === id ? 'page' : undefined} onClick={() => go(id)}>
-          <Icon size={18}/>{label}
+          aria-label={label} aria-current={view === id ? 'page' : undefined} onClick={() => go(id)}>
+          <Icon size={18}/>{id==='commissions'?<span>委托<span className="hall-suffix">大厅</span></span>:label}
         </button>)}
       </nav>
       <div className="header-actions">
@@ -239,6 +240,7 @@ function BookCard({row,props,eager}:{row:Row;props:ShelfProps;eager:boolean}) {
         </div>
       </div>
       {release && <p className="book-release">{release}</p>}
+      {entry.author && <p className="book-origin book-byline"><bdi>{entry.author}</bdi></p>}
       {origin && <p className="book-origin">{origin}</p>}
       {progress && <small className="progress-tag">{progress}</small>}
       {store && info && <div className="book-intro">{info.intro}</div>}
@@ -317,7 +319,7 @@ export function Shelf(props: ShelfProps) {
         <div className="shelf-controls">
           <label className="search">
             <Search size={17}/><input type="search" aria-label="搜索书名或作者" value={query} maxLength={120}
-              placeholder={store?'搜索书名、作者或简介':'搜索书名或作者'} onChange={e=>change({query:e.target.value})}/>
+              placeholder={store?'搜索书名、署名、AI 或简介':'搜索书名或署名'} onChange={e=>change({query:e.target.value})}/>
             {query && <IconButton label="清除搜索" onClick={()=>change({query:''})}><X size={15}/></IconButton>}
           </label>
           {isHistory && <button className="subtle" disabled={!personalList.length} onClick={clear}><Trash2 size={17}/>清空历史</button>}

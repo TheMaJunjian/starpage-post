@@ -7,6 +7,7 @@ import { loadLocal, PROJECT_URL } from './sources.ts'
 import { downloadBlob } from './library.ts'
 import { arrange, novelPackage, packNovel, type BookFields, type Draft } from './novelExport.ts'
 import type { LibraryWork as Work } from './video.ts'
+import { CreditFields } from './CreditFields.tsx'
 import './novelGuide.css'
 
 declare const __NOVEL_PROMPT__: string
@@ -98,6 +99,7 @@ function Studio({preview}:{preview:Props['preview']}) {
           <input type="file" accept=".png,.webp,.jpg,.jpeg,.gif,.avif" onChange={e=>{reset();setCover(e.target.files?.[0])}}/>
         </label>
       </div>
+      <CreditFields value={fields} change={update}/>
       <h3>发布目录 · {parts.length} 章</h3>
       <p className="hint">请核对分章与顺序，可在这里改章名或移除未公开章节。源文件保持原样。</p>
       <div className="edit-parts">{parts.map((part,i)=><div key={i}>

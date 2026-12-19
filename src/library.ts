@@ -1,3 +1,4 @@
+import { readAttribution } from './attribution.ts'
 import { isObject, parseManifest, sourceKey, type Book, type Entry, type Marks, type Source } from './model.ts'
 import { filmInfo } from './trailer.ts'
 import type { Listing } from './catalog.ts'
@@ -88,6 +89,8 @@ export function loadShelf(): ShelfData {
       if (item.cover || (!source.novel&&!source.video)) rawUrl(source, item.cover)
       if (sourceKey(source) === item.key) {
         const entry:Entry={...item,source}
+        try { Object.assign(entry,readAttribution(item)) }
+        catch { delete entry.credits; delete entry.commission }
         if (entry.preview && entry.film) {
           try { entry.film=filmInfo(entry.film) } catch { delete entry.film }
         }
