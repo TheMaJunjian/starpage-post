@@ -2,5 +2,33 @@
   "version": 1,
   "blocked": [],
   "withdrawn": [],
-  "entries": []
+  "entries": [
+    {
+      "work": {
+        "repo": "TheMaJunjian/island-of-two",
+        "ref": "main",
+        "path": "",
+        "added": "2026-12-21",
+        "title": "只有两个人的世界（全十二卷）",
+        "author": "马玲珑",
+        "cover": "cover.webp",
+        "tags": [
+          "荒岛",
+          "奇幻",
+          "成长",
+          "亲情",
+          "生存"
+        ],
+        "count": 120,
+        "pages": 1440,
+        "intro": "空难之后，周岸每天有二十块钱，苏棠有许多种明天。他花一块五给陌生的小姑娘买了瓶水。她偷偷借来一次明天，吃掉了他藏在包里的巧克力。",
+        "language": "zh-Hans",
+        "translations": []
+      },
+      "revision": "31bdc07e96eba0e1ba73be9cb71642c1e270219f",
+      "ownerId": 140671690,
+      "repoId": 1505347003,
+      "issue": 1
+    }
+  ]
 }
